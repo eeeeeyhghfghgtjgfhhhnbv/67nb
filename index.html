@@ -4037,6 +4037,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             const html = '<div class="cat-list">' + items.map(function (it) {
                 return '<button class="cat-item" data-act="' + escapeHtml(it[1]) + '" onclick="runCategoryAction(this)">' + it[0] + '</button>';
             }).join('') + '</div>';
+            if (kind === 'more') html += '<div style="text-align:center;font-size:11px;color:#666;margin-top:12px;">页面版本 v22 · 文件选择已全部放开</div>';
             openExtModal(title, html);
         }
         /* ---------- 设备选择（手机端 / 电脑端） ---------- */
