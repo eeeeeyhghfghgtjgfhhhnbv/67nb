@@ -1,0 +1,44 @@
+# ============================================================
+# 深渊游戏库 · Netlify 部署配置
+# 放在 index.html 同一目录，Netlify 会自动读取
+# ============================================================
+
+[build]
+  # 纯静态站点：没有构建步骤，直接发布当前目录
+  publish = "."
+
+# ---------- 缓存策略 ----------
+# 页面壳与 Service Worker 不做长缓存，避免改完代码用户还看到旧版本
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+    Service-Worker-Allowed = "/"
+
+[[headers]]
+  for = "/scaffolding-min.js"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+# ---------- 基础安全响应头 ----------
+# 注意：不设 Content-Security-Policy，因为站点使用了内联脚本、blob: manifest、
+# data: 图标、api.qrserver.com 二维码和 *.supabase.co 接口，CSP 容易误伤。
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "SAMEORIGIN"
+    Permissions-Policy = "geolocation=(), microphone=(), camera=()"
+
+# ---------- 可选：单页兜底 ----------
+# 站点只有根路径时不需要，保持注释即可；如果要支持任意路径都回退到首页就取消注释
+# [[redirects]]
+#   from = "/*"
+#   to = "/index.html"
+#   status = 200
