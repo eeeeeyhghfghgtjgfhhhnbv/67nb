@@ -1,5 +1,5 @@
 /* 深渊游戏库 Service Worker —— 缓存页面壳 */
-const CACHE = 'abyss-shell-v20';   // 每次发版把 v1 改成 v2 / v3 ...
+const CACHE = 'abyss-shell-v21';   // 每次发版把 v1 改成 v2 / v3 ...
 const SHELL = ['./', './index.html'];
 
 self.addEventListener('install', e => {
