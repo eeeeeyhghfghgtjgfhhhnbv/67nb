@@ -2880,7 +2880,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         async function getScaffoldingJs() {
             if (__scaffoldingJs) return __scaffoldingJs;
             const urls = [
-                location.origin + '/scaffolding-min.js',
+                new URL('./scaffolding-min.js', location.href).href,
                 'https://unpkg.com/@turbowarp/packager@3.14.0/dist/scaffolding/scaffolding-min.js'
             ];
             for (let i = 0; i < urls.length; i++) {
