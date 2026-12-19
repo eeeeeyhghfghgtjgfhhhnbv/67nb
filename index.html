@@ -439,7 +439,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             <button class="modal-close" onclick="closeGameFormModal()">✕</button>
             <h3 id="game-form-title">添加游戏</h3>
             <div class="form-group"><label>游戏名称 *</label><input id="game-name-input"></div>
-            <div class="form-group"><label>作者（登录后自动使用账号名）</label><input id="game-author-input"></div>
+            <div class="form-group"><label>作者（新增时自动=账号名，编辑时可改）</label><input id="game-author-input"></div>
             <div class="form-group">
                 <label>封面图片 URL（可留空）</label>
                 <input id="game-cover-input">
@@ -1226,8 +1226,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             } catch (e) {}
             try {
                 const au = document.getElementById('game-author-input');
-                if (au && window.__me) { if (!editingGameId) au.value = window.__me.username; au.readOnly = true; au.style.opacity = '0.7'; }
-                else if (au) { au.readOnly = false; au.style.opacity = '1'; }
+                if (au) {
+                    if (!editingGameId && window.__me) {
+                        au.value = window.__me.username;
+                        au.readOnly = true; au.style.opacity = '0.7';
+                        au.title = '新增游戏时作者自动使用当前账号名';
+                    } else {
+                        au.readOnly = false; au.style.opacity = '1';
+                        au.title = '编辑时可以修改作者名';
+                    }
+                }
             } catch (e) {}
             document.getElementById('game-form-modal').style.display = 'flex';
         }
