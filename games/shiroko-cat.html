@@ -20,7 +20,7 @@ canvas{background:#0b0b10;box-shadow:0 0 40px rgba(255,60,60,.15);max-width:100%
 #touch button{width:58px;height:58px;border-radius:50%;background:rgba(30,30,42,.85);color:#fff;border:1px solid #555;font-size:16px;touch-action:none;user-select:none}
 @media (hover:none){#touch{display:flex}}
 </style></head>
-<body><div id="wrap"><canvas id="cv" width="1280" height="720"></canvas></div>
+<body><div id="wrap"><canvas id="cv" width="1600" height="900"></canvas></div>
 <div id="menu">
   <h1>只狼小猫</h1>
   <button onclick="startAI()">🎮 单机（打 AI）</button>
@@ -67,9 +67,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
 
 
+
 'use strict';
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-const W = 1280, H = 720, GROUND = 580;
+const W = 1600, H = 900, GROUND = 720;
 const SB_URL = 'https://ccnlbrhgobsvbubxzvhy.supabase.co';
 const SB_KEY = 'sb_publishable_WV5qqVimsI78WjnW0cmmtA_ImuOKMK0';
 let sb = null, channel = null, mode = 'ai', room = '', peer = false, statusTxt = '选择模式开始';
@@ -116,26 +117,26 @@ let bestChain = +(localStorage.getItem('sk_best') || 0), perfects = +(localStora
 let vol = (+(localStorage.getItem('sk_vol') || 70)) / 100;
 let bossStyle = 0, stage = 0;
 const STAGES = [
-  { n: '第一关 · 快刀猫', hp: 100, fast: 1 },
-  { n: '第二关 · 重锤猫', hp: 130, heavy: 1 },
-  { n: '第三关 · 擒拿猫', hp: 110, grab: 1 },
-  { n: '第四关 · 幻影猫', hp: 100, phantom: 1 },
-  { n: '第五关 · 双刀猫', hp: 140, fast: 1, double: 1 }
+  { n: '第一关 · 快刀猫', hp: 170, fast: 1 },
+  { n: '第二关 · 重锤猫', hp: 210, heavy: 1 },
+  { n: '第三关 · 擒拿猫', hp: 180, grab: 1 },
+  { n: '第四关 · 幻影猫', hp: 170, phantom: 1 },
+  { n: '第五关 · 双刀猫', hp: 230, fast: 1, double: 1 }
 ];
 let F1 = null, F2 = null, particles = [], hits = [], shake = 0, time = 0, result = null;
 const keys = {};
 
 function mkFighter(x, name, color) {
-  return { x, name, color, hp: 100, maxHp: 100, posture: 0, maxPosture: 100, state: 'idle', t: 0,
+  return { x, name, color, hp: 160, maxHp: 160, posture: 0, maxPosture: 100, state: 'idle', t: 0,
     face: x < 480 ? 1 : -1, invuln: 0, dodgeCd: 0, postureTimer: 0, hitDone: false, staggerT: 0,
     blockT: 0, aiT: 0, perilous: false, counter: 0, skin: 0, jy: 0, jv: 0, combo: 0, walkT: 0, moving: 0, comboT: 0, atkDur: .42, atkHit: .16, atkDmg: 13, atkPost: 12, tele: 0,
     inp: { l: 0, r: 0, blk: 0, atk: 0, dodge: 0, db: 0 } };
 }
 function resetMatch() {
-  F1 = mkFighter(420, '小猫（你）', '#f4f4f8'); F1.skin = skin;
+  F1 = mkFighter(560, '小猫（你）', '#f4f4f8'); F1.skin = skin;
   var S = STAGES[stage] || STAGES[0]; bossStyle = stage;
   var bname = mode === 'ai' ? S.n : (mode === 'train' ? '木桩' : '对手');
-  F2 = mkFighter(860, bname, '#c9b7ff'); F2.skin = mode === 'ai' ? 4 : 0;
+  F2 = mkFighter(1040, bname, '#c9b7ff'); F2.skin = mode === 'ai' ? 4 : 0;
   if (mode === 'ai') { F2.maxHp = S.hp; F2.hp = F2.maxHp; }
   if (mode === 'train') { F2.maxHp = 9999; F2.hp = 9999; F2.posture = 0; }
   particles = []; hits = []; shake = 0; time = 0; result = null;
@@ -216,7 +217,7 @@ function hitFighter(def, atk, dmg, postDmg, perilous, kind) {
   }
   def.hp -= dmg; def.posture = Math.min(def.maxPosture, def.posture + postDmg); def.postureTimer = 0;
   def.invuln = .25; shake = 14; hitstop = .07; flash = Math.max(flash, .16);
-  def.x += (def.x >= atk.x ? 1 : -1) * 26; def.x = Math.max(90, Math.min(1190, def.x));
+  def.x += (def.x >= atk.x ? 1 : -1) * 26; def.x = Math.max(110, Math.min(1490, def.x));
   spark(def.x, 380, 14, '#ff3b4e');
   sfx(def === F1 ? 'hurt' : 'hit');
   hitText(def.x, 260, '-' + Math.round(dmg), '#ff3b4e');
@@ -233,8 +234,8 @@ function stepFighter(f, foe, dt) {
   f.t += dt;
   const inp = f.inp;
   if (inp.db) { inp.db = 0;
-    if (mode !== 'train' && foe.posture >= foe.maxPosture - .01 && Math.abs(f.x - foe.x) < 175 && foe.state !== 'dead') {
-      foe.hp = 0; foe.state = 'dead'; result = (f === F1) ? 'win' : 'lose'; sfx('death'); if (f === F1 && F1.hp >= 100) { nohit++; try { localStorage.setItem('sk_nohit', nohit); } catch (e) {} }
+    if (mode !== 'train' && foe.posture >= foe.maxPosture - .01 && Math.abs(f.x - foe.x) < 195 && foe.state !== 'dead') {
+      foe.hp = 0; foe.state = 'dead'; result = (f === F1) ? 'win' : 'lose'; sfx('death'); if (f === F1 && F1.hp >= F1.maxHp) { nohit++; try { localStorage.setItem('sk_nohit', nohit); } catch (e) {} }
       spark(foe.x, 330, 26, '#ff3b4e'); hitText(foe.x, 240, '忍 杀', '#ff3b4e'); shake = 18;
     } }
   if (inp.dodge) { inp.dodge = 0;
@@ -259,17 +260,17 @@ function stepFighter(f, foe, dt) {
   f.moving = 0;
   if (f.state === 'idle' || f.state === 'block') {
     const mv = inp.l ? -1 : inp.r ? 1 : 0;
-    if (mv) { f.x += mv * 190 * dt; if (f.state === 'idle') f.face = mv; f.moving = 1; f.walkT += dt * 11; }
+    if (mv) { f.x += mv * 270 * dt; if (f.state === 'idle') f.face = mv; f.moving = 1; f.walkT += dt * 11; }
   }
-  if (f.state === 'dodge') { f.x -= f.face * 430 * dt; if (f.t > .32) f.state = 'idle'; }
+  if (f.state === 'dodge') { f.x -= f.face * 560 * dt; if (f.t > .32) f.state = 'idle'; }
   if (f.state === 'attack') {
     if (!f.hitDone && f.t >= f.atkHit) {
       f.hitDone = true;
-      if (Math.abs(f.x - foe.x) < 155) { const cb = f.counter > 0 ? 1.5 : 1; if (f.counter > 0) { f.counter = 0; hitText(f.x, 200, '反击!', '#ffd166'); } hitFighter(foe, f, (f.perilous ? 26 : f.atkDmg) * cb, (f.perilous ? 18 : f.atkPost) * cb, f.perilous, f.atkKind); }
+      if (Math.abs(f.x - foe.x) < 175) { const cb = f.counter > 0 ? 1.5 : 1; if (f.counter > 0) { f.counter = 0; hitText(f.x, 200, '反击!', '#ffd166'); } hitFighter(foe, f, (f.perilous ? 26 : f.atkDmg) * cb, (f.perilous ? 18 : f.atkPost) * cb, f.perilous, f.atkKind); }
     }
     if (f.t > f.atkDur) f.state = 'idle';
   }
-  f.x = Math.max(90, Math.min(1190, f.x));
+  f.x = Math.max(110, Math.min(1490, f.x));
   f.postureTimer += dt;
   if (f.postureTimer > 1.5 && f.state !== 'block') f.posture = Math.max(0, f.posture - (f.hp < 50 ? 6 : 12) * dt);
   if (f.posture >= f.maxPosture && f.state !== 'stagger') { f.state = 'stagger'; f.staggerT = 2.4; f.t = 0; hitText(f.x, 230, '破 防！按 F 忍杀', '#ffd166'); }
@@ -284,13 +285,13 @@ function aiThink(dt) {
   if (mode === 'train') { f.perilous = false; f.tele = 0; return; }
   const S = STAGES[stage] || STAGES[0];
   if (S.phantom && Math.random() < 0.012 && f.state === 'idle' && f.tele <= 0) {
-    f.x = Math.max(120, Math.min(1160, foe.x + (foe.x > f.x ? -150 : 150)));
+    f.x = Math.max(150, Math.min(1450, foe.x + (foe.x > f.x ? -190 : 190)));
     ring(f.x, 380, '#a855f7'); hitText(f.x, 230, '瞬移!', '#a855f7');
   }
   if (f.tele > 0) { f.tele -= dt; if (f.tele <= 0) { f.inp.atk = 1; f.atkKind = f.pendingKind || 'normal'; } return; }
   if (f.state !== 'idle') return;
   const d = Math.abs(f.x - foe.x);
-  if (d > 150) { if (foe.x > f.x) f.inp.r = 1; else f.inp.l = 1; f.aiT = (S.fast ? .45 : .75) + Math.random() * .5; return; }
+  if (d > 175) { if (foe.x > f.x) f.inp.r = 1; else f.inp.l = 1; f.aiT = (S.fast ? .45 : .75) + Math.random() * .5; return; }
   f.aiT -= dt;
   if (f.aiT <= 0) {
     f.aiT = (S.fast ? .55 : 1.35) + Math.random() * (S.fast ? .5 : .8);
@@ -360,14 +361,14 @@ function paintRec() { var el = document.getElementById('rec'); if (el) el.textCo
 function startTrain() { mode = 'train'; peer = false; result = null; resetMatch(); hideMenu(); }
 function startAI() { mode = 'ai'; peer = false; result = null; resetMatch(); hideMenu(); }
 // ---------- 绘制 ----------
-function drawBg() {
-  const g = ctx.createLinearGradient(0, 0, 0, H);
+function drawBg() { ctx.save(); ctx.scale(W / 1280, H / 720);
+  const g = ctx.createLinearGradient(0, 0, 0, 720);
   g.addColorStop(0, '#080810'); g.addColorStop(.6, '#12101c'); g.addColorStop(1, '#1a1626');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(255,220,180,.10)'; ctx.beginPath(); ctx.arc(W * .78, 150, 92, 0, 7); ctx.fill();
-  ctx.fillStyle = 'rgba(255,235,205,.20)'; ctx.beginPath(); ctx.arc(W * .78, 150, 60, 0, 7); ctx.fill();
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, 720);
+  ctx.fillStyle = 'rgba(255,220,180,.10)'; ctx.beginPath(); ctx.arc(1280 * .78, 150, 92, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,235,205,.20)'; ctx.beginPath(); ctx.arc(1280 * .78, 150, 60, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(28,20,40,.8)';
-  ctx.beginPath(); ctx.moveTo(0, 440); ctx.lineTo(230, 260); ctx.lineTo(430, 410); ctx.lineTo(650, 230); ctx.lineTo(920, 420); ctx.lineTo(1130, 290); ctx.lineTo(W, 430); ctx.lineTo(W, GROUND); ctx.lineTo(0, GROUND); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, 440); ctx.lineTo(230, 260); ctx.lineTo(430, 410); ctx.lineTo(650, 230); ctx.lineTo(920, 420); ctx.lineTo(1130, 290); ctx.lineTo(1280, 430); ctx.lineTo(1280, 580); ctx.lineTo(0, 580); ctx.closePath(); ctx.fill();
   ctx.fillStyle = 'rgba(150,32,44,.55)';
   [[180, 330], [980, 330]].forEach(function (t) {
     const x = t[0], y = t[1];
@@ -380,15 +381,15 @@ function drawBg() {
     ctx.fillStyle = 'rgba(255,160,100,.8)'; ctx.beginPath(); ctx.ellipse(lx, ly, 11, 15, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.moveTo(lx, ly - 15); ctx.lineTo(lx, ly - 46); ctx.stroke();
   }
-  ctx.fillStyle = '#0e0c15'; ctx.fillRect(0, GROUND, W, H - GROUND);
+  ctx.fillStyle = '#0e0c15'; ctx.fillRect(0, 580, 1280, 720 - 580);
   ctx.strokeStyle = 'rgba(255,70,80,.35)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(0, GROUND); ctx.lineTo(W, GROUND); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, 580); ctx.lineTo(1280, 580); ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,.04)'; ctx.lineWidth = 1;
-  for (let i = 0; i < 40; i++) { ctx.beginPath(); ctx.moveTo(i * 40, GROUND); ctx.lineTo(i * 40 - 90, H); ctx.stroke(); }
-  const fg = ctx.createLinearGradient(0, GROUND - 70, 0, GROUND + 50);
+  for (let i = 0; i < 40; i++) { ctx.beginPath(); ctx.moveTo(i * 40, 580); ctx.lineTo(i * 40 - 90, 720); ctx.stroke(); }
+  const fg = ctx.createLinearGradient(0, 580 - 70, 0, 580 + 50);
   fg.addColorStop(0, 'rgba(120,140,200,0)'); fg.addColorStop(.5, 'rgba(120,140,200,.07)'); fg.addColorStop(1, 'rgba(120,140,200,0)');
-  ctx.fillStyle = fg; ctx.fillRect(0, GROUND - 70, W, 120);
-}
+  ctx.fillStyle = fg; ctx.fillRect(0, 580 - 70, 1280, 120);
+ ctx.restore(); }
 function drawCat(e) {
   if (!e) return;
   const x = e.x, f = e.face, y = GROUND;
