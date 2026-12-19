@@ -536,7 +536,7 @@ class Cat extends Weapon{
     this.phase=1;this.kickCd=0;this.read=0;this.readMax=3;this.readCd=0;this.guardT=0;
     this.blinkCd=0;this.blinkT=0;this.btx=0;this.bty=0;this.trail5=[];
     this.posture=0;this.weak=0;this.slashT=0;this.heavyCd=0;
-    this.hurtT=0;this.hurtS=0;this.spinT=0;this.cut=0;this.fxT=0;this.idleT=0;
+    this.hurtT=0;this.hurtS=0;this.spinT=0;this.cut=0;this.fxT=0;this.idleT=0;this.ysCd=0;this.ysRun=false;this.ysT=0;this.ysN=0;this.ysFoe=null;this.ysDmgT=0;this.ysFx=[];
   }
   dmgMul(){ if(this.phase!==2)return 1; const p=this.posture; return p>=100?2:(p>=60?1.5:(p>=30?1.2:1)); }
   hitFoe(foe,dmg,kind){ const d=Math.round(dmg*this.dmgMul()); foe.takeHit(d,this,kind); txt(foe.x,foe.y-40,'-'+d,'#ff8a95'); return d; }
@@ -545,6 +545,15 @@ class Cat extends Weapon{
     if(this.stagger>0){this.stagger-=dt;return;}
     if(this.fxT>0)this.fxT-=dt;
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
+    if(this.ysCd>0)this.ysCd-=dt;
+    for(let i=this.ysFx.length-1;i>=0;i--){this.ysFx[i].life-=dt;if(this.ysFx[i].life<=0)this.ysFx.splice(i,1);}
+    if(this.ysDmgT>0){ this.ysDmgT-=dt; if(this.ysDmgT<=0&&this.ysFoe){ const d=Math.round(this.ysFoe.maxHp*0.3); this.ysFoe.takeHit(d,this,'ys'); txt(this.ysFoe.x,this.ysFoe.y-56,'瞬影斩 -'+d,'#ffffff'); shake=20; snd(1200,.4,'sawtooth',.16,120); } }
+    if(this.ysRun){ this.ysT-=dt; this.vx=this.vy=0;
+      if(this.ysT<=0){ this.ysT+=0.2; const a=Math.atan2(foe.y-this.y,foe.x-this.x); const o=this.ysN%2?-1:1;
+        const nx=this.x,ny=this.y; this.x=foe.x+Math.cos(a)*o*110; this.y=foe.y+Math.sin(a)*o*110;
+        this.ysFx.push({x1:nx,y1:ny,x2:this.x,y2:this.y,life:.35});
+        this.ysN++; if(this.ysN>=20){ this.ysRun=false; this.ysDmgT=1.0; foe.stagger=1.0; txt(this.x,this.y-60,'瞬影斩!','#ffffff'); } }
+      return; }
     if(this.cut>0){this.cut-=dt;this.vx=this.vy=0;if(this.cut<=0){this.phase=2;this.wake();txt(this.x,this.y-70,'拔 刀!','#ff5d6c');snd(700,.3,'sawtooth',.14,300);}return;}
     if(this.spinT>0){this.spinT-=dt;this.vx=this.vy=0;if(this.spinT<=0)this.wake();
       if(this.dist(foe)<this.r+foe.r+20){this.hitFoe(foe,20,'spin');const a=Math.atan2(foe.y-this.y,foe.x-this.x);foe.vx=Math.cos(a)*1200;foe.vy=Math.sin(a)*1200;}
@@ -585,6 +594,11 @@ class Cat extends Weapon{
       if(this.posture>=150){ this.posture=0; const a=Math.atan2(foe.y-this.y,foe.x-this.x);
         this.x=foe.x-Math.cos(a)*70; this.y=foe.y-Math.sin(a)*70; this.hitFoe(foe,400,'exec'); shake=18; txt(this.x,this.y-60,'斩!','#ff5d6c'); }
       if(ed<16*U){ this.slashT+=dt; if(this.slashT>=0.3){ this.slashT=0; this.hitFoe(foe,30,'slash'); this.posture=Math.min(150,this.posture+5); } } else this.slashT=0;
+      if(this.ysCd<=0&&this.dist(foe)<40*U){ this.ysCd=12; this.ysRun=true; this.ysT=.2; this.ysN=0; this.ysFoe=foe; foe.stagger=999;
+        const ay=Math.atan2(this.y-foe.y,this.x-foe.x);
+        this.x=Math.max(AR.x+20,Math.min(AR.x+AR.w-20,foe.x+Math.cos(ay)*(foe.r+700)));
+        this.y=Math.max(AR.y+20,Math.min(AR.y+AR.h-20,foe.y+Math.sin(ay)*(foe.r+700)));
+        txt(this.x,this.y-60,'瞬影斩 起手!','#ffffff'); snd(1400,.2,'sine',.14,2400); }
       if(this.heavyCd<=0&&this.dist(foe)<40*U){ this.heavyCd=5; const a=Math.atan2(foe.y-this.y,foe.x-this.x);
         this.x=foe.x-Math.cos(a)*70; this.y=foe.y-Math.sin(a)*70; this.hitFoe(foe,60,'heavy'); this.posture=Math.min(150,this.posture+10); txt(this.x,this.y-60,'猛斩!','#ffd166'); }
       if(this.weak>=100){ this.weak=0; this.stagger=3; txt(this.x,this.y-60,'破绽! 僵直3秒','#ff5d6c'); }
@@ -640,6 +654,8 @@ class Cat extends Weapon{
     this.trail5.forEach(function(t){ ctx.globalAlpha=t.life*2.6; ctx.fillStyle='#ff3b4e'; ctx.beginPath(); ctx.arc(t.x,t.y,18,0,6.28); ctx.fill(); });
     ctx.globalAlpha=1;
     const x=this.x,y=this.y,fa=(this.faceAng||0);
+    this.ysFx.forEach(function(f){ ctx.globalAlpha=Math.min(1,f.life*3); ctx.strokeStyle='#ffffff'; ctx.lineWidth=10; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(f.x1,f.y1); ctx.lineTo(f.x2,f.y2); ctx.stroke(); ctx.lineWidth=3; ctx.strokeStyle='rgba(200,240,255,.9)'; ctx.beginPath(); ctx.moveTo(f.x1,f.y1); ctx.lineTo(f.x2,f.y2); ctx.stroke(); });
+    ctx.globalAlpha=1;
     // Scratch 小猫
     if(TEX.cat) blit(TEX.cat,x,y,fa,124);
     else blit(TEX.dia,x,y,fa,86);
