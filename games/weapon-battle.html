@@ -733,7 +733,7 @@ class MagicSword extends Weapon{
       this.vx=0;this.vy=0;this.slashT+=dt;
       if(this.slashT>=0.35){ this.slashT=0; foe.takeHit(30,this,'mslash');
         txt(foe.x,foe.y-40,'-30','#b06cff'); foe.mslowT=5; txt(foe.x,foe.y-62,'减速!','#9ae6ff'); snd(600,.08,'square',.08,400); }
-    } else { this.slashT=0; this.move(dt); }
+    } else { this.slashT=0; if(Math.hypot(this.vx,this.vy)<1)this.wake(); this.move(dt); }
   }
   cast(foe){
     const r=Math.floor(Math.random()*3);
