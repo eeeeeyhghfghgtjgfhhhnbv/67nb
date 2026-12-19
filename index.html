@@ -1125,7 +1125,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             updateDetailStats();
             mountDetailExt(game);
             document.getElementById('detail-modal').style.display = 'flex';
-            try { if (location.hash !== '#game=' + game.id) history.replaceState(null, '', '#game=' + game.id); }
+            
             catch (e) { location.hash = 'game=' + game.id; }
         }
 
@@ -2868,7 +2868,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             try {
                 if (supabaseClient) Promise.resolve(extRpcFallback('track_visit_v2', { p_device: extDevice() }, 'track_visit', {})).catch(function () {});
             } catch (e) {}
-            try { setTimeout(openGameFromHash, 900); } catch (e) {}
+            try { if (location.hash.indexOf('#game=') === 0) history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
         };
         function trackPlayRpc(id) {
             return extRpcFallback('track_play', { p_game_id: String(id), p_device: extDevice() }, 'increment_plays', { p_id: id })
