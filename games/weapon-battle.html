@@ -247,12 +247,13 @@ class WoodenSword extends Weapon{
 
 
 
-// ================= 靶子 =================
+// ================= 靶子（盔甲架） =================
 class Target extends Weapon{
   constructor(x,y){
-    super('靶子','#ff5d6c',x,y);
+    super('靶子','#c79a63',x,y);
     this.hp=this.maxHp=10000;
     this.timer=60;this.done=false;
+    this.r=340;
   }
   update(dt,foe){
     this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
@@ -261,28 +262,30 @@ class Target extends Weapon{
     this.move(dt);
     if(!this.done){
       this.timer-=dt;
-      if(this.timer<=0){ this.timer=0; this.done=true; over=(this===A)?'A':'B'; txt(this.x,this.y-70,'时间到！靶子获胜','#ffd166'); part(this.x,this.y,'#ffd166',24); shake=14; snd(660,.4,'square',.14,880); }
+      if(this.timer<=0){ this.timer=0;this.done=true;over=(this===A)?'A':'B';txt(this.x,this.y-70,'时间到！靶子获胜','#ffd166');part(this.x,this.y,'#ffd166',24);shake=14;snd(660,.4,'square',.14,880); }
     }
   }
   draw(){
-    const r=this.r;
-    ctx.save();ctx.translate(this.x,this.y);
-    ctx.fillStyle='#f2f2f2';ctx.strokeStyle='#2a2a34';ctx.lineWidth=4;
-    ctx.beginPath();ctx.arc(0,0,r,0,6.28);ctx.fill();ctx.stroke();
-    ctx.fillStyle=this.hitFlash>0?'#fff':'#e0384a';
-    ctx.beginPath();ctx.arc(0,0,r*0.72,0,6.28);ctx.fill();
-    ctx.fillStyle='#f2f2f2';ctx.beginPath();ctx.arc(0,0,r*0.46,0,6.28);ctx.fill();
-    ctx.fillStyle=this.hitFlash>0?'#fff':'#e0384a';ctx.beginPath();ctx.arc(0,0,r*0.22,0,6.28);ctx.fill();
+    const S=this.r,x=this.x,y=this.y;
+    ctx.save();ctx.translate(x,y);
+    ctx.lineWidth=Math.max(4,S*0.02);ctx.strokeStyle='#2a2a34';
+    const wood=this.hitFlash>0?'#ffffff':'#b5834f',wood2=this.hitFlash>0?'#ffffff':'#c79a63';
+    ctx.fillStyle='#8a8a92';ctx.beginPath();ctx.rect(-S*0.55,S*0.44,S*1.10,S*0.14);ctx.fill();ctx.stroke();
+    ctx.fillStyle=wood;ctx.beginPath();ctx.rect(-S*0.07,-S*0.60,S*0.14,S*1.04);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.rect(-S*0.46,-S*0.44,S*0.92,S*0.13);ctx.fill();ctx.stroke();
+    ctx.fillRect(-S*0.46,-S*0.31,S*0.09,S*0.30);ctx.strokeRect(-S*0.46,-S*0.31,S*0.09,S*0.30);
+    ctx.fillRect(S*0.37,-S*0.31,S*0.09,S*0.30);ctx.strokeRect(S*0.37,-S*0.31,S*0.09,S*0.30);
+    ctx.fillStyle=wood2;ctx.beginPath();ctx.rect(-S*0.17,-S*0.86,S*0.34,S*0.24);ctx.fill();ctx.stroke();
     ctx.restore();
-    // 头顶倒计时
+    const hpAbove=(this.y-(this.r+76)>AR.y);
+    const ty=hpAbove?(this.y+this.r+94):(this.y-this.r-44);
     const sec=Math.max(0,Math.ceil(this.timer));
-    ctx.textAlign='center';ctx.font='bold 22px system-ui,"Microsoft YaHei"';
-    ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.strokeText(sec+'s',this.x,this.y-r-18);
-    ctx.fillStyle=sec<=10?'#ff3b4e':'#ffd166';ctx.fillText(sec+'s',this.x,this.y-r-18);
+    ctx.textAlign='center';ctx.font='bold 26px system-ui,"Microsoft YaHei"';
+    ctx.lineWidth=6;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText(sec+'s',this.x,ty);
+    ctx.fillStyle=sec<=10?'#ff3b4e':'#ffd166';ctx.fillText(sec+'s',this.x,ty);
     this.drawHp();
   }
 }
-
 // ================= 盾牌 =================
 class Shield extends Weapon{
   constructor(x,y){
@@ -710,8 +713,8 @@ function blit(img,x,y,ang,scale){
 // ---------- 十字血量框 ----------
 Weapon.prototype.drawHp=function(){
   const hp=Math.max(0,this.hp),ratio=Math.max(0,Math.min(1,hp/this.maxHp));
-  const above=(this.y-96>AR.y);
-  const cx=this.x,cy=above?this.y-80:this.y+82;
+  const above=(this.y-(this.r+76)>AR.y);
+  const cx=this.x,cy=above?this.y-(this.r+46):this.y+this.r+50;
   const s=27,t=11;
   ctx.save();ctx.translate(cx,cy);
   ctx.beginPath();
