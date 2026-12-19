@@ -536,13 +536,14 @@ class Cat extends Weapon{
     this.phase=1;this.kickCd=0;this.read=0;this.readMax=3;this.readCd=0;this.guardT=0;
     this.blinkCd=0;this.blinkT=0;this.btx=0;this.bty=0;this.trail5=[];
     this.posture=0;this.weak=0;this.slashT=0;this.heavyCd=0;
-    this.hurtT=0;this.hurtS=0;this.spinT=0;this.cut=0;
+    this.hurtT=0;this.hurtS=0;this.spinT=0;this.cut=0;this.fxT=0;
   }
   dmgMul(){ if(this.phase!==2)return 1; const p=this.posture; return p>=100?2:(p>=60?1.5:(p>=30?1.2:1)); }
   hitFoe(foe,dmg,kind){ const d=Math.round(dmg*this.dmgMul()); foe.takeHit(d,this,kind); txt(foe.x,foe.y-40,'-'+d,'#ff8a95'); return d; }
   update(dt,foe){
     this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
     if(this.stagger>0){this.stagger-=dt;return;}
+    if(this.fxT>0)this.fxT-=dt;
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
     if(this.cut>0){this.cut-=dt;this.vx=this.vy=0;if(this.cut<=0){this.phase=2;this.wake();txt(this.x,this.y-70,'拔 刀!','#ff5d6c');snd(700,.3,'sawtooth',.14,300);}return;}
     if(this.spinT>0){this.spinT-=dt;this.vx=this.vy=0;if(this.spinT<=0)this.wake();
@@ -584,7 +585,7 @@ class Cat extends Weapon{
   }
   takeHit(dmg,attacker,kind){
     if(this.invuln>0)return false;
-    if(this.phase===1&&this.read>=this.readMax&&this.guardT<=0){ this.guardT=3; this.read=0; txt(this.x,this.y-52,'看穿! 刀鞘防御','#8ecbff'); snd(900,.14,'sine',.12,1500); return false; }
+    if(this.phase===1&&this.read>=this.readMax&&this.guardT<=0){ this.guardT=3; this.read=0; this.fxT=1.5; txt(this.x,this.y-52,'看穿! 刀鞘防御','#8ecbff'); snd(900,.14,'sine',.12,1500); return false; }
     if(this.guardT>0||this.spinT>0){ this.weak+=Math.round(dmg/4); txt(this.x,this.y-46,'抵挡!','#8ecbff'); return false; }
     if(this.phase===2&&this.stagger<=0){
       const p=(this.weak>=50)?0:(this.weak>=30?0.3:0.5);
@@ -627,7 +628,16 @@ class Cat extends Weapon{
       ctx.beginPath(); ctx.moveTo(30,10); ctx.lineTo(48,6); ctx.stroke();
     }
     // 看穿蓝眼
-    if(this.guardT>0){ ctx.fillStyle='rgba(80,200,255,.9)'; ctx.beginPath(); ctx.arc(16,-18,7,0,6.28); ctx.fill(); ctx.beginPath(); ctx.arc(30,-16,6,0,6.28); ctx.fill(); }
+    if(this.fxT>0){
+      const a=this.fxT>1.0?1:this.fxT;
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha=a*0.85; ctx.strokeStyle='#123a8a'; ctx.lineWidth=9; ctx.beginPath(); ctx.arc(x,y,78,0,6.28); ctx.stroke();
+      ctx.globalAlpha=a*0.30; ctx.fillStyle='#1a48a8'; ctx.beginPath(); ctx.arc(x,y,74,0,6.28); ctx.fill();
+      ctx.restore();
+      ctx.save(); ctx.translate(x,y); ctx.rotate(fa); ctx.globalAlpha=a; ctx.fillStyle='#bfe6ff';
+      ctx.beginPath(); ctx.arc(16,-18,7,0,6.28); ctx.fill(); ctx.beginPath(); ctx.arc(30,-16,6,0,6.28); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.translate(x,y); ctx.rotate(fa);
+    }
     ctx.restore();
     ctx.textAlign='center'; ctx.font='bold 12px system-ui,"Microsoft YaHei"'; ctx.fillStyle='#dfe6ee';
     ctx.fillText(this.phase===1?'阶段1':'阶段2',x,y+r+22);
