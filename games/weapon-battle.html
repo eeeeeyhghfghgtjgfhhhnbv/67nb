@@ -94,12 +94,12 @@ let A=null,B=null;
 class DiamondSword extends Weapon{
   constructor(x,y){
     super('钻石剑','#5ce1e6',x,y);
-    this.range=16*U;this.tickCd=0;this.attacking=false;this.swing=0;this.posture=0;this.maxPosture=100;this.atkTime=0;this.counterBar=0;this.counterMax=1.5;this.spin=0;
+    this.range=16*U;this.tickCd=0;this.attacking=false;this.swing=0;this.posture=0;this.maxPosture=100;this.atkTime=0;this.counterBar=0;this.counterMax=1.5;this.spin=0;this.counterDelay=0;
   }
   update(dt,foe){
     this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
     if(this.stagger>0){this.stagger-=dt;return;}
-    if(this.counterBar<this.counterMax)this.counterBar=Math.min(this.counterMax,this.counterBar+dt);
+    if(this.counterDelay>0){this.counterDelay-=dt;}else if(this.counterBar<this.counterMax)this.counterBar=Math.min(this.counterMax,this.counterBar+dt);
     if(this.spin>0)this.spin-=dt;
     const d=this.dist(foe);
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
@@ -127,7 +127,7 @@ class DiamondSword extends Weapon{
   takeHit(dmg,attacker,kind){
     if(this.invuln>0)return false;
     if(this.counterBar>=this.counterMax){
-      this.counterBar=0;this.spin=0.6;
+      this.counterBar=0;this.spin=0.6;this.counterDelay=0.5;
       if(attacker){ attacker.stagger=Math.max(attacker.stagger||0,1.0); attacker.wound=1.0; }
       txt(this.x,this.y-70,'反击! 伤痕','#ffd166');part(this.x,this.y,'#ffd166',16);shake=12;snd(1100,.2,'sine',.13,1800);
       return false;
