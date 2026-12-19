@@ -552,7 +552,7 @@ class Cat extends Weapon{
       if(this.ysT<=0){ this.ysT+=0.2; const a=Math.atan2(foe.y-this.y,foe.x-this.x); const o=this.ysN%2?-1:1;
         const nx=this.x,ny=this.y; this.x=foe.x+Math.cos(a)*o*110; this.y=foe.y+Math.sin(a)*o*110;
         this.ysFx.push({x1:nx,y1:ny,x2:this.x,y2:this.y,life:.35});
-        this.ysN++; if(this.ysN>=20){ this.ysRun=false; this.ysDmgT=1.0; foe.stagger=1.0; txt(this.x,this.y-60,'瞬影斩!','#ffffff'); } }
+        this.ysN++; if(this.ysN>=20){ this.ysRun=false; this.ysDmgT=1.0; foe.stagger=1.0; this.wake(); txt(this.x,this.y-60,'瞬影斩!','#ffffff'); } }
       return; }
     if(this.cut>0){this.cut-=dt;this.vx=this.vy=0;if(this.cut<=0){this.phase=2;this.wake();txt(this.x,this.y-70,'拔 刀!','#ff5d6c');snd(700,.3,'sawtooth',.14,300);}return;}
     if(this.spinT>0){this.spinT-=dt;this.vx=this.vy=0;if(this.spinT<=0)this.wake();
