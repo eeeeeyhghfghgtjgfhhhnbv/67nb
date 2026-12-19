@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>武器对决 · 电子斗蛐蛐</title>
+<style>
+html,body{margin:0;height:100%;background:#06060b;overflow:hidden;font-family:system-ui,"Microsoft YaHei",sans-serif;color:#eee}
+#wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+canvas{background:#0a0a12;max-width:100%;max-height:100%}
+#ui{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;padding:10px;background:rgba(6,6,12,.9);border-top:1px solid #222;z-index:5;flex-wrap:wrap}
+#ui button{font-size:15px;padding:9px 16px;border-radius:10px;border:1px solid #444;background:#1a1a26;color:#fff;cursor:pointer}
+#ui button.go{background:#e0384a;border-color:#ff8a95;font-weight:bold}
+</style></head>
+<body><div id="wrap"><canvas id="cv" width="1280" height="720"></canvas></div>
+<div id="ui"><button class="go" id="start">▶ 开打（随机方向）</button><button id="again">🔄 重开</button></div>
+<script>
+'use strict';
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=1280,H=720;
+const AR={x:60,y:60,w:W-120,h:H-160};   // 战场方框
+let parts=[],texts=[],shake=0,over=null,time=0;
+
+// ---------- 音效 ----------
+let AC=null;
+function ac(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}return AC;}
+function snd(f,d,t,v,slide){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,c.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(slide,c.currentTime+d);g.gain.setValueAtTime(v||.08,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d);}
+
+function part(x,y,col,n){for(let i=0;i<(n||8);i++){const a=Math.random()*6.28,s=90+Math.random()*260;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.3,col:col||'#ffd166'});}}
+function txt(x,y,s,c){texts.push({x,y,s,c:c||'#fff',life:.9});}
+
+// ---------- 武器基类 ----------
+class Weapon{
+  constructor(name,color,x,y){
+    this.name=name;this.color=color;this.x=x;this.y=y;
+    this.r=34;this.hp=100;this.maxHp=100;this.posture=0;this.maxPosture=100;
+    this.speed=240;this.state='move';this.t=0;this.hitFlash=0;this.invuln=0;this.stagger=0;
+    const a=Math.random()*Math.PI*2;this.vx=Math.cos(a)*this.speed;this.vy=Math.sin(a)*this.speed;
+  }
+  // 基础运动：匀速 + 撞墙反弹
+  move(dt){
+    this.x+=this.vx*dt;this.y+=this.vy*dt;
+    if(this.x<AR.x+this.r){this.x=AR.x+this.r;this.vx=Math.abs(this.vx);}
+    if(this.x>AR.x+AR.w-this.r){this.x=AR.x+AR.w-this.r;this.vx=-Math.abs(this.vx);}
+    if(this.y<AR.y+this.r){this.y=AR.y+this.r;this.vy=Math.abs(this.vy);}
+    if(this.y>AR.y+AR.h-this.r){this.y=AR.y+AR.h-this.r;this.vy=-Math.abs(this.vy);}
+  }
+  dist(f){return Math.hypot(this.x-f.x,this.y-f.y);}
+  face(f){return Math.atan2(f.y-this.y,f.x-this.x);}
+  // 受到攻击（子类可覆盖实现弹反/打断）
+  takeHit(dmg,attacker,kind){
+    if(this.invuln>0)return false;
+    if(this.stagger>0)dmg*=1.5;
+    this.hp-=dmg;this.hitFlash=.14;part(this.x,this.y,this.color,10);
+    shake=Math.min(14,shake+4);
+    if(this.hp<=0){this.hp=0;over=this===A?'B':'A';}
+    return true;
+  }
+  drawHp(){
+    const bw=120,bx=this.x-bw/2,by=this.y-this.r-30;
+    ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(bx,by,bw,10);
+    ctx.fillStyle=this.color;ctx.fillRect(bx,by,bw*Math.max(0,this.hp/this.maxHp),10);
+    if(this.maxPosture){
+      ctx.fillStyle='rgba(255,255,255,.1)';ctx.fillRect(bx,by+12,bw,6);
+      ctx.fillStyle='#ffb020';ctx.fillRect(bx,by+12,bw*Math.min(1,this.posture/this.maxPosture),6);
+    }
+    ctx.textAlign='center';ctx.font='bold 14px system-ui,"Microsoft YaHei"';ctx.fillStyle='#dfe6ee';
+    ctx.fillText(this.name+'  '+Math.max(0,Math.round(this.hp)),this.x,by-7);
+  }
+}
+let A=null,B=null;
+// ================= 钻石剑 =================
+class DiamondSword extends Weapon{
+  constructor(x,y){
+    super('钻石剑','#5ce1e6',x,y);
+    this.range=175;this.tickCd=0;this.attacking=false;this.swing=0;this.posture=0;this.maxPosture=100;
+  }
+  update(dt,foe){
+    this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
+    if(this.stagger>0){this.stagger-=dt;return;}
+    const d=this.dist(foe);
+    this.attacking = d < this.range;
+    if(this.attacking){
+      this.swing+=dt*26;
+      this.tickCd-=dt;
+      this.posture=Math.min(this.maxPosture,this.posture+0.9*dt*60/60);
+      if(this.tickCd<=0){
+        this.tickCd=0.06;
+        if(d<this.range+20){
+          const ok=foe.takeHit(1.6,this,'tick');
+          if(ok){this.posture=Math.min(this.maxPosture,this.posture+0.55);txt(foe.x,foe.y-30,'-1.6','#5ce1e6');snd(1800,.03,'square',.05);}
+        }
+      }
+    } else {
+      this.posture=Math.max(0,this.posture-7*dt);
+    }
+    if(this.posture>=this.maxPosture){this.posture=0;this.stagger=2.6;this.attacking=false;txt(this.x,this.y-50,'破 防!','#ffd166');part(this.x,this.y,'#ffd166',20);shake=14;snd(140,.4,'sawtooth',.16,50);}
+    this.move(dt);
+  }
+  takeHit(dmg,attacker,kind){
+    if(this.invuln>0)return false;
+    if(this.attacking&&this.stagger<=0){        // 攻击中被攻击 → 弹反
+      attacker.takeHit(0,this,'parry');
+      attacker.track=false;attacker.state='move';attacker.chargeMax=1.1;attacker.cdCharge=.7;attacker.trackSpeed=1;attacker.invuln=.2;
+      this.posture=Math.min(this.maxPosture,this.posture+10);
+      txt(this.x,this.y-40,'弹 反!','#8ecbff');part(this.x,this.y,'#8ecbff',16);shake=10;snd(1500,.14,'sine',.12,1900);
+      return 'parry';
+    }
+    return super.takeHit(dmg,attacker,kind);
+  }
+  draw(){
+    const sw=this.attacking?Math.sin(this.swing)*0.5:0.25;
+    ctx.save();ctx.translate(this.x,this.y);ctx.rotate(sw);
+    // 菱形剑身
+    ctx.fillStyle=this.hitFlash>0?'#fff':this.color;
+    ctx.strokeStyle='#0d2b33';ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(0,-44);ctx.lineTo(22,0);ctx.lineTo(0,44);ctx.lineTo(-22,0);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#7a5a2a';ctx.fillRect(-9,44,18,26);
+    ctx.strokeStyle='#0d2b33';ctx.lineWidth=3;ctx.strokeRect(-9,44,18,26);
+    if(this.attacking){ctx.strokeStyle='rgba(92,225,230,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,56,0,6.28);ctx.stroke();}
+    ctx.restore();
+    if(this.stagger>0){ctx.textAlign='center';ctx.font='bold 20px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd166';ctx.fillText('破防',this.x,this.y+this.r+30);}
+    this.drawHp();
+  }
+}
+
+// ================= 木剑 =================
+class WoodenSword extends Weapon{
+  constructor(x,y){
+    super('木剑','#c8a165',x,y);
+    this.state='move';this.cdCharge=.8;this.chargeT=0;this.chargeMax=1.1;
+    this.dashT=0;this.dashDur=.13;this.from={x:0,y:0};this.to={x:0,y:0};
+    this.track=false;this.trackSpeed=1;this.hitDone=false;this.trail=[];
+  }
+  startDash(foe){
+    const dx=foe.x-this.x,dy=foe.y-this.y,d=Math.hypot(dx,dy)||1;
+    const ux=dx/d,uy=dy/d;
+    this.from={x:this.x,y:this.y};
+    let tx=foe.x+ux*(90+60*this.trackSpeed),ty=foe.y+uy*(90+60*this.trackSpeed);
+    tx=Math.max(AR.x+this.r,Math.min(AR.x+AR.w-this.r,tx));
+    ty=Math.max(AR.y+this.r,Math.min(AR.y+AR.h-this.r,ty));
+    this.to={x:tx,y:ty};
+    this.state='dash';this.dashT=0;this.dashDur=Math.max(.07,.16-this.trackSpeed*.02);
+    this.invuln=this.dashDur+.06;this.hitDone=false;this.trail=[];
+    snd(300,.12,'triangle',.08,900);
+  }
+  update(dt,foe){
+    this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
+    if(this.stagger>0){this.stagger-=dt;return;}
+    if(this.state==='move'){
+      this.cdCharge-=dt;
+      if(this.cdCharge<=0){this.state='charge';this.chargeT=0;}
+      this.move(dt);
+    } else if(this.state==='charge'){
+      this.chargeT+=dt;
+      this.vx=this.vy=0;
+      if(this.chargeT>=this.chargeMax){this.startDash(foe);}
+    } else if(this.state==='dash'){
+      this.dashT+=dt;
+      const p=Math.min(1,this.dashT/this.dashDur);
+      this.x=this.from.x+(this.to.x-this.from.x)*p;
+      this.y=this.from.y+(this.to.y-this.from.y)*p;
+      this.trail.push({x:this.x,y:this.y,life:.25});
+      if(!this.hitDone&&this.dist(foe)<foe.r+this.r+10){
+        this.hitDone=true;
+        const res=foe.takeHit(12+this.trackSpeed*2,this,'dash');
+        if(res){
+          txt(foe.x,foe.y-40,'穿刺 -'+(12+this.trackSpeed*2),'#ffd166');
+          snd(900,.1,'square',.1,300);
+          this.track=true;this.chargeMax=Math.max(.22,this.chargeMax*0.72);this.trackSpeed=Math.min(6,this.trackSpeed+0.6);
+        } else {
+          this.track=false;this.chargeMax=1.1;this.trackSpeed=1;
+        }
+      }
+      if(p>=1){this.state='move';this.cdCharge=this.track?0.08:0.55;this.vx=(Math.random()*2-1)*this.speed;this.vy=(Math.random()*2-1)*this.speed;}
+    }
+    for(let i=this.trail.length-1;i>=0;i--){this.trail[i].life-=dt;if(this.trail[i].life<=0)this.trail.splice(i,1);}
+  }
+  takeHit(dmg,attacker,kind){
+    if(this.invuln>0)return false;
+    if(kind==='parry')return false;
+    this.track=false;this.chargeMax=1.1;this.trackSpeed=1;this.state='move';this.cdCharge=1.2;this.vx=0;this.vy=0;
+    txt(this.x,this.y-50,'被打断!','#ff8a95');
+    return super.takeHit(dmg,attacker,kind);
+  }
+  draw(){
+    this.trail.forEach(function(t){ctx.globalAlpha=t.life*3.4;ctx.fillStyle='#c8a165';ctx.beginPath();ctx.arc(t.x,t.y,10,0,6.28);ctx.fill();});
+    ctx.globalAlpha=1;
+    ctx.save();ctx.translate(this.x,this.y);
+    const ang=Math.atan2(this.vy,this.vx)||0;
+    ctx.rotate(this.state==='dash'?ang:ang+Math.PI/2);
+    ctx.fillStyle=this.hitFlash>0?'#fff':this.color;ctx.strokeStyle='#3a2a12';ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(0,-46);ctx.lineTo(14,10);ctx.lineTo(0,22);ctx.lineTo(-14,10);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#7a5a2a';ctx.fillRect(-6,22,12,22);
+    ctx.restore();
+    if(this.state==='charge'){
+      const p=this.chargeT/this.chargeMax;
+      ctx.strokeStyle='rgba(255,209,102,.85)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(this.x,this.y,this.r+10+p*30,0,6.28);ctx.stroke();
+      ctx.textAlign='center';ctx.font='bold 16px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd166';ctx.fillText('蓄力…',this.x,this.y-this.r-42);
+    }
+    if(this.track){ctx.textAlign='center';ctx.font='bold 14px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd166';ctx.fillText('连穿 ×'+this.trackSpeed.toFixed(1),this.x,this.y+this.r+28);}
+    this.drawHp();
+  }
+}
+// ---------- 重置 / 主循环 ----------
+function reset(){
+  over=null;time=0;parts=[];texts=[];shake=0;
+  const rx=function(){return AR.x+80+Math.random()*(AR.w-160);};
+  const ry=function(){return AR.y+80+Math.random()*(AR.h-160);};
+  A=new DiamondSword(rx(),ry());
+  B=new WoodenSword(rx(),ry());
+  // 初始随机方向、匀速
+  [A,B].forEach(function(f){const a=Math.random()*Math.PI*2;f.vx=Math.cos(a)*f.speed;f.vy=Math.sin(a)*f.speed;});
+  A.color='#5ce1e6';
+}
+function drawArena(){
+  ctx.fillStyle='#0a0a12';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(120,170,255,.5)';ctx.lineWidth=4;
+  ctx.strokeRect(AR.x,AR.y,AR.w,AR.h);
+  ctx.fillStyle='rgba(120,170,255,.04)';ctx.fillRect(AR.x,AR.y,AR.w,AR.h);
+  for(let x=AR.x;x<=AR.x+AR.w;x+=80){ctx.strokeStyle='rgba(255,255,255,.03)';ctx.beginPath();ctx.moveTo(x,AR.y);ctx.lineTo(x,AR.y+AR.h);ctx.stroke();}
+  for(let y=AR.y;y<=AR.y+AR.h;y+=80){ctx.strokeStyle='rgba(255,255,255,.03)';ctx.beginPath();ctx.moveTo(AR.x,y);ctx.lineTo(AR.x+AR.w,y);ctx.stroke();}
+}
+function draw(){
+  ctx.save();
+  if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  drawArena();
+  if(B)B.draw(); if(A)A.draw();
+  parts.forEach(function(p){ctx.globalAlpha=Math.max(0,p.life/.7);ctx.fillStyle=p.col;ctx.fillRect(p.x-2,p.y-2,4,4);});
+  ctx.globalAlpha=1;
+  texts.forEach(function(t){ctx.globalAlpha=Math.min(1,t.life*1.7);ctx.fillStyle=t.c;ctx.font='bold 22px system-ui,"Microsoft YaHei"';ctx.textAlign='center';ctx.fillText(t.s,t.x,t.y);});
+  ctx.globalAlpha=1;
+  if(over){ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';ctx.font='bold 62px system-ui,"Microsoft YaHei"';ctx.fillStyle=over==='A'?'#5ce1e6':'#c8a165';
+    ctx.fillText((over==='A'?'钻石剑':'木剑')+' 胜利！',W/2,H/2);
+    ctx.font='20px system-ui,"Microsoft YaHei"';ctx.fillStyle='#cfd6e6';ctx.fillText('点下方「重开」再来一局（随机方向）',W/2,H/2+50);}
+  ctx.restore();
+}
+function update(dt){
+  time+=dt;
+  if(shake>0)shake=Math.max(0,shake-30*dt);
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)parts.splice(i,1);}
+  for(let i=texts.length-1;i>=0;i--){texts[i].y-=32*dt;texts[i].life-=dt;if(texts[i].life<=0)texts.splice(i,1);}
+  if(over||!A||!B)return;
+  A.update(dt,B); B.update(dt,A);
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop);}
+
+document.getElementById('start').onclick=function(){reset();};
+document.getElementById('again').onclick=function(){reset();};
+reset();
+requestAnimationFrame(loop);
+window.__wd={get A(){return A;},get B(){return B;},get over(){return over;},reset:reset,step:function(dt){update(dt);}};
+</script></body></html>
