@@ -66,6 +66,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
 
 
+
 'use strict';
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const W = 1280, H = 720, GROUND = 580;
@@ -113,8 +114,14 @@ function sfx(n) {
 let skin = +(localStorage.getItem('sk_skin') || 0);
 let bestChain = +(localStorage.getItem('sk_best') || 0), perfects = +(localStorage.getItem('sk_perf') || 0), nohit = +(localStorage.getItem('sk_nohit') || 0);
 let vol = (+(localStorage.getItem('sk_vol') || 70)) / 100;
-let bossStyle = 0;
-const BOSSES = [{ n: '快刀·剑圣猫', hp: 100, fast: 1 }, { n: '重锤·剑圣猫', hp: 130, fast: 0 }, { n: '幻影·剑圣猫', hp: 100, fast: 1, phantom: 1 }];
+let bossStyle = 0, stage = 0;
+const STAGES = [
+  { n: '第一关 · 快刀猫', hp: 100, fast: 1 },
+  { n: '第二关 · 重锤猫', hp: 130, heavy: 1 },
+  { n: '第三关 · 擒拿猫', hp: 110, grab: 1 },
+  { n: '第四关 · 幻影猫', hp: 100, phantom: 1 },
+  { n: '第五关 · 双刀猫', hp: 140, fast: 1, double: 1 }
+];
 let F1 = null, F2 = null, particles = [], hits = [], shake = 0, time = 0, result = null;
 const keys = {};
 
@@ -126,10 +133,10 @@ function mkFighter(x, name, color) {
 }
 function resetMatch() {
   F1 = mkFighter(420, '小猫（你）', '#f4f4f8'); F1.skin = skin;
-  bossStyle = Math.floor(Math.random() * 3);
-  var bname = mode === 'ai' ? BOSSES[bossStyle].n : (mode === 'train' ? '木桩' : '对手');
+  var S = STAGES[stage] || STAGES[0]; bossStyle = stage;
+  var bname = mode === 'ai' ? S.n : (mode === 'train' ? '木桩' : '对手');
   F2 = mkFighter(860, bname, '#c9b7ff'); F2.skin = mode === 'ai' ? 4 : 0;
-  if (mode === 'ai') { F2.maxHp = BOSSES[bossStyle].hp; F2.hp = F2.maxHp; }
+  if (mode === 'ai') { F2.maxHp = S.hp; F2.hp = F2.maxHp; }
   if (mode === 'train') { F2.maxHp = 9999; F2.hp = 9999; F2.posture = 0; }
   particles = []; hits = []; shake = 0; time = 0; result = null;
 }
@@ -147,6 +154,7 @@ addEventListener('keydown', e => {
   if (keys[k]) return; keys[k] = true;
   if (k >= '1' && k <= '6') { setSkin(+k - 1); return; }
   if (k === 'w' || k === 'arrowup') { if (mode === 'guest') { if (peer) guestEdge('jump'); } else doJump(F1); return; }
+  if (k === 'n' && mode === 'ai' && result === 'win' && stage < STAGES.length - 1) { stage++; result = null; resetMatch(); return; }
   if (k === 'r') { if (mode === 'guest') { if (peer) send({ t: 'rematch' }); } else resetMatch(); return; }
   if (mode === 'guest') { if (k === 'j') guestEdge('atk'); if (k === 'l' || k === ' ') guestEdge('dodge'); if (k === 'f') guestEdge('db'); }
   else { if (k === 'j') F1.inp.atk = 1; if (k === 'l' || k === ' ') F1.inp.dodge = 1; if (k === 'f') F1.inp.db = 1; }
@@ -160,8 +168,15 @@ function localInput() {
   return { l, r, blk: b };
 }
 // ---------- 战斗判定 ----------
-function hitFighter(def, atk, dmg, postDmg, perilous) {
+function hitFighter(def, atk, dmg, postDmg, perilous, kind) {
   if (def.state === 'dead') return 'miss';
+  if (kind === 'grab') {
+    if ((def.state === 'dodge' && def.t <= .2) || def.jy > 60) { hitText(def.x, 280, '躲开擒拿!', '#8ecbff'); return 'miss'; }
+    def.hp -= 20; def.invuln = .3; hitstop = .12; shake = 16; flash = Math.max(flash, .3); sfx('hurt');
+    atk.hp = Math.min(atk.maxHp, atk.hp + 12);
+    hitText(def.x, 250, '被擒!', '#ff9c3b'); ring(def.x, 380, '#ff9c3b');
+    return 'grab';
+  }
   if (def.jy > 30) { hitText(def.x, 300, '跳避!', '#8ecbff'); return 'miss'; }
   if (def.state === 'dodge' && def.t <= 0.18) {
     if (perilous) {
@@ -250,7 +265,7 @@ function stepFighter(f, foe, dt) {
   if (f.state === 'attack') {
     if (!f.hitDone && f.t >= f.atkHit) {
       f.hitDone = true;
-      if (Math.abs(f.x - foe.x) < 155) { const cb = f.counter > 0 ? 1.5 : 1; if (f.counter > 0) { f.counter = 0; hitText(f.x, 200, '反击!', '#ffd166'); } hitFighter(foe, f, (f.perilous ? 26 : f.atkDmg) * cb, (f.perilous ? 18 : f.atkPost) * cb, f.perilous); }
+      if (Math.abs(f.x - foe.x) < 155) { const cb = f.counter > 0 ? 1.5 : 1; if (f.counter > 0) { f.counter = 0; hitText(f.x, 200, '反击!', '#ffd166'); } hitFighter(foe, f, (f.perilous ? 26 : f.atkDmg) * cb, (f.perilous ? 18 : f.atkPost) * cb, f.perilous, f.atkKind); }
     }
     if (f.t > f.atkDur) f.state = 'idle';
   }
@@ -267,17 +282,23 @@ function aiThink(dt) {
   const f = F2, foe = F1;
   f.inp.l = f.inp.r = f.inp.blk = 0;
   if (mode === 'train') { f.perilous = false; f.tele = 0; return; }
-  if (f.tele > 0) { f.tele -= dt; if (f.tele <= 0) f.inp.atk = 1; return; }
+  const S = STAGES[stage] || STAGES[0];
+  if (S.phantom && Math.random() < 0.012 && f.state === 'idle' && f.tele <= 0) {
+    f.x = Math.max(120, Math.min(1160, foe.x + (foe.x > f.x ? -150 : 150)));
+    ring(f.x, 380, '#a855f7'); hitText(f.x, 230, '瞬移!', '#a855f7');
+  }
+  if (f.tele > 0) { f.tele -= dt; if (f.tele <= 0) { f.inp.atk = 1; f.atkKind = f.pendingKind || 'normal'; } return; }
   if (f.state !== 'idle') return;
   const d = Math.abs(f.x - foe.x);
-  const B = BOSSES[bossStyle] || BOSSES[0];
-  if (d > 150) { if (foe.x > f.x) f.inp.r = 1; else f.inp.l = 1; f.aiT = (B.fast ? .45 : .75) + Math.random() * .5; return; }
+  if (d > 150) { if (foe.x > f.x) f.inp.r = 1; else f.inp.l = 1; f.aiT = (S.fast ? .45 : .75) + Math.random() * .5; return; }
   f.aiT -= dt;
   if (f.aiT <= 0) {
-    f.aiT = (B.fast ? .55 : 1.35) + Math.random() * (B.fast ? .5 : .8);
-    f.perilous = Math.random() < (B.phantom ? .55 : .3);
-    f.tele = f.perilous ? (B.fast ? .34 : .55) : (B.fast ? .2 : .36);
-    if (f.perilous) sfx('perilous');
+    f.aiT = (S.fast ? .55 : 1.35) + Math.random() * (S.fast ? .5 : .8);
+    const r = Math.random();
+    if (S.grab && r < 0.4) { f.pendingKind = 'grab'; f.perilous = false; f.tele = .55; hitText(f.x, 210, '擒!', '#ff9c3b'); sfx('perilous'); }
+    else if (r < (S.phantom ? 0.75 : 0.4)) { f.pendingKind = 'perilous'; f.perilous = true; f.tele = S.fast ? .32 : .5; sfx('perilous'); }
+    else { f.pendingKind = 'normal'; f.perilous = false; f.tele = S.fast ? .2 : .36; }
+    if (S.double && f.pendingKind !== 'grab') { f.pendingKind = 'normal'; f.perilous = false; f.tele = Math.min(f.tele, .22); }
   }
 }
 // ---------- 联机（Supabase Realtime Broadcast） ----------
@@ -385,7 +406,7 @@ function drawCat(e) {
     ctx.restore(); ctx.globalAlpha = 1;
   }
   if (e.state === 'block') { ctx.save(); ctx.translate(x, y + bob); ctx.scale(f, 1); ctx.strokeStyle = 'rgba(140,203,255,.8)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(30, -92, 62, -1.25, 1.25); ctx.stroke(); ctx.restore(); }
-  if (e.tele > 0) { const pu = 1 + Math.sin(time * 22) * .1; ctx.strokeStyle = e.perilous ? '#ff3b4e' : '#ffd166'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(e.x, GROUND - 110, 66 * pu, 0, 7); ctx.stroke(); ctx.textAlign = 'center'; ctx.font = 'bold 34px system-ui,"Microsoft YaHei"'; ctx.fillStyle = e.perilous ? '#ff3b4e' : '#ffd166'; ctx.fillText(e.perilous ? '危' : '!', e.x, GROUND - 196); }
+  if (e.tele > 0) { const pu = 1 + Math.sin(time * 22) * .1; ctx.strokeStyle = e.pendingKind === 'grab' ? '#ff9c3b' : (e.perilous ? '#ff3b4e' : '#ffd166'); ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(e.x, GROUND - 110, 66 * pu, 0, 7); ctx.stroke(); ctx.textAlign = 'center'; ctx.font = 'bold 34px system-ui,"Microsoft YaHei"'; ctx.fillStyle = e.perilous ? '#ff3b4e' : '#ffd166'; ctx.fillText(e.pendingKind === 'grab' ? '擒' : (e.perilous ? '危' : '!'), e.x, GROUND - 196); }
   if (e.perilous && e.state === 'attack') { ctx.textAlign = 'center'; ctx.font = 'bold 66px system-ui,"Microsoft YaHei"'; ctx.fillStyle = '#ff3b4e'; ctx.fillText('危', e.x, 300); }
   if (e.state === 'stagger' && e.posture >= e.maxPosture) { ctx.textAlign = 'center'; ctx.font = 'bold 26px system-ui,"Microsoft YaHei"'; ctx.fillStyle = '#ffd166'; ctx.fillText('破防 · 按 F 忍杀', e.x, 226); }
 }
@@ -503,7 +524,7 @@ function drawHud() {
     ctx.fillStyle = result === 'win' ? '#ffd166' : '#ff3b4e';
     ctx.fillText(result === 'win' ? '胜  利' : '败  北', W / 2, H / 2);
     ctx.font = '20px system-ui,"Microsoft YaHei"'; ctx.fillStyle = '#cfd6e6';
-    ctx.fillText(mode === 'guest' ? '按 R 返回菜单' : '按 R 重新开始 · 按 Esc 返回菜单', W / 2, H / 2 + 56);
+    ctx.fillText(mode === 'guest' ? '按 R 返回菜单' : (mode === 'ai' && result === 'win' && stage < STAGES.length - 1 ? '按 N 进入下一关 · 按 R 重打本关' : '按 R 重新开始 · 按 Esc 返回菜单'), W / 2, H / 2 + 56);
   }
 }
 function draw() {
