@@ -105,7 +105,7 @@ class DiamondSword extends Weapon{
   update(dt,foe){
     this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
     if(this.stagger>0){this.stagger-=dt;return;}
-    const d=this.dist(foe);
+    const d=this.dist(foe)-foe.r;
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
     this.attacking = d < this.range && !(foe.invuln>0);
     if(this.attacking){
@@ -200,7 +200,7 @@ class WoodenSword extends Weapon{
       this.x=this.from.x+(this.to.x-this.from.x)*p;
       this.y=this.from.y+(this.to.y-this.from.y)*p;
       this.trail.push({x:this.x,y:this.y,life:.25});
-      if(!this.hitDone&&segDist(px0,py0,this.x,this.y,foe.x,foe.y)<16*U){
+      if(!this.hitDone&&segDist(px0,py0,this.x,this.y,foe.x,foe.y)<16*U+foe.r){
         this.hitDone=true;
         const res=foe.takeHit((12+this.trackSpeed*2)*2,this,'dash');
         if(res){
@@ -316,7 +316,7 @@ class Shield extends Weapon{
       return;
     }
     if(this.dash<this.dashMax)this.dash=Math.min(this.dashMax,this.dash+dt);
-    if(this.dash>=this.dashMax&&this.dist(foe)<=40*U){
+    if(this.dash>=this.dashMax&&this.dist(foe)-foe.r<=40*U){
       this.dash=0;this.charging=0.7;
       const a=Math.atan2(foe.y-this.y,foe.x-this.x);
       this.vx=Math.cos(a)*1500;this.vy=Math.sin(a)*1500;
@@ -383,7 +383,7 @@ class IronSword extends Weapon{
     if(this.cd>0)this.cd-=dt;
     else if(this.charge<this.chargeMax)this.charge=Math.min(this.chargeMax,this.charge+dt);
     if(this.read<this.readMax)this.read=Math.min(this.readMax,this.read+dt);
-    if(this.charge>=this.chargeMax&&this.cd<=0&&this.read<this.readMax&&this.dist(foe)<25*U){
+    if(this.charge>=this.chargeMax&&this.cd<=0&&this.read<this.readMax&&this.dist(foe)-foe.r<25*U){
       this.charge=0;this.cd=this.atkCd;
       const ok=foe.takeHit(80,this,'slash');
       if(ok){txt(foe.x,foe.y-44,'-80','#dfe6ee');part(foe.x,foe.y,'#dfe6ee',14);}
@@ -478,7 +478,7 @@ class NetheriteSword extends Weapon{
     this.move(dt);
     if(this.cd>0)this.cd-=dt;
     else if(this.charge<this.chargeMax)this.charge=Math.min(this.chargeMax,this.charge+dt);
-    if(this.charge>=this.chargeMax&&this.cd<=0&&this.dist(foe)<16*U){
+    if(this.charge>=this.chargeMax&&this.cd<=0&&this.dist(foe)-foe.r<16*U){
       this.charge=0;this.cd=0.7;this.swing=1;
       const ok=foe.takeHit(100,this,'slash');
       if(ok){txt(foe.x,foe.y-44,'-100','#c084fc');part(foe.x,foe.y,'#c084fc',18);foe.stagger=Math.max(foe.stagger||0,0.4);txt(foe.x,foe.y-70,'僵直!','#ffd166');}
