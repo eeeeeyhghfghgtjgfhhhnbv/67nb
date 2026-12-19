@@ -1095,7 +1095,7 @@ function update(dt){
     if(f.weakT>0)f.weakT-=dt;
     if(f.freezeT>0){ f.freezeT-=dt; f.vx=0; f.vy=0; if(f.freezeT<=0&&f.wake)f.wake(); continue; }
     const foe=nearestFoe(f); if(!foe)continue;
-    let sdt=dt; if(f.mslowT>0){ f.mslowT-=dt; sdt=dt*0.7; }
+    let sdt=dt; if(f.mslowT>0){ f.mslowT-=dt; sdt=dt*0.8; }
     f.update(sdt,foe); }
   updateKnives(dt);
   updateFrags(dt);
