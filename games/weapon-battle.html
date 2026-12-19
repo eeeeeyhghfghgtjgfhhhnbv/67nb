@@ -11,8 +11,8 @@ canvas{background:#0a0a12;max-width:100%;max-height:100%}
 #ui button.go{background:#e0384a;border-color:#ff8a95;font-weight:bold}
 </style></head>
 <body><div id="wrap"><canvas id="cv" width="1120" height="1120"></canvas></div>
-<div id="ui"><select id="selA"><option value="dia">钻石剑</option><option value="wood">木剑</option><option value="nether">下界合金剑</option><option value="iron">铁剑</option><option value="shield">盾牌</option></select>
-<select id="selB"><option value="dia">钻石剑</option><option value="wood" selected>木剑</option><option value="nether">下界合金剑</option><option value="iron">铁剑</option><option value="shield">盾牌</option></select>
+<div id="ui"><select id="selA"><option value="dia">钻石剑</option><option value="wood">木剑</option><option value="nether">下界合金剑</option><option value="iron">铁剑</option><option value="shield">盾牌</option><option value="target">靶子</option></select>
+<select id="selB"><option value="dia">钻石剑</option><option value="wood" selected>木剑</option><option value="nether">下界合金剑</option><option value="iron">铁剑</option><option value="shield">盾牌</option><option value="target">靶子</option></select>
 <button class="go" id="start">▶ 开打（随机方向）</button><button id="again">🔄 重开</button><button id="spd">⏩ 1x</button><button id="pause">⏸ 暂停</button></div>
 <script>
 'use strict';
@@ -245,6 +245,43 @@ class WoodenSword extends Weapon{
   }
 }
 
+
+
+// ================= 靶子 =================
+class Target extends Weapon{
+  constructor(x,y){
+    super('靶子','#ff5d6c',x,y);
+    this.hp=this.maxHp=10000;
+    this.timer=60;this.done=false;
+  }
+  update(dt,foe){
+    this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
+    if(this.stagger>0){this.stagger-=dt;return;}
+    this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
+    this.move(dt);
+    if(!this.done){
+      this.timer-=dt;
+      if(this.timer<=0){ this.timer=0; this.done=true; over=(this===A)?'A':'B'; txt(this.x,this.y-70,'时间到！靶子获胜','#ffd166'); part(this.x,this.y,'#ffd166',24); shake=14; snd(660,.4,'square',.14,880); }
+    }
+  }
+  draw(){
+    const r=this.r;
+    ctx.save();ctx.translate(this.x,this.y);
+    ctx.fillStyle='#f2f2f2';ctx.strokeStyle='#2a2a34';ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(0,0,r,0,6.28);ctx.fill();ctx.stroke();
+    ctx.fillStyle=this.hitFlash>0?'#fff':'#e0384a';
+    ctx.beginPath();ctx.arc(0,0,r*0.72,0,6.28);ctx.fill();
+    ctx.fillStyle='#f2f2f2';ctx.beginPath();ctx.arc(0,0,r*0.46,0,6.28);ctx.fill();
+    ctx.fillStyle=this.hitFlash>0?'#fff':'#e0384a';ctx.beginPath();ctx.arc(0,0,r*0.22,0,6.28);ctx.fill();
+    ctx.restore();
+    // 头顶倒计时
+    const sec=Math.max(0,Math.ceil(this.timer));
+    ctx.textAlign='center';ctx.font='bold 22px system-ui,"Microsoft YaHei"';
+    ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.strokeText(sec+'s',this.x,this.y-r-18);
+    ctx.fillStyle=sec<=10?'#ff3b4e':'#ffd166';ctx.fillText(sec+'s',this.x,this.y-r-18);
+    this.drawHp();
+  }
+}
 
 // ================= 盾牌 =================
 class Shield extends Weapon{
@@ -499,7 +536,7 @@ function reset(){
   over=null;time=0;parts=[];texts=[];shake=0;knives=[];
   const rx=function(){return AR.x+80+Math.random()*(AR.w-160);};
   const ry=function(){return AR.y+80+Math.random()*(AR.h-160);};
-  const TA={dia:DiamondSword,wood:WoodenSword,nether:NetheriteSword,iron:IronSword,shield:Shield};
+  const TA={dia:DiamondSword,wood:WoodenSword,nether:NetheriteSword,iron:IronSword,shield:Shield,target:Target};
   const ka=(document.getElementById('selA')||{}).value||'dia';
   const kb=(document.getElementById('selB')||{}).value||'wood';
   A=new (TA[ka]||DiamondSword)(rx(),ry());
@@ -688,7 +725,8 @@ Weapon.prototype.drawHp=function(){
   ctx.fillRect(-s,s-h,s*2,h);
   ctx.restore();
   ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font='bold 16px system-ui,"Microsoft YaHei"';
+  const __fs=hp>=1000?10:16;
+  ctx.font='bold '+__fs+'px system-ui,"Microsoft YaHei"';
   ctx.fillStyle=ratio<=.3?'#ffffff':'#0a0e18';
   ctx.fillText(String(Math.max(0,Math.ceil(hp))),0,0);
   ctx.restore();
