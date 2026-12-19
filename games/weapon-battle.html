@@ -111,7 +111,7 @@ class DiamondSword extends Weapon{
       this.tickCd-=dt;
       this.posture=Math.min(this.maxPosture,this.posture+0.9*dt*60/60);
       if(this.tickCd<=0){
-        this.tickCd=(this.momentum>100?0.07:(this.momentum>=50?0.2:0.4));
+        this.tickCd=(this.momentum>100?0.002:(this.momentum>=50?0.05:0.1));
         if(d<this.range){
           const ok=foe.takeHit(3.2,this,'tick');
           if(ok){this.posture=Math.min(this.maxPosture,this.posture+0.55);txt(foe.x,foe.y-30,'-3.2','#5ce1e6');snd(1800,.03,'square',.05);}
@@ -540,7 +540,7 @@ function draw(){
     [50,100,150].forEach(function(v){const tx=bx+bw*v/150;ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(tx-1,by,2,bh);ctx.font='bold 13px system-ui,"Microsoft YaHei"';ctx.fillStyle='#dfe6ee';ctx.textAlign='center';ctx.fillText(v===150?'斩杀':v,tx,by+bh+16);});
     ctx.textAlign='left';ctx.font='bold 15px system-ui,"Microsoft YaHei"';
     ctx.fillStyle=m>100?'#ff5d6c':(m>=50?'#ffd166':'#8a8a9a');
-    ctx.fillText(m>=150?'斩 杀!':(m>100?'0.07s/次':(m>=50?'0.2s/次':'0.4s/次')),bx+bw+12,by+21);
+    ctx.fillText(m>=150?'斩 杀!':(m>100?'0.002s/次':(m>=50?'0.05s/次':'0.1s/次')),bx+bw+12,by+21);
   }
   ctx.restore();
 }
