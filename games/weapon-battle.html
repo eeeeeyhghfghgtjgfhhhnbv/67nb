@@ -797,7 +797,7 @@ class NetheriteSword extends Weapon{
   constructor(x,y){
     super('下界合金剑','#a37fd0',x,y);
     this.hp=this.maxHp=200;
-    this.phase=1;this.charge=0;this.chargeMax=2.6;this.cd=0;this.trail=[];
+    this.phase=1;this.charge=0;this.chargeMax=2.6;this.cd=0;this.trail=[];this.chaseCd=4;this.chasing=false;
     this.cut=0;this.vertical=false;
     this.stored=0;this.fireTimer=0;this.volley=0;this.volleyGap=0;this.swing=0;
   }
@@ -825,7 +825,7 @@ class NetheriteSword extends Weapon{
     this.move(dt);
     if(this.cd>0)this.cd-=dt;
     else if(this.charge<this.chargeMax)this.charge=Math.min(this.chargeMax,this.charge+dt);
-    if(this.charge>=this.chargeMax&&this.cd<=0&&this.dist(foe)-foe.r<16*U){
+    if(!this.chasing&&this.charge>=this.chargeMax&&this.cd<=0&&this.dist(foe)-foe.r<16*U){
       this.charge=0;this.cd=0.7;this.swing=1;
       const ok=foe.takeHit(100,this,'slash');
       if(ok){txt(foe.x,foe.y-44,'-100','#c084fc');part(foe.x,foe.y,'#c084fc',18);foe.stagger=Math.max(foe.stagger||0,0.4);txt(foe.x,foe.y-70,'僵直!','#ffd166');}
@@ -833,6 +833,14 @@ class NetheriteSword extends Weapon{
       if(this.phase===2){this.stored++;txt(this.x,this.y-58,'储存飞刀 ×'+this.stored,'#ffd166');}
     }
     if(this.phase===2){
+      if(this.chaseCd>0)this.chaseCd-=dt;
+      if(!this.chasing&&this.chaseCd<=0){ this.chasing=true; txt(this.x,this.y-60,'追 击!','#ff8ecb'); snd(400,.2,'sawtooth',.12,900); }
+      if(this.chasing){
+        const ac=Math.atan2(foe.y-this.y,foe.x-this.x);
+        this.vx=Math.cos(ac)*this.speed*1.5; this.vy=Math.sin(ac)*this.speed*1.5;
+        if(this.dist(foe)-foe.r<16*U){ this.chasing=false; this.chaseCd=4;
+          foe.takeHit(200,this,'chasehit'); txt(foe.x,foe.y-48,'-200','#ff8ecb'); part(foe.x,foe.y,'#ff8ecb',24); shake=16; snd(160,.3,'square',.15,70); }
+      }
       this.fireTimer+=dt;
       if(this.fireTimer>=10&&this.stored>0){this.fireTimer=0;this.volley=this.stored;this.stored=0;this.volleyGap=0;}
       if(this.volley>0){this.volleyGap-=dt;if(this.volleyGap<=0){this.shootKnife(foe,0);this.volley--;this.volleyGap=.7;}}
