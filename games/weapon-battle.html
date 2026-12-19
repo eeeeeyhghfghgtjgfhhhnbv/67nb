@@ -56,8 +56,8 @@ class Weapon{
     if(this.y<AR.y+this.r){this.y=AR.y+this.r;this.vy=Math.abs(this.vy);hit=true;}
     if(this.y>AR.y+AR.h-this.r){this.y=AR.y+AR.h-this.r;this.vy=-Math.abs(this.vy);hit=true;}
     if(hit){
-      if(this.knockWall>0){ this.knockWall--; const __kd=(this.knockWallDmg||50); this.hp=Math.max(0,this.hp-__kd); txt(this.x,this.y-40,'撞墙 -'+__kd,'#ff8a95'); part(this.x,this.y,'#ff8a95',12); if(this.hp<=0)over=this===A?'B':'A'; }
-      if(this.knockT>0){ this.hp=Math.max(0,this.hp-20); txt(this.x,this.y-40,'撞墙 -20','#ffd166'); part(this.x,this.y,'#ffd166',8); if(this.hp<=0)over=this===A?'B':'A'; }
+      if(this.knockWall>0){ this.knockWall--; const __kd=(this.knockWallDmg||50); txt(this.x,this.y-40,'撞墙 -'+__kd,'#ff8a95'); part(this.x,this.y,'#ff8a95',12); this.hurt(__kd); }
+      if(this.knockT>0){ txt(this.x,this.y-40,'撞墙 -20','#ffd166'); part(this.x,this.y,'#ffd166',8); this.hurt(20); }
       this.deflect();
       if(this.x<=AR.x+this.r+1&&this.vx<0)this.vx=-this.vx;
       if(this.x>=AR.x+AR.w-this.r-1&&this.vx>0)this.vx=-this.vx;
@@ -76,6 +76,12 @@ class Weapon{
     shake=Math.min(14,shake+4);
     if(this.hp<=0){this.hp=0;over=this===A?'B':'A';}
     return true;
+  }
+  hurt(dmg){
+    if(this.hp<=0)return;
+    if(this.phase===1&&this.hp-dmg*(this.stagger>0?1.5:1)<=0){ this.takeHit(dmg,null,'wall'); return; }
+    this.hp=Math.max(0,this.hp-dmg);
+    if(this.hp<=0)over=this===A?'B':'A';
   }
   drawHp(){
     const bw=120,bx=this.x-bw/2,by=this.y-this.r-30;
@@ -524,8 +530,9 @@ function draw(){
   texts.forEach(function(t){ctx.globalAlpha=Math.min(1,t.life*1.7);ctx.fillStyle=t.c;ctx.font='bold 22px system-ui,"Microsoft YaHei"';ctx.textAlign='center';ctx.fillText(t.s,t.x,t.y);});
   ctx.globalAlpha=1;
   if(over){ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,W,H);
-    ctx.textAlign='center';ctx.font='bold 62px system-ui,"Microsoft YaHei"';ctx.fillStyle=over==='A'?'#5ce1e6':'#c8a165';
-    ctx.fillText((over==='A'?'钻石剑':'木剑')+' 胜利！',W/2,H/2);
+    const __wf=(over==='A')?A:B;
+    ctx.textAlign='center';ctx.font='bold 62px system-ui,"Microsoft YaHei"';ctx.fillStyle=(__wf&&__wf.color)?__wf.color:'#fff';
+    ctx.fillText(((__wf&&__wf.name)?__wf.name:'')+' 胜利！',W/2,H/2);
     ctx.font='20px system-ui,"Microsoft YaHei"';ctx.fillStyle='#cfd6e6';ctx.fillText('点下方「重开」再来一局（随机方向）',W/2,H/2+50);}
 
   const ds=(A instanceof DiamondSword)?A:((B instanceof DiamondSword)?B:null);
