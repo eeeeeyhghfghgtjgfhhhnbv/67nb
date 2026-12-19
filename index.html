@@ -1125,8 +1125,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             updateDetailStats();
             mountDetailExt(game);
             document.getElementById('detail-modal').style.display = 'flex';
-            
-            catch (e) { location.hash = 'game=' + game.id; }
+
         }
 
         function updateDetailStats() {
