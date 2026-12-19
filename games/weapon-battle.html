@@ -199,7 +199,7 @@ class WoodenSword extends Weapon{
         }
       }
       if(p>=1){
-        if(this.wallCrash){ this.wallCrash=false; this.state='stagger'; this.stagger=Math.max(.25,1.0-(this.trackSpeed-1)*0.15); this.vx=this.vy=0; txt(this.x,this.y-44,'撞墙眩晕 '+this.stagger.toFixed(1)+'s','#ff8a95'); part(this.x,this.y,'#ff8a95',18); shake=12; snd(160,.35,'square',.14,60); }
+        if(this.wallCrash){ this.wallCrash=false; this.state='move'; this.cdCharge=this.track?0.08:0.55; const __wa=Math.random()*6.28; this.vx=Math.cos(__wa)*this.speed; this.vy=Math.sin(__wa)*this.speed; txt(this.x,this.y-44,'撞墙!','#ff8a95'); part(this.x,this.y,'#ff8a95',10); snd(160,.2,'square',.1,60); }
         else { this.state='move'; this.cdCharge=this.track?0.08:0.55; this.vx=(Math.random()*2-1)*this.speed; this.vy=(Math.random()*2-1)*this.speed; }
       }
     }
