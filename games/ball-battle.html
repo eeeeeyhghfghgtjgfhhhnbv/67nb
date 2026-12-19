@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>小球对决 · 电子斗蛐蛐</title>
+<style>
+html,body{margin:0;height:100%;background:#07070c;overflow:hidden;font-family:system-ui,"Microsoft YaHei",sans-serif;color:#eee}
+#wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+canvas{background:#0b0b12;max-width:100%;max-height:100%;box-shadow:0 0 40px rgba(90,160,255,.18)}
+#ui{position:fixed;left:0;right:0;bottom:0;background:rgba(8,8,14,.92);padding:10px 12px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;z-index:5;border-top:1px solid #222}
+#ui select,#ui button{font-size:15px;padding:9px 14px;border-radius:10px;border:1px solid #444;background:#1a1a26;color:#fff;font-family:inherit}
+#ui button{cursor:pointer}
+#ui button.go{background:#e0384a;border-color:#ff8a95;font-weight:bold}
+#ui button.bet.on{background:#2f7d4a;border-color:#63d18b}
+#ui .lb{font-size:13px;color:#8a8a9a}
+#coin{position:fixed;top:10px;right:14px;font-size:15px;color:#ffd166;font-weight:bold;z-index:6}
+#toast{position:fixed;top:46px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);padding:8px 16px;border-radius:10px;font-size:14px;display:none;z-index:6}
+</style></head>
+<body>
+<div id="wrap"><canvas id="cv" width="1280" height="720"></canvas></div>
+<div id="coin">🪙 <span id="coinv">100</span></div>
+<div id="toast"></div>
+<div id="ui">
+  <span class="lb">左球</span><select id="wa"></select>
+  <span class="lb">右球</span><select id="wb"></select>
+  <button id="rnd">🎲 双方随机</button>
+  <button class="go" id="start">▶ 开打</button>
+  <button class="bet" id="betA">押左球</button>
+  <button class="bet" id="betB">押右球</button>
+</div>
+<script>
+'use strict';
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=1280,H=720,GY=590;
+const WEAPONS=[
+ {id:'wood', n:'木剑',   atk:7,  spd:1.15, range:78,  crit:.05, kb:120, c:'#c8a165', len:70},
+ {id:'stone',n:'石剑',   atk:10, spd:1.05, range:82,  crit:.05, kb:150, c:'#9aa0a6', len:74},
+ {id:'iron', n:'铁剑',   atk:14, spd:.95,  range:86,  crit:.08, kb:180, c:'#dfe6ee', len:80},
+ {id:'dia',  n:'钻石剑', atk:19, spd:.88,  range:90,  crit:.12, kb:220, c:'#5ce1e6', len:86},
+ {id:'hammer',n:'战锤',  atk:26, spd:.55,  range:78,  crit:.10, kb:420, c:'#b07ad6', len:70},
+ {id:'spear',n:'长矛',   atk:15, spd:.82,  range:140, crit:.06, kb:200, c:'#e8d18f', len:120},
+ {id:'bow',  n:'弓箭',   atk:11, spd:.75,  range:460, crit:.10, kb:90,  c:'#8fd67a', len:0, ranged:1},
+ {id:'dual', n:'双刀',   atk:8,  spd:1.55, range:74,  crit:.14, kb:110, c:'#ff9f6a', len:60, hits:2},
+ {id:'fist', n:'拳套',   atk:5,  spd:2.2,  range:62,  crit:.20, kb:90,  c:'#ff6a8a', len:0}
+];
+let coin=+(localStorage.getItem('bb_coin')||100);
+let winA=+(localStorage.getItem('bb_wa')||0), winB=+(localStorage.getItem('bb_wb')||0);
+let A=null,B=null,bullets=[],parts=[],texts=[],shake=0,over=null,bet=0,time=0;
+function mkFighter(side,w,x){
+  return {side,w,x,y:GY-70,vx:0,hp:w.hp||100,maxHp:w.hp||100,cd:0,flash:0,hits:0,rage:0};
+}
+function weaponHp(w){ return Math.round(80 + w.atk*2.2 + (w.spd*20)); }
+// ---------- 音效 ----------
+let AC=null;
+function ac(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}return AC;}
+function snd(f,d,t,v,slide){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,c.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(slide,c.currentTime+d);g.gain.setValueAtTime(v||.1,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d);}
+function sfxHit(){snd(220,.12,'square',.10,90);}
+function sfxCrit(){snd(880,.18,'triangle',.12,1400);}
+function sfxDie(){snd(120,.5,'sawtooth',.16,40);}
+function sfxWin(){snd(660,.12,'square',.1);setTimeout(function(){snd(990,.18,'square',.1);},110);}
+
+// ---------- 开打 ----------
+function startBattle(){
+  const wa=WEAPONS[+document.getElementById('wa').value], wb=WEAPONS[+document.getElementById('wb').value];
+  A=mkFighter('A',wa,300); B=mkFighter('B',wb,980);
+  A.hp=A.maxHp=weaponHp(wa); B.hp=B.maxHp=weaponHp(wb);
+  bullets=[];parts=[];texts=[];over=null;shake=0;time=0;
+  document.getElementById('toast').style.display='none';
+}
+function txt(x,y,s,c){texts.push({x,y,s,c:c||'#fff',life:.9});}
+function part(x,y,c,n){for(let i=0;i<(n||8);i++){const a=Math.random()*6.28,s=80+Math.random()*260;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:.4+Math.random()*.3,col:c});}}
+
+function attack(f,foe,w){
+  f.cd=1/w.spd;
+  f.flash=.12;
+  if(w.ranged){
+    const dir=foe.x>f.x?1:-1;
+    bullets.push({x:f.x+dir*30,y:f.y-10,vx:dir*560,w,from:f,life:2.5});
+    snd(520,.08,'triangle',.08,300);
+    return;
+  }
+  const dmg=Math.round(w.atk*(0.9+Math.random()*0.2)*(w.hits?1.5:1));
+  const crit=Math.random()<w.crit;
+  const real=crit?Math.round(dmg*1.7):dmg;
+  foe.hp-=real; foe.flash=.15;
+  const dir=foe.x>f.x?1:-1;
+  foe.vx=dir*w.kb;
+  part(foe.x,foe.y,'#ffd166',10);
+  txt(foe.x,foe.y-70,(crit?'暴击 ':'')+real,crit?'#ff5d6c':'#ffd166');
+  shake=crit?10:5;
+  crit?sfxCrit():sfxHit();
+  f.hits++;
+  if(foe.hp<=0){ foe.hp=0; endBattle(f); }
+}
+function endBattle(winner){
+  over=winner.side; sfxDie(); sfxWin();
+  let msg='';
+  if(bet){
+    if((bet==='A'&&over==='A')||(bet==='B'&&over==='B')){ coin+=10; msg='押中了！+10 🪙'; }
+    else { coin-=10; msg='押错了 -10 🪙'; }
+    try{localStorage.setItem('bb_coin',coin);}catch(e){}
+    document.getElementById('coinv').textContent=coin;
+    bet=0; document.getElementById('betA').classList.remove('on'); document.getElementById('betB').classList.remove('on');
+  }
+  const t=document.getElementById('toast');
+  t.textContent=(over==='A'?'左球':'右球')+' 胜利！'+(msg?'　'+msg:'');
+  t.style.display='block';
+  if(over==='A'){winA++;localStorage.setItem('bb_wa',winA);}else{winB++;localStorage.setItem('bb_wb',winB);}
+}
+function update(dt){
+  time+=dt;
+  if(shake>0)shake=Math.max(0,shake-30*dt);
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=600*dt;p.life-=dt;if(p.life<=0)parts.splice(i,1);}
+  for(let i=texts.length-1;i>=0;i--){texts[i].y-=30*dt;texts[i].life-=dt;if(texts[i].life<=0)texts.splice(i,1);}
+  for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.x+=b.vx*dt;b.life-=dt;if(b.life<=0){bullets.splice(i,1);continue;}
+    const foe=b.from===A?B:A;
+    if(Math.abs(b.x-foe.x)<34){const dmg=b.w.atk;foe.hp-=dmg;foe.flash=.15;part(b.x,b.y,'#8fd67a',8);txt(foe.x,foe.y-70,dmg,'#8fd67a');sfxHit();bullets.splice(i,1);if(foe.hp<=0){foe.hp=0;endBattle(b.from);} }
+  }
+  if(over)return;
+  [A,B].forEach(function(f){
+    const foe=f===A?B:A, w=f.w;
+    f.cd=Math.max(0,f.cd-dt); f.flash=Math.max(0,f.flash-dt);
+    f.x+=f.vx*dt; f.vx*=Math.pow(.02,dt);
+    const d=Math.abs(foe.x-f.x);
+    if(d>w.range-8){ f.x+=(foe.x>f.x?1:-1)*150*dt; }
+    if(f.cd<=0&&d<=w.range){ attack(f,foe,w); }
+    f.x=Math.max(80,Math.min(W-80,f.x));
+  });
+}
+// ---------- 绘制 ----------
+function drawBg(){
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#08080f');g.addColorStop(1,'#141322');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(90,140,255,.06)';ctx.beginPath();ctx.arc(W/2,150,220,0,7);ctx.fill();
+  ctx.fillStyle='#0d0c16';ctx.fillRect(0,GY,W,H-GY);
+  ctx.strokeStyle='rgba(120,170,255,.35)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,GY);ctx.lineTo(W,GY);ctx.stroke();
+  for(let i=0;i<32;i++){ctx.strokeStyle='rgba(255,255,255,.03)';ctx.beginPath();ctx.moveTo(i*40,GY);ctx.lineTo(i*40-80,H);ctx.stroke();}
+}
+function drawBall(f){
+  const col=f.side==='A'?'#4fd1ff':'#ff6a8a';
+  ctx.save();ctx.translate(f.x,f.y);
+  ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(0,GY-f.y+46,44,12,0,0,7);ctx.fill();
+  const r=46;
+  if(f.flash>0){ctx.fillStyle='#fff';}else{ctx.fillStyle=f.side==='A'?'#2a9fd6':'#d6455f';}
+  ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();
+  ctx.strokeStyle='#12121a';ctx.lineWidth=5;ctx.stroke();
+  ctx.fillStyle='#0e0e16';ctx.beginPath();ctx.arc(-16,-10,9,0,7);ctx.fill();ctx.beginPath();ctx.arc(16,-10,9,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-13,-13,3,0,7);ctx.fill();ctx.beginPath();ctx.arc(19,-13,3,0,7);ctx.fill();
+  ctx.strokeStyle='#0e0e16';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,8,12,.2,Math.PI-.2);ctx.stroke();
+  // 武器
+  const w=f.w, dir=(f.side==='A')?1:-1;
+  const swing=f.flash>0?(-0.9+ (1-f.flash/.12)*1.8):-0.4;
+  ctx.save();ctx.translate(dir*30,-6);ctx.scale(dir,1);ctx.rotate(swing);
+  if(w.len>0){
+    ctx.strokeStyle='#7a5a2a';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-16,0);ctx.lineTo(0,0);ctx.stroke();
+    ctx.strokeStyle=w.c;ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w.len,0);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(2,-2);ctx.lineTo(w.len-4,-2);ctx.stroke();
+  } else {
+    ctx.strokeStyle=w.c;ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,0,24,-1.2,1.2);ctx.stroke();
+    ctx.strokeStyle='#ddd';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(24,-10);ctx.lineTo(46,-10);ctx.stroke();
+  }
+  ctx.restore();
+  if(f.flash>0){ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,r+10,0,7);ctx.stroke();}
+  ctx.restore();
+  // 血条
+  const bw=110,bx=f.x-bw/2,by=f.y-86;
+  ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(bx,by,bw,14);
+  ctx.fillStyle=f.side==='A'?'#4fd1ff':'#ff6a8a';ctx.fillRect(bx,by,bw*Math.max(0,f.hp/f.maxHp),14);
+  ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.strokeRect(bx+.5,by+.5,bw,14);
+  ctx.textAlign='center';ctx.font='bold 15px system-ui,"Microsoft YaHei"';ctx.fillStyle='#dfe6ee';
+  ctx.fillText(f.w.n+'  '+Math.max(0,Math.round(f.hp))+'/'+f.maxHp,f.x,by-8);
+}
+function draw(){
+  ctx.save();
+  if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  drawBg();
+  if(A)drawBall(A); if(B)drawBall(B);
+  bullets.forEach(function(b){ctx.fillStyle=b.w.c;ctx.fillRect(b.x-10,b.y-3,20,6);});
+  parts.forEach(function(p){ctx.globalAlpha=Math.max(0,p.life/.7);ctx.fillStyle=p.col;ctx.fillRect(p.x-2,p.y-2,4,4);});
+  ctx.globalAlpha=1;
+  texts.forEach(function(t){ctx.globalAlpha=Math.min(1,t.life*1.6);ctx.fillStyle=t.c;ctx.font='bold 24px system-ui,"Microsoft YaHei"';ctx.textAlign='center';ctx.fillText(t.s,t.x,t.y);});
+  ctx.globalAlpha=1;
+  if(over){ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.font='bold 64px system-ui,"Microsoft YaHei"';ctx.fillStyle=over==='A'?'#4fd1ff':'#ff6a8a';ctx.fillText((over==='A'?'左球':'右球')+' 胜利！',W/2,H/2);}
+  ctx.restore();
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop);}
+
+// ---------- UI ----------
+(function(){
+  const sa=document.getElementById('wa'),sb=document.getElementById('wb');
+  WEAPONS.forEach(function(w,i){sa.innerHTML+='<option value="'+i+'">'+w.n+'</option>';sb.innerHTML+='<option value="'+i+'">'+w.n+'</option>';});
+  sa.value=3; sb.value=0;
+  document.getElementById('coinv').textContent=coin;
+  document.getElementById('rnd').onclick=function(){sa.value=Math.floor(Math.random()*WEAPONS.length);sb.value=Math.floor(Math.random()*WEAPONS.length);};
+  document.getElementById('start').onclick=function(){startBattle();};
+  function doBet(side,btn){
+    if(bet===side){bet=0;btn.classList.remove('on');return;}
+    if(coin<10){return;}
+    bet=side;document.getElementById('betA').classList.remove('on');document.getElementById('betB').classList.remove('on');btn.classList.add('on');
+  }
+  document.getElementById('betA').onclick=function(){doBet('A',this);};
+  document.getElementById('betB').onclick=function(){doBet('B',this);};
+  A=mkFighter('A',WEAPONS[3],300);A.hp=A.maxHp=weaponHp(WEAPONS[3]);
+  B=mkFighter('B',WEAPONS[0],980);B.hp=B.maxHp=weaponHp(WEAPONS[0]);
+  requestAnimationFrame(loop);
+})();
+window.__bb={get A(){return A;},get B(){return B;},get over(){return over;},startBattle:startBattle,step:function(dt){update(dt);},get coin(){return coin;}};
+</script></body></html>
