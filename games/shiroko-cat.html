@@ -42,7 +42,7 @@ canvas{background:#0b0b10;box-shadow:0 0 40px rgba(255,60,60,.15);max-width:100%
     <button ontouchstart="tbtn('l',1)" ontouchend="tbtn('l',0)" onmousedown="tbtn('l',1)" onmouseup="tbtn('l',0)">闪</button>
     <button ontouchstart="tbtn('f',1)" ontouchend="tbtn('f',0)" onmousedown="tbtn('f',1)" onmouseup="tbtn('f',0)">杀</button>
   </div>
-  <div id="status">选择模式开始</div>
+  <button onclick="toggleHelp()">❓ 操作说明（H）</button>\n  <div id="status">选择模式开始</div>
   <div class="tips">A/D 移动 · J 斩击 · K 格挡/弹反（敌人快打到你时按下）· L 闪避 · F 忍杀（对方破防时）· R 重开 · Esc 返回菜单</div>
 </div>
 <script>
@@ -156,6 +156,7 @@ addEventListener('keydown', e => {
   if (k >= '1' && k <= '6') { setSkin(+k - 1); return; }
   if (k === 'w' || k === 'arrowup') { if (mode === 'guest') { if (peer) guestEdge('jump'); } else doJump(F1); return; }
   if (k === 'n' && mode === 'ai' && result === 'win' && stage < STAGES.length - 1) { stage++; result = null; resetMatch(); return; }
+  if (k === 'h') { toggleHelp(); return; }
   if (k === 'r') { if (mode === 'guest') { if (peer) send({ t: 'rematch' }); } else resetMatch(); return; }
   if (mode === 'guest') { if (k === 'j') guestEdge('atk'); if (k === 'l' || k === ' ') guestEdge('dodge'); if (k === 'f') guestEdge('db'); }
   else { if (k === 'j') F1.inp.atk = 1; if (k === 'l' || k === ' ') F1.inp.dodge = 1; if (k === 'f') F1.inp.db = 1; }
@@ -358,6 +359,7 @@ function doJump(f) { if (f && f.jy <= 0 && f.state !== 'dead' && f.state !== 'st
 function tbtn(k, d) { dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { key: k })); }
 function setVol(v) { vol = (+v) / 100; try { localStorage.setItem('sk_vol', v); } catch (e) {} }
 function paintRec() { var el = document.getElementById('rec'); if (el) el.textContent = '最高连弹 ×' + bestChain + ' · 完美弹反 ' + perfects + ' 次 · 无伤通关 ' + nohit + ' 次'; }
+function toggleHelp() { var e = document.getElementById('help'); if (e) e.style.display = (e.style.display === 'flex' ? 'none' : 'flex'); }
 function startTrain() { mode = 'train'; peer = false; result = null; resetMatch(); hideMenu(); }
 function startAI() { mode = 'ai'; peer = false; result = null; resetMatch(); hideMenu(); }
 // ---------- 绘制 ----------
@@ -572,4 +574,43 @@ requestAnimationFrame(loop);
 paintSkins(); paintRec(); var vs = document.getElementById("vol"); if (vs) vs.value = Math.round(vol * 100);
 window.__game = { get F1() { return F1; }, get F2() { return F2; }, get mode() { return mode; }, get result() { return result; }, set mode(v) { mode = v; }, startAI, startNet, onNet, send, get peer() { return peer; }, set peer(v) { peer = v; }, step: function (dt) { if (!result) { if (mode === 'ai') aiThink(dt); stepFighter(F1, F2, dt); stepFighter(F2, F1, dt); } updateFx(dt); } };
 </script>
-</body></html>
+<style>
+#help{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,5,10,.96);z-index:30;padding:20px;overflow:auto}
+#help .card{max-width:860px;width:92%;background:#12121c;border:1px solid #333;border-radius:14px;padding:22px 26px}
+#help h2{margin:0 0 12px;color:#ff3b4e;font-size:26px}
+#help h3{margin:18px 0 8px;color:#ffd166;font-size:17px}
+#help table{border-collapse:collapse;width:100%;font-size:14px}
+#help td{padding:6px 8px;border-bottom:1px solid #222;color:#cfd6e6;vertical-align:top}
+#help td:first-child{color:#8ecbff;white-space:nowrap;font-weight:bold;width:150px}
+#help ul{margin:6px 0;padding-left:20px;font-size:14px;color:#cfd6e6;line-height:1.8}
+#help b{color:#fff}
+#help .close{margin-top:18px;padding:10px 22px;border-radius:10px;background:#e0384a;color:#fff;border:none;cursor:pointer;font-size:15px}
+</style>
+<div id="help"><div class="card">
+<h2>操作说明</h2>
+<table>
+<tr><td>A / D 或 ← →</td><td>左右移动</td></tr>
+<tr><td>W / ↑</td><td>跳跃（离地可躲开攻击，显示「跳避」）</td></tr>
+<tr><td>J</td><td>斩击（连按出 3 段，第 3 段「终结斩」伤害 22）</td></tr>
+<tr><td>K</td><td>格挡；在被打中前 <b>0.11 秒内</b>按下 = <b>完美弹反</b>（敌人架势 +34，自己 +0）</td></tr>
+<tr><td>L / 空格</td><td>闪避（0.32 秒无敌）；在攻击命中瞬间闪避 = <b>完美闪避</b>，2.4 秒内反击伤害 ×1.5</td></tr>
+<tr><td>F</td><td>忍杀（敌人架势满、破防后靠近按，直接击杀）</td></tr>
+<tr><td>1 ~ 6</td><td>切换皮肤（经典白猫 / 红围巾 / 剑客 / 忍者 / 魔王 / 冠军）</td></tr>
+<tr><td>H</td><td>打开 / 关闭本说明</td></tr>
+<tr><td>R / N / Esc</td><td>R 重开 · N 胜利后下一关 · Esc 返回菜单</td></tr>
+</table>
+<h3>核心机制</h3>
+<ul>
+<li><b>危</b>（红字）：格挡无效，必须闪避或跳跃</li>
+<li><b>擒拿</b>（橙字「擒」）：格挡无效，只能闪避或跳到 60px 以上；被擒 −20 血且敌人回血 +12</li>
+<li><b>看破</b>：对「危」在 0.18 秒内闪避 → 敌人架势 +50</li>
+<li><b>破防 / 忍杀</b>：架势条满会破防 2.4 秒，靠近按 F 直接击杀</li>
+<li><b>连弹</b>：1.6 秒内连续完美弹反，每次额外 +4 架势，显示「连弹 ×N」</li>
+<li><b>血量影响</b>：血量低于 50% 时，自己的架势恢复会变慢</li>
+</ul>
+<h3>关卡</h3>
+<ul>
+<li>第 1 关 快刀猫 · 第 2 关 重锤猫 · 第 3 关 擒拿猫 · 第 4 关 幻影猫（会瞬移）· 第 5 关 双刀猫</li>
+</ul>
+<button class="close" onclick="toggleHelp()">关闭（H）</button>
+</div></div></body></html>
