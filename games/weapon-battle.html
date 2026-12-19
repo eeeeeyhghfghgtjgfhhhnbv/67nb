@@ -136,16 +136,19 @@ class WoodenSword extends Weapon{
     const ux=dx/d,uy=dy/d;
     this.from={x:this.x,y:this.y};
     let tx=foe.x+ux*d,ty=foe.y+uy*d;
-    tx=Math.max(AR.x+this.r,Math.min(AR.x+AR.w-this.r,tx));
-    ty=Math.max(AR.y+this.r,Math.min(AR.y+AR.h-this.r,ty));
+    const minX=AR.x+this.r,maxX=AR.x+AR.w-this.r,minY=AR.y+this.r,maxY=AR.y+AR.h-this.r;
+    this.wallCrash=(tx<minX||tx>maxX||ty<minY||ty>maxY);
+    tx=Math.max(minX,Math.min(maxX,tx));
+    ty=Math.max(minY,Math.min(maxY,ty));
     this.to={x:tx,y:ty};
+    this.invuln=this.dashDur+.08;
     this.state='dash';this.dashT=0;this.dashDur=Math.max(.07,.16-this.trackSpeed*.02);
     this.invuln=this.dashDur+.06;this.hitDone=false;this.trail=[];
     snd(300,.12,'triangle',.08,900);
   }
   update(dt,foe){
     this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
-    if(this.stagger>0){this.stagger-=dt;return;}
+    if(this.stagger>0){ this.stagger-=dt; if(this.stagger<=0){ this.state='move'; this.cdCharge=.7; const a=Math.random()*6.28; this.vx=Math.cos(a)*this.speed; this.vy=Math.sin(a)*this.speed; } return; }
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
     if(this.state==='move'){
       this.cdCharge-=dt;
@@ -172,7 +175,10 @@ class WoodenSword extends Weapon{
           this.track=false;this.chargeMax=1.1;this.trackSpeed=1;
         }
       }
-      if(p>=1){this.state='move';this.cdCharge=this.track?0.08:0.55;this.vx=(Math.random()*2-1)*this.speed;this.vy=(Math.random()*2-1)*this.speed;}
+      if(p>=1){
+        if(this.wallCrash){ this.wallCrash=false; this.state='stagger'; this.stagger=1.0; this.track=false; this.trackSpeed=1; this.chargeMax=1.1; this.vx=this.vy=0; txt(this.x,this.y-44,'撞墙眩晕!','#ff8a95'); part(this.x,this.y,'#ff8a95',18); shake=12; snd(160,.35,'square',.14,60); }
+        else { this.state='move'; this.cdCharge=this.track?0.08:0.55; this.vx=(Math.random()*2-1)*this.speed; this.vy=(Math.random()*2-1)*this.speed; }
+      }
     }
     for(let i=this.trail.length-1;i>=0;i--){this.trail[i].life-=dt;if(this.trail[i].life<=0)this.trail.splice(i,1);}
   }
@@ -329,6 +335,8 @@ WoodenSword.prototype.draw=function(){
   ctx.globalAlpha=1;
   blit(TEX.wood,this.x,this.y,(this.faceAng||0)+Math.PI/4,80);
   if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,this.r+6,0,6.28);ctx.fill();}
+  if(this.invuln>0){ const gr=this.r+8+Math.sin(time*40)*4; ctx.strokeStyle='rgba(150,230,255,.9)'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(this.x,this.y,gr,0,6.28); ctx.stroke(); ctx.textAlign='center'; ctx.font='bold 14px system-ui,"Microsoft YaHei"'; ctx.fillStyle='#9ae6ff'; ctx.fillText('无敌帧', this.x, this.y-this.r-16); }
+  if(this.state==='stagger'){ ctx.textAlign='center'; ctx.font='bold 18px system-ui,"Microsoft YaHei"'; ctx.fillStyle='#ff8a95'; ctx.fillText('眩晕 '+this.stagger.toFixed(1)+'s', this.x, this.y+this.r+30); }
   if(this.state==='charge'){
     const p=this.chargeT/this.chargeMax;
     ctx.strokeStyle='rgba(255,209,102,.85)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(this.x,this.y,this.r+10+p*30,0,6.28);ctx.stroke();
