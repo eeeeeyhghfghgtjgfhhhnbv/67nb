@@ -583,12 +583,21 @@ class Cat extends Weapon{
       if(comboT&&(ck||cb)){
         this.comboTry(foe);
       } else if(this.guardT<=0){
-        if(ed<120&&this.kickCd<=0){ this.kickCd=5; const a3=Math.atan2(foe.y-this.y,foe.x-this.x);
-          this.hitFoe(foe,20,'kick'); foe.vx=Math.cos(a3)*1200;foe.vy=Math.sin(a3)*1200;
-          foe.knockWall=1; foe.knockWallDmg=30; txt(this.x,this.y-50,'踢飞!','#ffd166'); snd(220,.2,'square',.12,80); }
-        if(this.blinkCd<=0&&this.dist(foe)<50*U){ this.blinkCd=10; this.blinkT=.22;
-          this.btx=foe.x+Math.cos(this.faceAng)*70; this.bty=foe.y+Math.sin(this.faceAng)*70;
-          txt(this.x,this.y-50,'瞬移!','#ff5d6c'); snd(900,.12,'triangle',.1,1600); }
+        if(this.kickCd<=0&&this.blinkCd<=0&&this.dist(foe)<50*U){
+          this.kickCd=5;this.blinkCd=10;this.invuln=0.6;
+          const a3=Math.atan2(foe.y-this.y,foe.x-this.x);
+          this.x=foe.x-Math.cos(a3)*80;this.y=foe.y-Math.sin(a3)*80;
+          this.hitFoe(foe,70,'heavykick'); foe.vx=Math.cos(a3)*1400;foe.vy=Math.sin(a3)*1400;
+          foe.knockWall=1;foe.knockWallDmg=50;
+          txt(this.x,this.y-56,'重 踢!','#ffd166'); part(foe.x,foe.y,'#ffd166',20); shake=14; snd(180,.3,'square',.15,60);
+        } else {
+          if(ed<120&&this.kickCd<=0){ this.kickCd=5; const a3=Math.atan2(foe.y-this.y,foe.x-this.x);
+            this.hitFoe(foe,20,'kick'); foe.vx=Math.cos(a3)*1200;foe.vy=Math.sin(a3)*1200;
+            foe.knockWall=1; foe.knockWallDmg=30; txt(this.x,this.y-50,'踢飞!','#ffd166'); snd(220,.2,'square',.12,80); }
+          if(this.blinkCd<=0&&this.dist(foe)<50*U){ this.blinkCd=10; this.blinkT=.22;
+            this.btx=foe.x+Math.cos(this.faceAng)*70; this.bty=foe.y+Math.sin(this.faceAng)*70;
+            txt(this.x,this.y-50,'瞬移!','#ff5d6c'); snd(900,.12,'triangle',.1,1600); }
+        }
       }
     } else {
       if(this.posture>=150){ this.posture=0; const a=Math.atan2(foe.y-this.y,foe.x-this.x);
