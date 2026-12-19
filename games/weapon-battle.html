@@ -249,5 +249,91 @@ document.getElementById('start').onclick=function(){reset();};
 document.getElementById('again').onclick=function(){reset();};
 reset();
 requestAnimationFrame(loop);
-window.__wd={get A(){return A;},get B(){return B;},get over(){return over;},reset:reset,step:function(dt){update(dt);}};
+
+// ---------- 16x16 像素剑贴图（MC 原版风格） + 可选加载官方 PNG ----------
+const TEX={};
+function px16(rows,pal){
+  const c=document.createElement('canvas');c.width=16;c.height=16;const g=c.getContext('2d');
+  rows.forEach(function(r,y){for(let x=0;x<16;x++){const ch=r[x];if(ch&&ch!=='.'){g.fillStyle=pal[ch];g.fillRect(x,y,1,1);}}});
+  return c;
+}
+const SWORD_ROWS=[
+'.............aab',
+'............aab.',
+'...........aab..',
+'..........aab...',
+'.........aab....',
+'........aab.....',
+'.......aab......',
+'......aab.......',
+'.....aab........',
+'....aab.........',
+'...dab..........',
+'..dd............',
+'.dd.............',
+'dd..............',
+'................',
+'................'];
+TEX.dia=px16(SWORD_ROWS,{a:'#3fdcdf',b:'#a9ffff',d:'#8b5a2b',e:'#5a3a1c'});
+TEX.wood=px16(SWORD_ROWS,{a:'#b98a4b',b:'#d8ad6b',d:'#7a5a2a',e:'#5a3a1c'});
+['dia','wood'].forEach(function(k){
+  var im=new Image();
+  im.onload=function(){TEX[k]=im;};
+  im.src=(k==='dia'?'diamond_sword':'wooden_sword')+'.png';
+});
+function blit(img,x,y,ang,scale){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.imageSmoothingEnabled=false;
+  const s=scale||74;ctx.drawImage(img,-s/2,-s/2,s,s);ctx.restore();
+}
+
+// ---------- 十字血量框 ----------
+Weapon.prototype.drawHp=function(){
+  const hp=Math.max(0,this.hp),ratio=Math.max(0,Math.min(1,hp/this.maxHp));
+  const above=(this.y-96>AR.y);
+  const cx=this.x,cy=above?this.y-80:this.y+82;
+  const s=27,t=11;
+  ctx.save();ctx.translate(cx,cy);
+  ctx.beginPath();
+  ctx.moveTo(-t,-s);ctx.lineTo(t,-s);ctx.lineTo(t,-t);ctx.lineTo(s,-t);ctx.lineTo(s,t);
+  ctx.lineTo(t,t);ctx.lineTo(t,s);ctx.lineTo(-t,s);ctx.lineTo(-t,t);ctx.lineTo(-s,t);ctx.lineTo(-s,-t);ctx.lineTo(-t,-t);ctx.closePath();
+  ctx.fillStyle='rgba(8,10,18,.86)';ctx.fill();
+  ctx.strokeStyle=ratio<=.3?'#ff3b4e':'#38456b';ctx.lineWidth=3;ctx.stroke();
+  ctx.save();ctx.clip();
+  ctx.fillStyle=ratio<=.3?'#ff3b4e':'#ffffff';
+  const h=s*2*ratio;
+  ctx.fillRect(-s,s-h,s*2,h);
+  ctx.restore();
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='bold 16px system-ui,"Microsoft YaHei"';
+  ctx.fillStyle=ratio<=.3?'#ffffff':'#0a0e18';
+  ctx.fillText(String(Math.max(0,Math.ceil(hp))),0,0);
+  ctx.restore();
+  ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  ctx.font='bold 13px system-ui,"Microsoft YaHei"';ctx.fillStyle='#cfd6e6';
+  ctx.fillText(this.name,cx,cy+(above?-44:44));
+};
+
+// ---------- 用贴图重写两个武器的绘制 ----------
+DiamondSword.prototype.draw=function(){
+  const sw=this.attacking?Math.sin(this.swing)*0.55:0.2;
+  if(this.attacking){ctx.strokeStyle='rgba(92,225,230,.55)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(this.x,this.y,58,0,6.28);ctx.stroke();}
+  blit(TEX.dia,this.x,this.y,-Math.PI/4+sw,86);
+  if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(this.x,this.y,this.r+6,0,6.28);ctx.fill();}
+  if(this.stagger>0){ctx.textAlign='center';ctx.font='bold 19px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd166';ctx.fillText('破防',this.x,this.y+this.r+26);}
+  this.drawHp();
+};
+WoodenSword.prototype.draw=function(){
+  this.trail.forEach(function(t){ctx.globalAlpha=t.life*3.4;ctx.fillStyle='#c8a165';ctx.beginPath();ctx.arc(t.x,t.y,10,0,6.28);ctx.fill();});
+  ctx.globalAlpha=1;
+  const ang=this.state==='dash'?Math.atan2(this.vy||1,this.vx||1):Math.atan2(this.vy,this.vx)||Math.PI/4;
+  blit(TEX.wood,this.x,this.y,ang+Math.PI/2,80);
+  if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,this.r+6,0,6.28);ctx.fill();}
+  if(this.state==='charge'){
+    const p=this.chargeT/this.chargeMax;
+    ctx.strokeStyle='rgba(255,209,102,.85)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(this.x,this.y,this.r+10+p*30,0,6.28);ctx.stroke();
+    ctx.textAlign='center';ctx.font='bold 15px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd166';ctx.fillText('蓄力…',this.x,this.y-this.r-14);
+  }
+  if(this.track){ctx.textAlign='center';ctx.font='bold 14px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd166';ctx.fillText('连穿 ×'+this.trackSpeed.toFixed(1),this.x,this.y+this.r+28);}
+  this.drawHp();
+};window.__wd={get A(){return A;},get B(){return B;},get over(){return over;},reset:reset,step:function(dt){update(dt);}};
 </script></body></html>
