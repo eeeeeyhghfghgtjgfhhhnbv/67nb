@@ -743,14 +743,29 @@ class MagicSword extends Weapon{
     this.magicT=5; snd(900,.25,'sine',.12,1500);
   }
   draw(){
-    blit(TEX.dia,this.x,this.y,(this.faceAng||0)-TIP.dia,96);
-    ctx.save(); ctx.globalAlpha=.45; ctx.fillStyle='#b06cff';
-    ctx.beginPath(); ctx.arc(this.x,this.y,30,0,6.28); ctx.fill(); ctx.restore();
+    blit(getMagicTex()||TEX.dia,this.x,this.y,(this.faceAng||0)-TIP.dia,96);
     if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,this.r+6,0,6.28);ctx.fill();}
     ctx.textAlign='center';ctx.font='bold 12px system-ui,"Microsoft YaHei"';ctx.fillStyle='#c9a0ff';
     ctx.fillText(this.magic?('魔法:'+this.magic+' '+this.magicT.toFixed(1)+'s'):('魔法CD '+this.cd.toFixed(1)+'s'),this.x,this.y+this.r+20);
     this.drawHp();
   }
+}
+function getMagicTex(){
+  if(TEX.magic)return TEX.magic;
+  if(!TEX.dia||!TEX.dia.width)return TEX.dia;
+  const c=document.createElement('canvas');c.width=TEX.dia.width;c.height=TEX.dia.height;
+  const g=c.getContext('2d');g.drawImage(TEX.dia,0,0);
+  const d=g.getImageData(0,0,c.width,c.height),p=d.data;
+  for(let i=0;i<p.length;i+=4){
+    const r=p[i],gg=p[i+1],b=p[i+2],a=p[i+3];
+    if(a<20)continue;
+    if(r>b+25&&r>gg)continue;             // 木剑柄（棕色）保留
+    const L=(r+gg+b)/3;
+    if(L<85){p[i]=0x3b;p[i+1]=0x1a;p[i+2]=0x5e;}        // 暗紫
+    else if(L<150){p[i]=0x7a;p[i+1]=0x3f;p[i+2]=0xc0;}  // 中紫
+    else {p[i]=0xd9;p[i+1]=0xb3;p[i+2]=0xff;}           // 浅紫
+  }
+  g.putImageData(d,0,0);TEX.magic=c;return c;
 }
 function updateSky(dt){
   for(let i=skySwords.length-1;i>=0;i--){
