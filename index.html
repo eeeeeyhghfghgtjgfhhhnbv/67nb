@@ -288,7 +288,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         html.device-mobile .vt-bars { height: 80px; }
         html.device-mobile .site-logo-text { font-size: 17px; }
         html.device-mobile .site-logo-mark { width: 28px; height: 28px; font-size: 16px; }
-</style>
+        .series-item.drag-over { background: rgba(255,51,51,.2) !important; outline: 2px dashed var(--accent); outline-offset: -2px; }
+        .game-card[draggable="true"] { cursor: grab; }
+        .game-card.dragging { opacity: .4; }
+        .game-card[draggable="true"]:active { cursor: grabbing; }</style>
 </head>
 <body>
 
@@ -851,12 +854,42 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             renderRecent();
         }
 
+        var __dragGameId = null;
+        async function dropGameToCategory(id, cat) {
+            if (!(userRole === 'admin' || userRole === 'owner')) return;
+            if (maintenanceOn) { showTip('维护中，暂不可修改'); return; }
+            var g = (allGamesCache || []).find(function (x) { return String(x.id) === String(id); });
+            if (!g) { showTip('找不到这个游戏'); return; }
+            if ((g.category || '') === cat) { showTip('它已经在这个分页里了'); return; }
+            showTip('正在移动「' + g.name + '」到「' + cat + '」…');
+            try {
+                var r = await supabaseClient.rpc('owner_bulk_update', {
+                    p_role: userRole, p_pwd: activeRolePassword, p_ids: [String(id)], p_action: 'category', p_category: cat
+                });
+                if (r.error) { showTip('移动失败：' + r.error.message); return; }
+                g.category = cat;
+                (allGamesCache || []).forEach(function (x) { if (String(x.id) === String(id)) x.category = cat; });
+                try { if (typeof extAllGames !== 'undefined' && Array.isArray(extAllGames)) extAllGames.forEach(function (x) { if (String(x.id) === String(id)) x.category = cat; }); } catch (e) {}
+                showTip('已移动到「' + cat + '」');
+                filterGames();
+            } catch (e) { showTip('移动失败：' + (e && e.message ? e.message : e)); }
+        }
         function renderCategories() {
             const list = document.getElementById('category-list');
             list.innerHTML = '';
             seriesList.forEach(cat => {
                 const div = document.createElement('div');
                 div.className = `series-item ${cat === currentSeries ? 'active' : ''}`;
+                if (userRole === 'admin' || userRole === 'owner') {
+                    div.addEventListener('dragover', function (e) { e.preventDefault(); try { e.dataTransfer.dropEffect = 'move'; } catch (err) {} div.classList.add('drag-over'); });
+                    div.addEventListener('dragleave', function () { div.classList.remove('drag-over'); });
+                    div.addEventListener('drop', function (e) {
+                        e.preventDefault(); div.classList.remove('drag-over');
+                        var id = __dragGameId;
+                        try { if (!id && e.dataTransfer) id = e.dataTransfer.getData('text/plain'); } catch (err) {}
+                        if (id) dropGameToCategory(id, cat);
+                    });
+                }
                 const span = document.createElement('span');
                 span.textContent = cat;
                 div.appendChild(span);
@@ -3094,6 +3127,17 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 const card = document.createElement('div');
                 card.className = 'game-card' + (game.link_broken ? ' link-broken' : '');
                 const canEdit = (userRole === 'admin' || userRole === 'owner') && !maintenanceOn;
+                if (canEdit) {
+                    card.draggable = true;
+                    card.dataset.id = game.id;
+                    card.title = '拖到左侧分页可以换分类';
+                    card.addEventListener('dragstart', function (e) {
+                        __dragGameId = game.id;
+                        try { e.dataTransfer.setData('text/plain', String(game.id)); e.dataTransfer.effectAllowed = 'move'; } catch (err) {}
+                        card.classList.add('dragging');
+                    });
+                    card.addEventListener('dragend', function () { card.classList.remove('dragging'); __dragGameId = null; });
+                }
                 const isLiked = likedGames.includes(game.id);
                 const isFav = favIds.includes(game.id);
                 const coverHtml = game.cover_url
