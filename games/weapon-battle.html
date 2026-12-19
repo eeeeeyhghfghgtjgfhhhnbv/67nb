@@ -536,7 +536,7 @@ class Cat extends Weapon{
     this.phase=1;this.kickCd=0;this.read=0;this.readMax=3;this.readCd=0;this.guardT=0;
     this.blinkCd=0;this.blinkT=0;this.btx=0;this.bty=0;this.trail5=[];
     this.posture=0;this.weak=0;this.slashT=0;this.heavyCd=0;
-    this.hurtT=0;this.hurtS=0;this.spinT=0;this.cut=0;this.fxT=0;this.idleT=0;this.ysCd=0;this.spinCd=0;this.ysRun=false;this.ysT=0;this.ysN=0;this.ysFoe=null;this.ysDmgT=0;this.ysFx=[];
+    this.hurtT=0;this.hurtS=0;this.spinT=0;this.cut=0;this.fxT=0;this.idleT=0;this.ysCd=0;this.spinCd=0;this.sinceDmg=0;this.ysRun=false;this.ysT=0;this.ysN=0;this.ysFoe=null;this.ysDmgT=0;this.ysFx=[];
   }
   dmgMul(){ if(this.phase!==2)return 1; const p=this.posture; return p>=100?2:(p>=60?1.5:(p>=30?1.2:1)); }
   hitFoe(foe,dmg,kind){ const d=Math.round(dmg*this.dmgMul()); foe.takeHit(d,this,kind); txt(foe.x,foe.y-40,'-'+d,'#ff8a95'); return d; }
@@ -545,6 +545,7 @@ class Cat extends Weapon{
     if(this.stagger>0){this.stagger-=dt;return;}
     if(this.fxT>0)this.fxT-=dt;
     if(this.spinCd>0)this.spinCd-=dt;
+    this.sinceDmg+=dt; if(this.sinceDmg>1.5&&this.weak>0)this.weak=Math.max(0,this.weak-10*dt);
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
     if(this.ysCd>0)this.ysCd-=dt;
     for(let i=this.ysFx.length-1;i>=0;i--){this.ysFx[i].life-=dt;if(this.ysFx[i].life<=0)this.ysFx.splice(i,1);}
@@ -611,7 +612,7 @@ class Cat extends Weapon{
         txt(this.x,this.y-60,'瞬影斩 起手!','#ffffff'); snd(1400,.2,'sine',.14,2400); }
       if(this.heavyCd<=0&&this.dist(foe)<40*U){ this.heavyCd=5; const a=Math.atan2(foe.y-this.y,foe.x-this.x);
         this.x=foe.x-Math.cos(a)*70; this.y=foe.y-Math.sin(a)*70; this.hitFoe(foe,60,'heavy'); foe.stagger=Math.max(foe.stagger||0,2.0); this.posture=Math.min(150,this.posture+10); txt(this.x,this.y-60,'猛斩! 僵直2秒','#ffd166'); }
-      if(this.weak>=100){ this.weak=0; this.stagger=3; txt(this.x,this.y-60,'破绽! 僵直3秒','#ff5d6c'); }
+      if(this.weak>=200){ this.weak=0; this.stagger=3; txt(this.x,this.y-60,'破绽! 僵直3秒','#ff5d6c'); }
     }
   }
 
@@ -643,12 +644,13 @@ class Cat extends Weapon{
   }
   takeHit(dmg,attacker,kind){
     if(this.invuln>0)return false;
+    this.sinceDmg=0;
     if(this.phase===1&&this.read>=this.readMax&&this.guardT<=0){ this.guardT=3; this.read=0; this.fxT=1.5; this.idleT=0.001; txt(this.x,this.y-52,'看穿! 刀鞘防御','#8ecbff'); snd(900,.14,'sine',.12,1500); return false; }
-    if(this.guardT>0||this.spinT>0){ this.weak+=Math.round(dmg/4); txt(this.x,this.y-46,'抵挡!','#8ecbff'); return false; }
+    if(this.guardT>0||this.spinT>0){ txt(this.x,this.y-46,'抵挡!','#8ecbff'); return false; }
     if(this.phase===2&&this.stagger<=0){
-      const p=(this.weak>=50)?0:(this.weak>=30?0.3:0.5);
+      const p=(this.weak>=120)?0:(this.weak>=60?0.3:0.5);
       if(Math.random()<p){
-        this.weak+=Math.round(dmg/4);
+        this.weak+=Math.round(dmg/6);
         if(attacker&&attacker!==this){ const a=Math.atan2(attacker.y-this.y,attacker.x-this.x); attacker.vx=Math.cos(a)*1100; attacker.vy=Math.sin(a)*1100; }
         txt(this.x,this.y-46,'格挡!','#8ecbff'); snd(900,.12,'sine',.1,1500);
         return false;
@@ -942,9 +944,9 @@ function draw(){
     ctx.fillStyle=ct.posture>=100?'#ff5d6c':(ct.posture>=30?'#ffd166':'#4fd1ff');ctx.fillRect(bx,by,bw*Math.min(1,ct.posture/150),18);
     [30,60,100,150].forEach(function(v){ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(bx+bw*v/150-1,by,2,18);});
     ctx.font='bold 15px system-ui,"Microsoft YaHei"';ctx.fillStyle='#9ae6ff';
-    ctx.fillText('破绽 '+Math.round(ct.weak)+' / 100',bx,by+40);
+    ctx.fillText('破绽 '+Math.round(ct.weak)+' / 200',bx,by+40);
     ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(bx,by+46,bw,14);
-    ctx.fillStyle=ct.weak>=50?'#ff5d6c':'#9ae6ff';ctx.fillRect(bx,by+46,bw*Math.min(1,ct.weak/100),14);
+    ctx.fillStyle=ct.weak>=120?'#ff5d6c':'#9ae6ff';ctx.fillRect(bx,by+46,bw*Math.min(1,ct.weak/200),14);
   }
 
   const ds=F.find(function(f){return f instanceof DiamondSword;});
