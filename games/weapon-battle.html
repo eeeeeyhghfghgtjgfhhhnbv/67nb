@@ -75,6 +75,8 @@ class Weapon{
   // 受到攻击（子类可覆盖实现弹反/打断）
   takeHit(dmg,attacker,kind){
     if(this.invuln>0)return false;
+    if(attacker&&attacker.weakT>0)dmg*=0.7;
+    if(this.freezeT>0)dmg*=1.2;
     if(this.stagger>0)dmg*=1.5;
     this.hp-=dmg;this.hitFlash=.14;part(this.x,this.y,this.color,10);
     shake=Math.min(14,shake+4);
@@ -712,6 +714,56 @@ class Cat extends Weapon{
   }
 }
 
+
+// ================= 魔法剑 =================
+let skySwords=[];
+class MagicSword extends Weapon{
+  constructor(x,y){
+    super('魔法剑','#b06cff',x,y);
+    this.hp=this.maxHp=1000;
+    this.cd=3;this.magic=null;this.magicT=0;this.slashT=0;
+  }
+  update(dt,foe){
+    this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
+    if(this.stagger>0){this.stagger-=dt;return;}
+    this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
+    if(this.magic){ this.magicT-=dt; if(this.magicT<=0){ this.magic=null; this.cd=3; } }
+    else { this.cd-=dt; if(this.cd<=0) this.cast(foe); }
+    if(this.dist(foe)-foe.r<30*U){
+      this.vx=0;this.vy=0;this.slashT+=dt;
+      if(this.slashT>=0.35){ this.slashT=0; foe.takeHit(30,this,'mslash');
+        txt(foe.x,foe.y-40,'-30','#b06cff'); foe.mslowT=5; txt(foe.x,foe.y-62,'减速!','#9ae6ff'); snd(600,.08,'square',.08,400); }
+    } else { this.slashT=0; this.move(dt); }
+  }
+  cast(foe){
+    const r=Math.floor(Math.random()*3);
+    if(r===0){ skySwords.push({x:foe.x,y:AR.y+20,ty:foe.y,t:0,dur:.5,owner:this}); this.magic='天剑'; txt(this.x,this.y-60,'魔法·天剑!','#b06cff'); }
+    else if(r===1){ foe.freezeT=3; this.magic='冻结'; txt(this.x,this.y-60,'魔法·冻结!','#9ae6ff'); }
+    else { foe.weakT=5; this.magic='削弱'; txt(this.x,this.y-60,'魔法·削弱!','#9aa0a6'); }
+    this.magicT=5; snd(900,.25,'sine',.12,1500);
+  }
+  draw(){
+    blit(TEX.dia,this.x,this.y,(this.faceAng||0)-TIP.dia,96);
+    ctx.save(); ctx.globalAlpha=.45; ctx.fillStyle='#b06cff';
+    ctx.beginPath(); ctx.arc(this.x,this.y,30,0,6.28); ctx.fill(); ctx.restore();
+    if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,this.r+6,0,6.28);ctx.fill();}
+    ctx.textAlign='center';ctx.font='bold 12px system-ui,"Microsoft YaHei"';ctx.fillStyle='#c9a0ff';
+    ctx.fillText(this.magic?('魔法:'+this.magic+' '+this.magicT.toFixed(1)+'s'):('魔法CD '+this.cd.toFixed(1)+'s'),this.x,this.y+this.r+20);
+    this.drawHp();
+  }
+}
+function updateSky(dt){
+  for(let i=skySwords.length-1;i>=0;i--){
+    const s=skySwords[i]; s.t+=dt;
+    s.y=AR.y+20+(s.ty-(AR.y+20))*Math.min(1,s.t/s.dur);
+    if(s.t>=s.dur){
+      for(let k=0;k<F.length;k++){ const e=F[k]; if(e===s.owner||e.team===s.owner.team||e.hp<=0)continue;
+        if(Math.hypot(e.x-s.x,e.y-s.y)<e.r+40){ e.takeHit(70,s.owner,'sky'); txt(e.x,e.y-50,'天剑 -70','#b06cff'); } }
+      part(s.x,s.y,'#b06cff',20); shake=12; skySwords.splice(i,1);
+    }
+  }
+}
+
 // ================= 铁剑 =================
 class IronSword extends Weapon{
   constructor(x,y){
@@ -891,8 +943,8 @@ function updateKnives(dt){
 
 // ---------- 重置 / 主循环 ----------
 function reset(){
-  over=null;time=0;parts=[];texts=[];shake=0;knives=[];cut=null;frags=[];arrows=[];
-  const TA={dia:DiamondSword,gold:GoldSword,bow:Bow,cat:Cat,wood:WoodenSword,nether:NetheriteSword,iron:IronSword,shield:Shield,target:Target};
+  over=null;time=0;parts=[];texts=[];shake=0;knives=[];cut=null;frags=[];arrows=[];skySwords=[];
+  const TA={dia:DiamondSword,gold:GoldSword,bow:Bow,cat:Cat,magic:MagicSword,wood:WoodenSword,nether:NetheriteSword,iron:IronSword,shield:Shield,target:Target};
   TEAMS=[];F=[];
   const n=TEAM_UI.length;
   for(let i=0;i<n;i++){
@@ -929,6 +981,7 @@ function draw(){
   F.forEach(function(f){ if(f&&f.hp>0)f.draw(); });
   frags.forEach(function(f){ blit(TEX.gold,f.x,f.y,Math.atan2(f.vy,f.vx)-TIP.gold,34); });
   arrows.forEach(function(a){ blit(TEX.arrow,a.x,a.y,Math.atan2(a.vy,a.vx)-TIP.arrow,44); });
+  skySwords.forEach(function(s){ ctx.save();ctx.globalAlpha=.9;ctx.fillStyle='#b06cff';ctx.beginPath();ctx.moveTo(s.x,s.y+30);ctx.lineTo(s.x+8,s.y-30);ctx.lineTo(s.x-8,s.y-30);ctx.closePath();ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.restore(); });
   F.forEach(function(f){ if(f&&f.wound>0){ ctx.strokeStyle='rgba(255,60,80,.9)';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(f.x-26,f.y-26);ctx.lineTo(f.x+26,f.y+26);ctx.moveTo(f.x+26,f.y-26);ctx.lineTo(f.x-26,f.y+26);ctx.stroke(); } });
   parts.forEach(function(p){ctx.globalAlpha=Math.max(0,p.life/.7);ctx.fillStyle=p.col;ctx.fillRect(p.x-2,p.y-2,4,4);});
   ctx.globalAlpha=1;
@@ -1038,17 +1091,23 @@ function update(dt){
     else if(cut.phase==='split'&&cut.t>=1.3){cut.foe.hp=0;checkWinner();cut=null;}
     return; }
   if(over||F.length<2)return;
-  for(let i=0;i<F.length;i++){ const f=F[i]; if(f.hp<=0)continue; const foe=nearestFoe(f); if(foe)f.update(dt,foe); }
+  for(let i=0;i<F.length;i++){ const f=F[i]; if(f.hp<=0)continue;
+    if(f.weakT>0)f.weakT-=dt;
+    if(f.freezeT>0){ f.freezeT-=dt; f.vx=0; f.vy=0; if(f.freezeT<=0&&f.wake)f.wake(); continue; }
+    const foe=nearestFoe(f); if(!foe)continue;
+    let sdt=dt; if(f.mslowT>0){ f.mslowT-=dt; sdt=dt*0.7; }
+    f.update(sdt,foe); }
   updateKnives(dt);
   updateFrags(dt);
   updateArrows(dt);
+  updateSky(dt);
 }
 let last=performance.now(),speedMul=1,paused=false;
 function loop(now){const rdt=Math.min(.05,(now-last)/1000);last=now;if(!paused)update(rdt*speedMul);draw();if(paused){ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.font='bold 56px system-ui,"Microsoft YaHei"';ctx.fillStyle='#fff';ctx.fillText('⏸ 已暂停',W/2,H/2);}
 requestAnimationFrame(loop);}
 
 
-const WLIST=[['dia','钻石剑'],['gold','金剑'],['bow','弓箭'],['cat','只猫'],['wood','木剑'],['nether','下界合金剑'],['iron','铁剑'],['shield','盾牌'],['target','靶子']];
+const WLIST=[['dia','钻石剑'],['gold','金剑'],['bow','弓箭'],['cat','只猫'],['magic','魔法剑'],['wood','木剑'],['nether','下界合金剑'],['iron','铁剑'],['shield','盾牌'],['target','靶子']];
 function makeSlot(val){
   const s=document.createElement('select');s.className='slotSel';
   WLIST.forEach(function(p){const o=document.createElement('option');o.value=p[0];o.textContent=p[1];s.appendChild(o);});
