@@ -325,7 +325,7 @@ class IronSword extends Weapon{
     super('铁剑','#dfe6ee',x,y);
     this.hp=this.maxHp=1000;
     this.charge=0;this.chargeMax=2.0;this.cd=0;this.atkCd=0.7;
-    this.read=0;this.readMax=3.0;this.counterBar=0;this.counterMax=1.5;this.counterDelay=0;this.spin=0;
+    this.read=0;this.readMax=3.0;this.counterBar=0;this.counterMax=3.0;this.counterDelay=0;this.spin=0;
   }
   update(dt,foe){
     this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
