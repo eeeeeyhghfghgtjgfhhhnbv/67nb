@@ -582,6 +582,7 @@ class Cat extends Weapon{
   }
   takeHit(dmg,attacker,kind){
     if(this.invuln>0)return false;
+    if(this.phase===1&&this.read>=this.readMax&&this.guardT<=0){ this.guardT=3; this.read=0; txt(this.x,this.y-52,'看穿! 刀鞘防御','#8ecbff'); snd(900,.14,'sine',.12,1500); return false; }
     if(this.guardT>0||this.spinT>0){ this.weak+=Math.round(dmg/4); txt(this.x,this.y-46,'抵挡!','#8ecbff'); return false; }
     if(this.phase===2&&this.stagger<=0){
       const p=(this.weak>=50)?0:(this.weak>=30?0.3:0.5);
