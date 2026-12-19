@@ -395,8 +395,8 @@ class GoldSword extends Weapon{
   }
   shatter(){
     this.broken=true;this.hitCount=0;this.returned=0;
-    for(let i=0;i<10;i++){
-      const a=(i/10)*Math.PI*2+Math.random()*0.4, sp=520+Math.random()*260;
+    for(let i=0;i<20;i++){
+      const a=(i/20)*Math.PI*2+Math.random()*0.4, sp=1040+Math.random()*520;
       frags.push({x:this.x,y:this.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,owner:this,cd:0,ret:0.6});
     }
     txt(this.x,this.y-56,'碎 裂!','#ffd84a'); part(this.x,this.y,'#ffd84a',26); shake=14; snd(900,.25,'sawtooth',.13,300);
@@ -409,7 +409,7 @@ class GoldSword extends Weapon{
       ctx.fillStyle='#ffd84a';ctx.fillRect(r*0.6,-8,10,16);
       ctx.restore();
       ctx.textAlign='center';ctx.font='bold 13px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd84a';
-      ctx.fillText('碎片归位 '+this.returned+'/10',this.x,this.y+r+20);
+      ctx.fillText('碎片归位 '+this.returned+'/20',this.x,this.y+r+20);
     } else {
       blit(TEX.gold,this.x,this.y,(this.faceAng||0)-TIP.gold,96);
       if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,r+6,0,6.28);ctx.fill();}
@@ -440,7 +440,7 @@ function updateFrags(dt){
     if(f.ret<=0&&Math.hypot(o.x-f.x,o.y-f.y)<o.r+14){
       frags.splice(i,1);o.returned++;
       part(o.x,o.y,'#ffd84a',6);snd(760,.06,'triangle',.08,1200);
-      if(o.returned>=10){
+      if(o.returned>=20){
         o.broken=false;o.returned=0;o.hitCount=0;
         txt(o.x,o.y-70,'冲击波!','#ffd84a');part(o.x,o.y,'#ffd84a',40);shake=18;snd(180,.45,'sawtooth',.16,90);
         for(let k=0;k<F.length;k++){const e=F[k];if(e===o||e.team===o.team||e.hp<=0)continue;e.takeHit(20,o,'wave');txt(e.x,e.y-50,'-20','#ffd84a');}
