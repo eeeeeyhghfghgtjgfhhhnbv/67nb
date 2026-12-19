@@ -532,7 +532,7 @@ function updateArrows(dt){
 class Cat extends Weapon{
   constructor(x,y){
     super('只猫','#f4f4f8',x,y);
-    this.hp=this.maxHp=1000;
+    this.hp=this.maxHp=500;
     this.phase=1;this.kickCd=0;this.read=0;this.readMax=3;this.readCd=0;this.guardT=0;
     this.blinkCd=0;this.blinkT=0;this.btx=0;this.bty=0;this.trail5=[];
     this.posture=0;this.weak=0;this.slashT=0;this.heavyCd=0;
@@ -596,7 +596,7 @@ class Cat extends Weapon{
         return false;
       }
     }
-    if(this.phase===1&&this.hp-dmg<=0){ this.phase=2; this.hp=this.maxHp; this.cut=1.5; this.vx=this.vy=0; this.posture=0; this.weak=0; txt(this.x,this.y-60,'拔刀过场','#ff5d6c'); return true; }
+    if(this.phase===1&&this.hp-dmg<=0){ this.phase=2; this.maxHp=1000; this.hp=1000; this.cut=1.5; this.vx=this.vy=0; this.posture=0; this.weak=0; txt(this.x,this.y-60,'拔刀过场','#ff5d6c'); return true; }
     const r=super.takeHit(dmg,attacker,kind);
     if(r&&this.phase===2){ this.hurtS+=dmg; this.hurtT=3; if(this.hurtS>100){ this.hurtS=0; this.spinT=3; txt(this.x,this.y-60,'旋刃防御!','#8ecbff'); } }
     return r;
