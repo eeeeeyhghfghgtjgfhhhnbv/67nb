@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>只狼小猫 · 联机版</title>
 <style>
@@ -42,7 +43,8 @@ canvas{background:#0b0b10;box-shadow:0 0 40px rgba(255,60,60,.15);max-width:100%
     <button ontouchstart="tbtn('l',1)" ontouchend="tbtn('l',0)" onmousedown="tbtn('l',1)" onmouseup="tbtn('l',0)">闪</button>
     <button ontouchstart="tbtn('f',1)" ontouchend="tbtn('f',0)" onmousedown="tbtn('f',1)" onmouseup="tbtn('f',0)">杀</button>
   </div>
-  <button onclick="toggleHelp()">❓ 操作说明（H）</button>\n  <div id="status">选择模式开始</div>
+  <button onclick="toggleHelp()">❓ 操作说明（H）</button>
+  <div id="status">选择模式开始</div>
   <div class="tips">A/D 移动 · J 斩击 · K 格挡/弹反（敌人快打到你时按下）· L 闪避 · F 忍杀（对方破防时）· R 重开 · Esc 返回菜单</div>
 </div>
 <script>
