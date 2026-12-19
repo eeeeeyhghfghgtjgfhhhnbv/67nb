@@ -36,12 +36,26 @@ class Weapon{
     const a=Math.random()*Math.PI*2;this.vx=Math.cos(a)*this.speed;this.vy=Math.sin(a)*this.speed;
   }
   // 基础运动：匀速 + 撞墙反弹
+  deflect(){
+    const d=(Math.random()*2-1)*20*Math.PI/180;
+    const a=Math.atan2(this.vy,this.vx)+d;
+    this.vx=Math.cos(a)*this.speed;this.vy=Math.sin(a)*this.speed;
+  }
   move(dt){
     this.x+=this.vx*dt;this.y+=this.vy*dt;
-    if(this.x<AR.x+this.r){this.x=AR.x+this.r;this.vx=Math.abs(this.vx);}
-    if(this.x>AR.x+AR.w-this.r){this.x=AR.x+AR.w-this.r;this.vx=-Math.abs(this.vx);}
-    if(this.y<AR.y+this.r){this.y=AR.y+this.r;this.vy=Math.abs(this.vy);}
-    if(this.y>AR.y+AR.h-this.r){this.y=AR.y+AR.h-this.r;this.vy=-Math.abs(this.vy);}
+    let hit=false;
+    if(this.x<AR.x+this.r){this.x=AR.x+this.r;this.vx=Math.abs(this.vx);hit=true;}
+    if(this.x>AR.x+AR.w-this.r){this.x=AR.x+AR.w-this.r;this.vx=-Math.abs(this.vx);hit=true;}
+    if(this.y<AR.y+this.r){this.y=AR.y+this.r;this.vy=Math.abs(this.vy);hit=true;}
+    if(this.y>AR.y+AR.h-this.r){this.y=AR.y+AR.h-this.r;this.vy=-Math.abs(this.vy);hit=true;}
+    if(hit){
+      this.deflect();
+      if(this.x<=AR.x+this.r+1&&this.vx<0)this.vx=-this.vx;
+      if(this.x>=AR.x+AR.w-this.r-1&&this.vx>0)this.vx=-this.vx;
+      if(this.y<=AR.y+this.r+1&&this.vy<0)this.vy=-this.vy;
+      if(this.y>=AR.y+AR.h-this.r-1&&this.vy>0)this.vy=-this.vy;
+      const sp=this.speed/(Math.hypot(this.vx,this.vy)||1);this.vx*=sp;this.vy*=sp;
+    }
   }
   dist(f){return Math.hypot(this.x-f.x,this.y-f.y);}
   face(f){return Math.atan2(f.y-this.y,f.x-this.x);}
@@ -78,7 +92,7 @@ class DiamondSword extends Weapon{
     if(this.stagger>0){this.stagger-=dt;return;}
     const d=this.dist(foe);
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
-    this.attacking = d < this.range;
+    this.attacking = d < this.range && !(foe.invuln>0);
     if(this.attacking){
       this.swing+=dt*26;
       this.tickCd-=dt;
@@ -98,6 +112,7 @@ class DiamondSword extends Weapon{
   }
   takeHit(dmg,attacker,kind){
     if(this.invuln>0)return false;
+    if(attacker&&attacker.invuln>0)return false;   // 对方处于无敌帧 → 不可被选中
     if(this.attacking&&this.stagger<=0){        // 攻击中被攻击 → 弹反
       attacker.takeHit(0,this,'parry');
       attacker.track=false;attacker.state='move';attacker.chargeMax=1.1;attacker.cdCharge=.7;attacker.trackSpeed=1;attacker.invuln=.2;
