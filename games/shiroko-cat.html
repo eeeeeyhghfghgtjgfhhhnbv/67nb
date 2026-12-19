@@ -16,8 +16,8 @@ canvas{background:#0b0b10;box-shadow:0 0 40px rgba(255,60,60,.15);max-width:100%
 #room{padding:12px 14px;font-size:16px;background:#12121a;color:#fff;border:1px solid #3a3a48;border-radius:10px;width:220px;text-align:center}
 #status{font-size:14px;color:#8a8a9a;min-height:20px}
 #menu .tips{font-size:12px;color:#666;max-width:640px;text-align:center;line-height:1.7}
-#touch{position:fixed;bottom:10px;left:0;right:0;display:none;justify-content:center;gap:8px;z-index:20}
-#touch button{width:58px;height:58px;border-radius:50%;background:rgba(30,30,42,.85);color:#fff;border:1px solid #555;font-size:16px;touch-action:none;user-select:none}
+#touch{position:fixed;display:none;justify-content:center;align-items:flex-end;gap:8px;padding-bottom:8px;z-index:20;pointer-events:none;box-sizing:border-box}
+#touch button{pointer-events:auto;width:58px;height:58px;border-radius:50%;background:rgba(30,30,42,.72);color:#fff;border:1px solid rgba(255,255,255,.35);font-size:16px;touch-action:none;user-select:none}
 @media (hover:none){#touch{display:flex}}
 </style></head>
 <body><div id="wrap"><canvas id="cv" width="1600" height="900"></canvas></div>
@@ -613,4 +613,4 @@ window.__game = { get F1() { return F1; }, get F2() { return F2; }, get mode() {
 <li>第 1 关 快刀猫 · 第 2 关 重锤猫 · 第 3 关 擒拿猫 · 第 4 关 幻影猫（会瞬移）· 第 5 关 双刀猫</li>
 </ul>
 <button class="close" onclick="toggleHelp()">关闭（H）</button>
-</div></div></body></html>
+</div></div><script>(function(){function placeTouch(){var cv=document.getElementById("cv");var t=document.getElementById("touch");if(!cv||!t)return;var r=cv.getBoundingClientRect();t.style.left=r.left+"px";t.style.top=r.top+"px";t.style.width=r.width+"px";t.style.height=r.height+"px";}window.addEventListener("resize",placeTouch);setInterval(placeTouch,500);placeTouch();})();</script></body></html>
