@@ -45,7 +45,8 @@ class Weapon{
     this.vx=Math.cos(a)*this.speed;this.vy=Math.sin(a)*this.speed;
   }
   move(dt,mul){
-    const __m=(mul===undefined?1:mul);
+    let __m=(mul===undefined?1:mul);
+    if(this.slowT>0){ __m*=0.5; this.slowT-=dt; }
     this.x+=this.vx*dt*__m;this.y+=this.vy*dt*__m;
     let hit=false;
     if(this.x<AR.x+this.r){this.x=AR.x+this.r;this.vx=Math.abs(this.vx);hit=true;}
@@ -98,6 +99,7 @@ class DiamondSword extends Weapon{
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
     this.attacking = d < this.range && !(foe.invuln>0);
     if(this.attacking){
+      foe.slowT=0.2;
       this.atkTime+=dt;
       this.swing+=dt*(14+18*Math.min(1,this.atkTime/1.5));
       this.tickCd-=dt;
@@ -105,8 +107,8 @@ class DiamondSword extends Weapon{
       if(this.tickCd<=0){
         this.tickCd=0.16-(0.16-0.06)*Math.min(1,this.atkTime/1.5);
         if(d<this.range){
-          const ok=foe.takeHit(6.4,this,'tick');
-          if(ok){this.posture=Math.min(this.maxPosture,this.posture+0.55);txt(foe.x,foe.y-30,'-6.4','#5ce1e6');snd(1800,.03,'square',.05);}
+          const ok=foe.takeHit(3.2,this,'tick');
+          if(ok){this.posture=Math.min(this.maxPosture,this.posture+0.55);txt(foe.x,foe.y-30,'-3.2','#5ce1e6');snd(1800,.03,'square',.05);}
         }
       }
     } else {
@@ -318,6 +320,7 @@ class NetheriteSword extends Weapon{
       this.cut-=dt;this.vx=this.vy=0;
       if(this.cut<=0){
         this.vertical=false;
+        const __a=Math.random()*6.28;this.vx=Math.cos(__a)*this.speed;this.vy=Math.sin(__a)*this.speed;
         this.shootKnife(foe,-0.26);this.shootKnife(foe,0);this.shootKnife(foe,0.26);
         txt(this.x,this.y-80,'第二阶段!','#c084fc');part(this.x,this.y,'#c084fc',24);shake=16;
         snd(200,.45,'sawtooth',.16,70);
