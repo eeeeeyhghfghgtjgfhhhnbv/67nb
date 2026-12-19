@@ -322,7 +322,7 @@ class NetheriteSword extends Weapon{
         this.vertical=false;
         const __a=Math.random()*6.28;this.vx=Math.cos(__a)*this.speed;this.vy=Math.sin(__a)*this.speed;
         this.shootKnife(foe,-0.26);this.shootKnife(foe,0);this.shootKnife(foe,0.26);
-        txt(this.x,this.y-80,'第二阶段!','#c084fc');part(this.x,this.y,'#c084fc',24);shake=16;
+        txt(this.x,this.y-80,'重剑形态！','#c084fc');part(this.x,this.y,'#c084fc',24);shake=16;
         snd(200,.45,'sawtooth',.16,70);
       }
       return;
@@ -331,9 +331,9 @@ class NetheriteSword extends Weapon{
     if(this.cd>0)this.cd-=dt;
     else if(this.charge<this.chargeMax)this.charge=Math.min(this.chargeMax,this.charge+dt);
     if(this.charge>=this.chargeMax&&this.cd<=0&&this.dist(foe)<16*U){
-      this.charge=0;this.cd=1.0;this.swing=1;
+      this.charge=0;this.cd=0.7;this.swing=1;
       const ok=foe.takeHit(100,this,'slash');
-      if(ok){txt(foe.x,foe.y-44,'-100','#c084fc');part(foe.x,foe.y,'#c084fc',18);}
+      if(ok){txt(foe.x,foe.y-44,'-100','#c084fc');part(foe.x,foe.y,'#c084fc',18);foe.stagger=Math.max(foe.stagger||0,0.4);txt(foe.x,foe.y-70,'僵直!','#ffd166');}
       shake=14;snd(300,.24,'square',.14,80);
       if(this.phase===2){this.stored++;txt(this.x,this.y-58,'储存飞刀 ×'+this.stored,'#ffd166');}
     }
