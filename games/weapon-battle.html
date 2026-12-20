@@ -753,6 +753,15 @@ class MagicSword extends Weapon{
     this.drawHp();
   }
 }
+function getTintTex(color){
+  const kk='__tint'+color;
+  if(TEX[kk])return TEX[kk];
+  const src=TEX.dia; if(!src||!src.width)return src;
+  const c=document.createElement('canvas');c.width=src.width;c.height=src.height;
+  const g=c.getContext('2d');g.drawImage(src,0,0);
+  g.globalCompositeOperation='source-in';g.fillStyle=color;g.fillRect(0,0,c.width,c.height);
+  TEX[kk]=c;return c;
+}
 function getMagicTex(){
   if(TEX.magic)return TEX.magic;
   if(!TEX.dia||!TEX.dia.width)return TEX.dia;
@@ -1237,7 +1246,8 @@ DiamondSword.prototype.draw=function(){
   if(this.attacking){ctx.strokeStyle='rgba(92,225,230,.55)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(this.x,this.y,58,0,6.28);ctx.stroke();}
   if(this.attacking){
     this.swDir=Math.cos(this.faceAng||0)>=0?1:-1;
-    for(let k=3;k>=1;k--){ ctx.globalAlpha=0.18*(4-k); blitPivot(TEX.dia,this.x,this.y,(this.faceAng||0)-TIP.dia+this.swDir*0.785*Math.sin((this.t-k*0.018)*52),96,TIP.dia); }
+    const __tint=(this.momentum>100)?getTintTex('#ff3b4e'):((this.momentum>=50)?getTintTex('#4fd1ff'):null);
+    for(let k=3;k>=1;k--){ ctx.globalAlpha=(__tint?0.30:0.18)*(4-k); blitPivot(__tint||TEX.dia,this.x,this.y,(this.faceAng||0)-TIP.dia+this.swDir*0.785*Math.sin((this.t-k*0.018)*52),96,TIP.dia); }
     ctx.globalAlpha=1;
   }
   const __dang=this.attacking?this.swDir*0.785*Math.sin(this.t*52):this.swingDeg();
