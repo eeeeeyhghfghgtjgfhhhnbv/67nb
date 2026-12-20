@@ -15,6 +15,7 @@ canvas{background:#0a0a12;max-width:100%;max-height:100%}
 </style></head>
 <body><div id="wrap"><canvas id="cv" width="1120" height="1120"></canvas></div>
 <div id="ui"><div id="teams"></div><button id="addTeam">＋ 添加队伍</button>
+<span id="bossBox" style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid #7a2c3a;border-radius:9px;background:rgba(60,14,22,.6);font-size:13px;color:#ff8a95;font-weight:bold">👑 BOSS <select id="bossSel" style="font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid #444;background:#1a1a26;color:#fff"><option value="">无（不加BOSS）</option><option value="boss_cat">只猫（2000/4000）</option><option value="boss_nether">下界合金剑（800/1600）</option><option value="boss_iron">铁剑（2000）</option><option value="boss_shield">盾牌（2000）</option><option value="boss_mace">重锤（1600）</option></select></span>
 <button class="go" id="start">▶ 开打（随机方向）</button><button id="again">🔄 重开</button><button id="spd">⏩ 1x</button><button id="pause">⏸ 暂停</button></div>
 <script>
 'use strict';
@@ -579,7 +580,7 @@ function updateArrows(dt){
 class Cat extends Weapon{
   constructor(x,y){
     super('只猫','#f4f4f8',x,y);
-    this.hp=this.maxHp=500;this.phase2Hp=1000;
+    this.hp=this.maxHp=(this.phase2Hp||500);this.phase2Hp=1000;
     this.phase=1;this.kickCd=0;this.read=0;this.readMax=3;this.readCd=0;this.guardT=0;
     this.blinkCd=0;this.blinkT=0;this.btx=0;this.bty=0;this.trail5=[];
     this.posture=0;this.weak=0;this.slashT=0;this.heavyCd=0;
@@ -1014,7 +1015,7 @@ class NetheriteSword extends Weapon{
   constructor(x,y){
     super('下界合金剑','#a37fd0',x,y);
     this.hp=this.maxHp=200;
-    this.phase=1;this.charge=0;this.chargeMax=2.6;this.cd=0;this.trail=[];this.chaseCd=4;this.chasing=false;
+    this.phase2Hp=500;this.phase=1;this.charge=0;this.chargeMax=2.6;this.cd=0;this.trail=[];this.chaseCd=4;this.chasing=false;
     this.cut=0;this.vertical=false;
     this.stored=0;this.fireTimer=0;this.volley=0;this.volleyGap=0;this.swing=0;
   }
@@ -1107,6 +1108,10 @@ function updateKnives(dt){
 }
 
 // ---------- 重置 / 主循环 ----------
+class BossNether extends NetheriteSword{ constructor(x,y){ super(x,y); this.name='BOSS·下界合金剑'; this.phase2Hp=1600; this.hp=this.maxHp=800; this.isBoss=true; } }
+class BossIron extends IronSword{ constructor(x,y){ super(x,y); this.name='BOSS·铁剑'; this.hp=this.maxHp=2000; this.isBoss=true; } }
+class BossShield extends Shield{ constructor(x,y){ super(x,y); this.name='BOSS·盾牌'; this.hp=this.maxHp=2000; this.isBoss=true; } }
+class BossMace extends Mace{ constructor(x,y){ super(x,y); this.name='BOSS·重锤'; this.hp=this.maxHp=1600; this.isBoss=true; } }
 class BossCat extends Cat{
   constructor(x,y){ super(x,y); this.name='BOSS·只猫'; this.hp=this.maxHp=2000; this.phase2Hp=4000; this.isBoss=true; }
 }
@@ -1130,6 +1135,15 @@ function reset(){
       fs2.push(f);F.push(f);
     });
     TEAMS.push({name:'队伍'+(i+1),fighters:fs2});
+  }
+  const bs=document.getElementById('bossSel');
+  if(bs&&bs.value){
+    const BT={boss_cat:BossCat,boss_nether:BossNether,boss_iron:BossIron,boss_shield:BossShield,boss_mace:BossMace};
+    const b=new (BT[bs.value]||BossCat)(0,0); b.team=n; b.isBoss=true;
+    const ang=Math.PI*2*0.25, rad=Math.min(AR.w,AR.h)*0.30;
+    b.x=AR.x+AR.w/2+Math.cos(ang)*rad; b.y=AR.y+AR.h/2+Math.sin(ang)*rad;
+    const a=Math.random()*Math.PI*2; b.vx=Math.cos(a)*b.speed; b.vy=Math.sin(a)*b.speed;
+    F.push(b); TEAMS.push({name:'BOSS',fighters:[b],boss:true});
   }
 }
 function drawArena(){
@@ -1301,7 +1315,7 @@ function loop(now){const rdt=Math.min(.05,(now-last)/1000);last=now;if(!paused)u
 requestAnimationFrame(loop);}
 
 
-const WLIST=[['dia','钻石剑'],['gold','金剑'],['bow','弓箭'],['boss','👑 BOSS·只猫'],['magic','魔法剑'],['mace','重锤'],['wood','木剑'],['nether','下界合金剑'],['iron','铁剑'],['shield','盾牌'],['target','靶子']];
+const WLIST=[['dia','钻石剑'],['gold','金剑'],['bow','弓箭'],['magic','魔法剑'],['mace','重锤'],['wood','木剑'],['nether','下界合金剑'],['iron','铁剑'],['shield','盾牌'],['target','靶子']];
 function makeSlot(val){
   const s=document.createElement('select');s.className='slotSel';
   WLIST.forEach(function(p){const o=document.createElement('option');o.value=p[0];o.textContent=p[1];s.appendChild(o);});
