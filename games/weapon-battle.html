@@ -84,8 +84,8 @@ class Weapon{
     return true;
   }
   wake(){ const a=Math.random()*6.28; this.vx=Math.cos(a)*this.speed; this.vy=Math.sin(a)*this.speed; }
-  swingAtk(foe){ this.swT=1; this.swDir=((foe?foe.x:this.x+1)<this.x)?-1:1; }
-  swingDeg(){ return this.swT>0?this.swDir*0.785*Math.sin(Math.PI*(1-this.swT)):0; }
+  swingAtk(foe){ this.swT=1; this.swDir=((foe?foe.x:this.x+1)<this.x)?-1:1; this.swAmp=0.85+Math.random()*0.45; }
+  swingDeg(){ if(this.swT<=0)return 0; const u=1-this.swT; let k; if(u<0.28)k=Math.pow(u/0.28,0.55); else k=Math.pow(1-(u-0.28)/0.72,1.5); return this.swDir*(this.swAmp||0.9)*k; }
   hurt(dmg){
     if(this.hp<=0)return;
     if(this.phase===1&&this.hp-dmg*(this.stagger>0?1.5:1)<=0){ this.takeHit(dmg,null,'wall'); return; }
@@ -469,7 +469,7 @@ function updateFrags(dt){
       const e=F[k];
       if(e===o||e.team===o.team||e.hp<=0)continue;
       if(f.cd<=0&&Math.hypot(e.x-f.x,e.y-f.y)<e.r+14){
-        e.takeHit(10,o,'frag');txt(e.x,e.y-40,'碎片 -10','#ffd84a');part(f.x,f.y,'#ffd84a',8);f.cd=.25;
+        e.takeHit(0.5,o,'frag');txt(e.x,e.y-40,'碎片 -0.5','#ffd84a');part(f.x,f.y,'#ffd84a',8);f.cd=.25;
       }
     }
     if(f.ret<=0&&Math.hypot(o.x-f.x,o.y-f.y)<o.r+14){
@@ -1148,7 +1148,7 @@ function update(dt){
   if(over||F.length<2)return;
   for(let i=0;i<F.length;i++){ const f=F[i]; if(f.hp<=0)continue;
     if(f.weakT>0)f.weakT-=dt;
-    if(f.swT>0)f.swT=Math.max(0,f.swT-dt/0.25);
+    if(f.swT>0)f.swT=Math.max(0,f.swT-dt/0.22);
     if(f.freezeT>0){ f.freezeT-=dt; f.vx=0; f.vy=0; if(f.freezeT<=0&&f.wake)f.wake(); continue; }
     const foe=nearestFoe(f); if(!foe)continue;
     let sdt=dt; if(f.mslowT>0){ f.mslowT-=dt; sdt=dt*0.8; }
