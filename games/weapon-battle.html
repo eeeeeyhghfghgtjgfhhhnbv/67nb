@@ -148,7 +148,7 @@ class DiamondSword extends Weapon{
   }
   takeHit(dmg,attacker,kind){
     if(this.invuln>0)return false;
-    if(this.attacking&&this.stagger<=0&&this.atkTime>=0.4&&!(attacker&&attacker.invuln>0)){        // 攻击中被攻击 → 弹反
+    if(this.attacking&&this.stagger<=0&&this.atkTime>=0.4&&attacker&&!(attacker.invuln>0)){        // 攻击中被攻击 → 弹反
       attacker.takeHit(0,this,'parry');
       if(attacker instanceof WoodenSword){ attacker.track=false;attacker.state='move';attacker.chargeMax=0.6;attacker.cdCharge=.7;attacker.trackSpeed=1;attacker.invuln=.2; }
       this.posture=Math.min(this.maxPosture,this.posture+10);
@@ -495,6 +495,7 @@ class Bow extends Weapon{
   update(dt,foe){
     this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
     if(this.stagger>0){this.stagger-=dt;return;}
+    this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
     this.move(dt);
     this.enchT+=dt;
     if(this.enchT>=4){ this.enchT=0; this.gainEnchant(); }
