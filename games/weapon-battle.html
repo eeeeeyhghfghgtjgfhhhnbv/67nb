@@ -843,7 +843,7 @@ class Mace extends Weapon{
     this.hp=this.maxHp=1000;
     this.mode='idle';this.cd=3;
     this.spinT=0;this.spinDur=0;this.special=false;
-    this.zone=null;this.trailM=[];
+    this.zone=null;this.trailM=[];this.air=0;
   }
   update(dt,foe){
     this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
@@ -851,6 +851,7 @@ class Mace extends Weapon{
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
     if(this.mode==='spin'){
       this.spinT+=dt;this.vx=0;this.vy=0;
+      this.air=Math.min(1,this.spinT/0.35)*190+Math.sin(this.t*7)*8;
       const p=Math.min(1,this.spinT/this.spinDur);
       this.zone={x:foe.x,y:foe.y,r:(40-(40-10)*p)*U};
       this.trailM.push({x:this.x,y:this.y,life:.25});
@@ -882,21 +883,25 @@ class Mace extends Weapon{
     part(zx,zy,'#ffd166',26);shake=18;snd(120,.4,'sawtooth',.16,60);
     if(this.special){ this.hurt(200); txt(this.x,this.y-72,'反噬 -200','#ff8a95'); }
     else if(!hit){ const rc=Math.round(dmg/2); this.hurt(rc); txt(this.x,this.y-72,'反噬 -'+rc,'#ff8a95'); }
-    this.zone=null;this.trailM=[];
+    this.zone=null;this.trailM=[];this.air=0;
     if(this.hp>0)this.wake();
   }
   draw(){
     const fa=(this.faceAng||0)-TIP.mace-Math.PI/2;
-    this.trailM.forEach(function(t){ ctx.globalAlpha=t.life*1.6; blitPivot(TEX.mace,t.x,t.y,fa,100,TIP.mace); });
-    ctx.globalAlpha=1;
+    const ay=(this.air||0), cy=this.y-ay;
     if(this.mode==='spin'){
+      ctx.save();ctx.globalAlpha=0.32;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(this.x,this.y+28,34*(1-Math.min(0.7,ay/420)),9,0,0,6.28);ctx.fill();ctx.restore();
       const spinA=this.t*30;
-      for(let k=4;k>=1;k--){ ctx.globalAlpha=0.14*(5-k); blitPivot(TEX.mace,this.x,this.y,fa+spinA-k*0.55,100,TIP.mace); }
+      for(let k=5;k>=1;k--){ ctx.globalAlpha=0.15*(6-k); blit(TEX.mace,this.x,cy,fa+spinA-k*0.55,104); }
       ctx.globalAlpha=1;
-      blitPivot(TEX.mace,this.x,this.y,fa+spinA,100,TIP.mace);
+      blit(TEX.mace,this.x,cy,fa+spinA,104);
       if(!this.special&&this.zone){ ctx.strokeStyle='rgba(255,209,102,.9)';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.arc(this.zone.x,this.zone.y,this.zone.r,0,6.28);ctx.stroke();ctx.setLineDash([]); }
-    } else blitPivot(TEX.mace,this.x,this.y,fa,100,TIP.mace);
-    this.drawHp();
+    } else {
+      this.trailM.forEach(function(t){ ctx.globalAlpha=t.life*1.6; blitPivot(TEX.mace,t.x,t.y,fa,100,TIP.mace); });
+      ctx.globalAlpha=1;
+      blitPivot(TEX.mace,this.x,this.y,fa,100,TIP.mace);
+    }
+    const oy=this.y; this.y=cy; this.drawHp(); this.y=oy;
   }
 }
 
