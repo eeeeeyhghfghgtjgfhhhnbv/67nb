@@ -380,6 +380,7 @@ class Shield extends Weapon{
   }
   takeHit(dmg,attacker,kind){
     if(this.invuln>0)return false;
+    if(!(dmg>0)||kind==='parry')return false;
     if(kind==='arrow'&&this.shieldUp)return 'reflect';
     if(!this.shieldUp)return super.takeHit(dmg,attacker,kind);
     // 近战：反弹 1/2，盾值 -1/4，累计 100 → 弹盾沉默 5 秒
