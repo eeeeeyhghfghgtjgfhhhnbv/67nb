@@ -446,7 +446,7 @@ class GoldSword extends Weapon{
       if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,r+6,0,6.28);ctx.fill();}
       const bw=60,bh=6,bx=this.x-bw/2,by=this.y+r+16;
       ctx.fillStyle='#101010';ctx.fillRect(bx-1,by-1,bw+2,bh+2);
-      const rt=this.hitCount/10;
+      const rt=(10-this.hitCount)/10;
       ctx.fillStyle=rt>0.5?'#5dd35d':(rt>0.25?'#ffd166':'#ff3b4e');
       ctx.fillRect(bx,by,bw*Math.min(1,rt),bh);
     }
