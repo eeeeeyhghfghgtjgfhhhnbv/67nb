@@ -388,7 +388,7 @@ class Shield extends Weapon{
     this.meleeSum+=dmg; this.meleeT=3;
     if(this.meleeSum>=100){
       this.meleeSum=0; this.meleeT=0; this.shieldVal-=30;
-      if(attacker){ attacker.silenceT=Math.max(attacker.silenceT||0,5); txt(attacker.x,attacker.y-52,'沉 默 5秒','#b06cff'); }
+      if(attacker&&attacker.hp>0){ attacker.takeHit(20,this,'bash'); txt(attacker.x,attacker.y-52,'弹盾 -20','#9ae6ff'); }
       txt(this.x,this.y-62,'弹 盾!','#9ae6ff'); shake=14; offPlay('shield',1.2,0.7);
     }
     if(attacker&&attacker.hp>0&&attacker!==this){
