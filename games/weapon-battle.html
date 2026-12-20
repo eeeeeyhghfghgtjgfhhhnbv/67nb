@@ -15,7 +15,7 @@ canvas{background:#0a0a12;max-width:100%;max-height:100%}
 </style></head>
 <body><div id="wrap"><canvas id="cv" width="1120" height="1120"></canvas></div>
 <div id="ui"><div id="teams"></div><button id="addTeam">＋ 添加队伍</button>
-<span id="bossBox" style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid #7a2c3a;border-radius:9px;background:rgba(60,14,22,.6);font-size:13px;color:#ff8a95;font-weight:bold">👑 BOSS <select id="bossSel" style="font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid #444;background:#1a1a26;color:#fff"><option value="">无（不加BOSS）</option><option value="boss_cat">只猫（2000/4000）</option></select></span>
+<span id="bossBox" style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid #7a2c3a;border-radius:9px;background:rgba(60,14,22,.6);font-size:13px;color:#ff8a95;font-weight:bold">👑 BOSS <select id="bossSel" style="font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid #444;background:#1a1a26;color:#fff"><option value="">无（不加BOSS）</option><option value="boss_cat">只猫（2000/4000）</option><option value="boss_origin">原初之剑（2000/7000）</option></select></span>
 <button class="go" id="start">▶ 开打（随机方向）</button><button id="again">🔄 重开</button><button id="spd">⏩ 1x</button><button id="pause">⏸ 暂停</button></div>
 <script>
 'use strict';
@@ -587,7 +587,7 @@ function updateArrows(dt){
       const e=F[k];
       if(e===a.owner||e.team===a.owner.team||e.hp<=0)continue;
       if(Math.hypot(e.x-a.x,e.y-a.y)<e.r+12){
-        if(e instanceof Shield&&e.shieldUp){ e.reflectArrow(a); continue; }
+        if(e.reflectArrow&&e.shieldUp){ e.reflectArrow(a); continue; }
         e.takeHit(a.dmg,a.owner,'arrow');txt(e.x,e.y-40,'-60','#ffd166');
         if(a.flame){ e.burn=3.0; e.burnTick=0; txt(e.x,e.y-62,'火矢!','#ff7a1a'); }
         offPlay('bowhit',1,0.5);part(a.x,a.y,'#ffd166',8);arrows.splice(i,1);break;
@@ -1165,6 +1165,64 @@ class BossNether extends NetheriteSword{ constructor(x,y){ super(x,y); this.name
 class BossIron extends IronSword{ constructor(x,y){ super(x,y); this.name='BOSS·铁剑'; this.hp=this.maxHp=2000; this.isBoss=true; } }
 class BossShield extends Shield{ constructor(x,y){ super(x,y); this.name='BOSS·盾牌'; this.hp=this.maxHp=2000; this.isBoss=true; } }
 class BossMace extends Mace{ constructor(x,y){ super(x,y); this.name='BOSS·重锤'; this.hp=this.maxHp=1600; this.isBoss=true; } }
+// ================= 原初之剑 BOSS =================
+class BossOrigin extends Weapon{
+  constructor(x,y){
+    super('BOSS·原初之剑','#dfe6ee',x,y);
+    this.hp=this.maxHp=2000;this.phase2Hp=7000;this.phase=1;
+    this.r=90;this.speed=300;this.shieldUp=true;
+    this.tickCd=0;this.blinkCd=3;this.swingCd=2;this.swingT=0;this.trailW=[];
+  }
+  reflectArrow(a){
+    const back=Math.atan2(-a.vy,-a.vx);
+    a.owner=this;a.x=this.x+Math.cos(back)*this.r;a.y=this.y+Math.sin(back)*this.r;
+    a.vx=-a.vx*1.2;a.vy=-a.vy*1.2;a.life=1.6;
+    txt(this.x,this.y-this.r-20,'反 弹!','#dfe6ee');offPlay('shield',1.2,0.6);
+  }
+  takeHit(dmg,attacker,kind){
+    if(this.invuln>0)return false;
+    if(kind==='arrow')return 'reflect';
+    if(this.phase===1&&this.hp-dmg<=0){ this.phase=2;this.maxHp=this.phase2Hp;this.hp=this.phase2Hp;this.swingCd=2;this.swingT=0;
+      txt(this.x,this.y-this.r-30,'第 二 阶 段!','#ff3b4e');shake=22;part(this.x,this.y,'#ff3b4e',30);snd(90,.6,'sawtooth',.16,40);return false; }
+    return super.takeHit(dmg,attacker,kind);
+  }
+  update(dt,foe){
+    this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
+    if(this.stagger>0){this.stagger-=dt;return;}
+    this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
+    this.trailW.push({x:this.x,y:this.y,life:.22});
+    if(this.trailW.length>14)this.trailW.shift();
+    for(let i=this.trailW.length-1;i>=0;i--){ this.trailW[i].life-=dt; if(this.trailW[i].life<=0)this.trailW.splice(i,1); }
+    if(this.phase===1){
+      this.move(dt);this.blinkCd-=dt;
+      for(let k=0;k<F.length;k++){ const e=F[k]; if(e===this||e.team===this.team||e.hp<=0)continue;
+        if(Math.hypot(e.x-this.x,e.y-this.y)-e.r<this.r+30){ e.takeHit(1,this,'tick'); } }
+      diaSwing(0);
+      if(this.blinkCd<=0){ this.blinkCd=3.5; const a=Math.random()*6.28; this.x=Math.max(AR.x+120,Math.min(AR.x+AR.w-120,foe.x+Math.cos(a)*150)); this.y=Math.max(AR.y+120,Math.min(AR.y+AR.h-120,foe.y+Math.sin(a)*150)); part(this.x,this.y,'#dfe6ee',14); }
+    } else {
+      if(this.swingT>0){ this.swingT-=dt;this.vx=this.vy=0; return; }
+      this.move(dt);this.swingCd-=dt;
+      if(this.swingCd<=0){ this.swingCd=5;this.swingT=1.0;
+        for(let k=0;k<F.length;k++){ const e=F[k]; if(e===this||e.team===this.team||e.hp<=0)continue;
+          const d=Math.hypot(e.x-this.x,e.y-this.y);
+          if(d<40*U+e.r){ const ang=Math.atan2(e.y-this.y,e.x-this.x); let df=ang-this.faceAng; while(df>Math.PI)df-=6.2832; while(df<-Math.PI)df+=6.2832;
+            if(Math.abs(df)<=Math.PI/2){ e.takeHit(200,this,'sweepA'); e.noHealT=5; e.pendingHeal=0; txt(e.x,e.y-52,'重伤 5秒','#ff8a95'); } } }
+        txt(this.x,this.y-this.r-24,'横 扫!','#ff3b4e'); shake=22; offPlay('smashH',0.8,0.7);
+      }
+    }
+  }
+  draw(){
+    const sc=260, rot=(this.faceAng||0)-TIP.iron;
+    this.trailW.forEach(function(t){ ctx.globalAlpha=t.life*1.8; blit(TEX.iron,t.x,t.y,rot,sc); },this);
+    ctx.globalAlpha=1;
+    let r2=rot;
+    if(this.swingT>0){ const p=1-this.swingT; r2=rot-Math.PI/2+p*Math.PI; }
+    blit(TEX.iron,this.x,this.y,r2,sc);
+    if(this.hitFlash>0){ ctx.fillStyle='rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(this.x,this.y,this.r+8,0,6.28); ctx.fill(); }
+    this.drawHp();
+  }
+}
+
 class BossCat extends Cat{
   constructor(x,y){
     super(x,y);
@@ -1222,7 +1280,7 @@ function reset(){
   }
   const bs=document.getElementById('bossSel');
   if(bs&&bs.value){
-    const BT={boss_cat:BossCat,boss_nether:BossNether,boss_iron:BossIron,boss_shield:BossShield,boss_mace:BossMace};
+    const BT={boss_cat:BossCat,boss_origin:BossOrigin,boss_nether:BossNether,boss_iron:BossIron,boss_shield:BossShield,boss_mace:BossMace};
     const b=new (BT[bs.value]||BossCat)(0,0); b.team=n; b.isBoss=true;
     const ang=Math.PI*2*0.25, rad=Math.min(AR.w,AR.h)*0.30;
     b.x=AR.x+AR.w/2+Math.cos(ang)*rad; b.y=AR.y+AR.h/2+Math.sin(ang)*rad;
@@ -1381,6 +1439,8 @@ function update(dt){
     return; }
   if(over||F.length<2)return;
   for(let i=0;i<F.length;i++){ const f=F[i]; if(f.hp<=0)continue;
+    if(f.noHealT>0){ f.noHealT-=dt; if(f.prevHp!==undefined&&f.hp>f.prevHp){ f.pendingHeal=(f.pendingHeal||0)+(f.hp-f.prevHp); f.hp=f.prevHp; } if(f.noHealT<=0){ if(f.pendingHeal){ f.hp=Math.min(f.maxHp,f.hp+f.pendingHeal); txt(f.x,f.y-54,'+'+Math.round(f.pendingHeal),'#7dff9b'); f.pendingHeal=0; } } }
+    f.prevHp=f.hp;
     if(f.weakT>0)f.weakT-=dt;
     if(f.vulnT>0)f.vulnT-=dt;
     if(f.atkDownT>0)f.atkDownT-=dt;
