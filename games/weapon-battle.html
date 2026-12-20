@@ -15,7 +15,7 @@ canvas{background:#0a0a12;max-width:100%;max-height:100%}
 </style></head>
 <body><div id="wrap"><canvas id="cv" width="1120" height="1120"></canvas></div>
 <div id="ui"><div id="teams"></div><button id="addTeam">＋ 添加队伍</button>
-<span id="bossBox" style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid #7a2c3a;border-radius:9px;background:rgba(60,14,22,.6);font-size:13px;color:#ff8a95;font-weight:bold">👑 BOSS <select id="bossSel" style="font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid #444;background:#1a1a26;color:#fff"><option value="">无（不加BOSS）</option><option value="boss_cat">只猫（2000/4000）</option><option value="boss_origin">原初之剑（2000/7000）</option></select></span>
+<span id="bossBox" style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid #7a2c3a;border-radius:9px;background:rgba(60,14,22,.6);font-size:13px;color:#ff8a95;font-weight:bold">👑 BOSS <select id="bossSel" style="font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid #444;background:#1a1a26;color:#fff"><option value="">无（不加BOSS）</option><option value="boss_cat">只猫（2000/4000）</option><option value="boss_origin">原初之剑（2000/7000）</option></select><button id="bossMode" style="margin-left:6px">⚔ BOSS对战</button></span>
 <button class="go" id="start">▶ 开打（随机方向）</button><button id="again">🔄 重开</button><button id="spd">⏩ 1x</button><button id="pause">⏸ 暂停</button></div>
 <script>
 'use strict';
@@ -1261,27 +1261,29 @@ function reset(){
   over=null;time=0;parts=[];texts=[];shake=0;knives=[];cut=null;frags=[];arrows=[];shockwaves=[];skySwords=[];
   const TA={dia:DiamondSword,gold:GoldSword,bow:Bow,cat:Cat,boss:BossCat,magic:MagicSword,mace:Mace,wood:WoodenSword,nether:NetheriteSword,iron:IronSword,shield:Shield,target:Target};
   TEAMS=[];F=[];
-  const n=TEAM_UI.length; let bossUsed=false;
+  const bm=document.getElementById('bossMode'); const bossMode=!!(bm&&bm.classList.contains('on'));
+  const n=TEAM_UI.length; let bossUsed=false; const __all=[];
   for(let i=0;i<n;i++){
     const sels=TEAM_UI[i].slots.querySelectorAll('select');
     const fs2=[];
     sels.forEach(function(s,j){
       if(s.value==='boss'){ if(bossUsed)return; bossUsed=true; }
       const f=new (TA[s.value]||DiamondSword)(0,0);
-      f.team=i;
+      f.team=bossMode?0:i;
       const ang=(i/Math.max(1,n))*Math.PI*2+0.4;
       const rad=Math.min(AR.w,AR.h)*0.30;
       const bx=AR.x+AR.w/2+Math.cos(ang)*rad, by=AR.y+AR.h/2+Math.sin(ang)*rad;
       f.x=bx+Math.cos(ang+1.57)*(j*70); f.y=by+Math.sin(ang+1.57)*(j*70);
       const a=Math.random()*Math.PI*2; f.vx=Math.cos(a)*f.speed; f.vy=Math.sin(a)*f.speed;
-      fs2.push(f);F.push(f);
+      fs2.push(f);F.push(f);__all.push(f);
     });
-    TEAMS.push({name:'队伍'+(i+1),fighters:fs2});
+    if(!bossMode)TEAMS.push({name:'队伍'+(i+1),fighters:fs2});
   }
+  if(bossMode)TEAMS.push({name:'玩家队伍',fighters:__all});
   const bs=document.getElementById('bossSel');
   if(bs&&bs.value){
     const BT={boss_cat:BossCat,boss_origin:BossOrigin,boss_nether:BossNether,boss_iron:BossIron,boss_shield:BossShield,boss_mace:BossMace};
-    const b=new (BT[bs.value]||BossCat)(0,0); b.team=n; b.isBoss=true;
+    const b=new (BT[bs.value]||BossCat)(0,0); b.team=bossMode?1:n; b.isBoss=true;
     const ang=Math.PI*2*0.25, rad=Math.min(AR.w,AR.h)*0.30;
     b.x=AR.x+AR.w/2+Math.cos(ang)*rad; b.y=AR.y+AR.h/2+Math.sin(ang)*rad;
     const a=Math.random()*Math.PI*2; b.vx=Math.cos(a)*b.speed; b.vy=Math.sin(a)*b.speed;
@@ -1483,6 +1485,7 @@ function addTeamUI(defs){
 addTeamUI(['dia']);addTeamUI(['wood']);
 document.getElementById('addTeam').onclick=function(){ addTeamUI(['dia']); };
 
+document.getElementById('bossMode').onclick=function(){ const bs=document.getElementById('bossSel'); if(!bs.value)bs.value='boss_cat'; this.classList.toggle('on'); this.style.background=this.classList.contains('on')?'#c0283a':''; reset(); };
 document.getElementById('start').onclick=function(){reset();};
 document.getElementById('again').onclick=function(){reset();};
 document.getElementById('spd').onclick=function(){speedMul=speedMul===1?2:(speedMul===2?3:1);this.textContent='⏩ '+speedMul+'x';};
