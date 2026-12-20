@@ -409,11 +409,10 @@ class Shield extends Weapon{
   }
   draw(){
     const r=this.r;
-    const FACE=['','#c9ced6','#2f8fa8','#3a2f36'][this.tier];
-    const EDGE=['','#f2f6fa','#7fe8ff','#9b7d8c'][this.tier];
-    if(this.tier===0&&TEX.shield) blit(TEX.shield,this.x,this.y,0,84);
-    else if(this.shieldUp){ ctx.save();ctx.translate(this.x,this.y);ctx.fillStyle=FACE;ctx.beginPath();ctx.arc(0,0,r,0,6.28);ctx.fill();ctx.lineWidth=7;ctx.strokeStyle=EDGE;ctx.stroke();ctx.restore(); }
-    else { ctx.save();ctx.translate(this.x,this.y);ctx.globalAlpha=.35;ctx.fillStyle='#555';ctx.beginPath();ctx.arc(0,0,r*0.7,0,6.28);ctx.fill();ctx.restore(); }
+    const EDGE=['#c9a86a','#f2f6fa','#7fe8ff','#9b7d8c'][this.tier];
+    const tex=shieldTierTex(this.tier);
+    if(tex){ ctx.save();ctx.globalAlpha=this.shieldUp?1:0.35;blit(tex,this.x,this.y,0,84);ctx.restore(); }
+    else { ctx.save();ctx.translate(this.x,this.y);ctx.fillStyle='#8a6a3a';ctx.beginPath();ctx.arc(0,0,r,0,6.28);ctx.fill();ctx.restore(); }
     if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,r+6,0,6.28);ctx.fill();}
     const bw=92,bx=this.x-bw/2,by=this.y+r+14;
     ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(bx,by,bw,10);
@@ -833,6 +832,31 @@ function getTintTex(color){
   const g=c.getContext('2d');g.drawImage(src,0,0);
   g.globalCompositeOperation='source-in';g.fillStyle=color;g.fillRect(0,0,c.width,c.height);
   TEX[kk]=c;return c;
+}
+function shieldTierTex(tier){
+  if(tier<=0)return TEX.shield;
+  const key='__sh'+tier; if(TEX[key])return TEX[key];
+  const src=TEX.shield; if(!src||!src.width)return src;
+  const c=document.createElement('canvas');c.width=src.width;c.height=src.height;
+  const g=c.getContext('2d');g.drawImage(src,0,0);
+  const d=g.getImageData(0,0,c.width,c.height),p=d.data;
+  const FACE=['','#b9c0c8','#2f8fa8','#3a2f36'][tier];
+  const EDGE=['','#f2f6fa','#7fe8ff','#9b7d8c'][tier];
+  function hex(s){return [parseInt(s.substr(1,2),16),parseInt(s.substr(3,2),16),parseInt(s.substr(5,2),16)];}
+  const fc=hex(FACE), ec=hex(EDGE);
+  for(let i=0;i<p.length;i+=4){
+    const a=p[i+3]; if(a<20)continue;
+    const r=p[i],gg=p[i+1],b=p[i+2];
+    const mx=Math.max(r,gg,b), mn=Math.min(r,gg,b);
+    const metal=(mx-mn)<40;
+    const L=((r+gg+b)/3)/255;
+    const tgt=metal?ec:fc;
+    const k=0.45+1.25*L;
+    p[i]=Math.min(255,Math.round(tgt[0]*k));
+    p[i+1]=Math.min(255,Math.round(tgt[1]*k));
+    p[i+2]=Math.min(255,Math.round(tgt[2]*k));
+  }
+  g.putImageData(d,0,0);TEX[key]=c;return c;
 }
 function getMagicTex(){
   if(TEX.magic)return TEX.magic;
