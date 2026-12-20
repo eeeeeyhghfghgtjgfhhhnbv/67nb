@@ -109,7 +109,7 @@ let F=[],TEAMS=[],TEAM_UI=[];
 class DiamondSword extends Weapon{
   constructor(x,y){
     super('钻石剑','#5ce1e6',x,y);
-    this.range=16*U;this.tickCd=0;this.attacking=false;this.swing=0;this.posture=0;this.maxPosture=100;this.atkTime=0;this.momentum=0;this.momMax=200;
+    this.range=16*U;this.tickCd=0;this.attacking=false;this.swing=0;this.posture=0;this.maxPosture=100;this.atkTime=0;this.momentum=0;this.momMax=500;this.decAcc=0;
   }
   update(dt,foe){
     this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
@@ -120,7 +120,6 @@ class DiamondSword extends Weapon{
     if(this.attacking){
       foe.slowT=0.2;
       this.atkTime+=dt;
-      this.momentum=Math.min(this.momMax,this.momentum+10*dt);
       if(this.momentum>=this.momMax&&!cut){ startCut(this,foe); return; }
       this.swing+=dt*20;
       this.tickCd-=dt;
@@ -128,13 +127,17 @@ class DiamondSword extends Weapon{
       if(this.tickCd<=0){
         this.tickCd=(this.momentum>100?0.002:(this.momentum>=50?0.05:0.1));
         if(d<this.range){
-          const ok=foe.takeHit(3.2,this,'tick');
-          if(ok){this.posture=Math.min(this.maxPosture,this.posture+0.55);txt(foe.x,foe.y-30,'-3.2','#5ce1e6');snd(1800,.03,'square',.05);}
+          this.momentum=Math.min(this.momMax,this.momentum+0.1);
+          const __dmg=Math.round((3.2+this.momentum*0.1)*10)/10;
+          const ok=foe.takeHit(__dmg,this,'tick');
+          if(ok){this.posture=Math.min(this.maxPosture,this.posture+0.55);txt(foe.x,foe.y-30,'-'+__dmg,'#5ce1e6');snd(1800,.03,'square',.05);}
         }
       }
     } else {
       this.atkTime=0;
-      this.momentum=Math.max(0,this.momentum-5*dt);
+      const __prev=this.momentum; this.momentum=Math.max(0,this.momentum-5*dt);
+      this.decAcc+=(__prev-this.momentum);
+      while(this.decAcc>=5){ this.decAcc-=5; if(this.hp<this.maxHp){ this.hp=Math.min(this.maxHp,this.hp+10); txt(this.x,this.y-60,'+10','#7dff9b'); } }
       this.posture=Math.max(0,this.posture-7*dt);
     }
     if(this.posture>=this.maxPosture){this.posture=0;this.stagger=2.6;this.attacking=false;txt(this.x,this.y-50,'破 防!','#ffd166');part(this.x,this.y,'#ffd166',20);shake=14;snd(140,.4,'sawtooth',.16,50);}
@@ -1041,17 +1044,17 @@ function draw(){
   if(ds){
     const bx=26,by=30,bw=380,bh=28,m=ds.momentum;
     ctx.fillStyle='rgba(6,10,20,.88)';ctx.fillRect(bx-12,by-34,bw+150,bh+62);
-    ctx.strokeStyle=m>=200?'#ff5d6c':'#38456b';ctx.lineWidth=3;ctx.strokeRect(bx-12,by-34,bw+150,bh+62);
+    ctx.strokeStyle=m>=500?'#ff5d6c':'#38456b';ctx.lineWidth=3;ctx.strokeRect(bx-12,by-34,bw+150,bh+62);
     ctx.textAlign='left';ctx.font='bold 20px system-ui,"Microsoft YaHei"';ctx.fillStyle='#8ecbff';
-    ctx.fillText('剑 势  '+Math.round(m)+' / 200',bx,by-10);
+    ctx.fillText('剑 势  '+Math.round(m)+' / 500',bx,by-10);
     ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(bx,by,bw,bh);
-    const p=Math.max(0,Math.min(1,m/200));
+    const p=Math.max(0,Math.min(1,m/500));
     ctx.fillStyle=m>100?'#ff5d6c':(m>=50?'#ffd166':'#4fd1ff');
     ctx.fillRect(bx,by,bw*p,bh);
-    [50,100,200].forEach(function(v){const tx=bx+bw*v/200;ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(tx-1,by,2,bh);ctx.font='bold 13px system-ui,"Microsoft YaHei"';ctx.fillStyle='#dfe6ee';ctx.textAlign='center';ctx.fillText(v===200?'斩杀':v,tx,by+bh+16);});
+    [50,100,500].forEach(function(v){const tx=bx+bw*v/500;ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(tx-1,by,2,bh);ctx.font='bold 13px system-ui,"Microsoft YaHei"';ctx.fillStyle='#dfe6ee';ctx.textAlign='center';ctx.fillText(v===500?'斩杀':v,tx,by+bh+16);});
     ctx.textAlign='left';ctx.font='bold 15px system-ui,"Microsoft YaHei"';
     ctx.fillStyle=m>100?'#ff5d6c':(m>=50?'#ffd166':'#8a8a9a');
-    ctx.fillText(m>=200?'斩 杀!':(m>100?'0.002s/次':(m>=50?'0.05s/次':'0.1s/次')),bx+bw+12,by+21);
+    ctx.fillText(m>=500?'斩 杀!':(m>100?'0.002s/次':(m>=50?'0.05s/次':'0.1s/次')),bx+bw+12,by+21);
   }
   ctx.restore();
 }
