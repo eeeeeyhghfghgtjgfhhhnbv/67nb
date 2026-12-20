@@ -84,6 +84,8 @@ class Weapon{
     return true;
   }
   wake(){ const a=Math.random()*6.28; this.vx=Math.cos(a)*this.speed; this.vy=Math.sin(a)*this.speed; }
+  swingAtk(foe){ this.swT=1; this.swDir=((foe?foe.x:this.x+1)<this.x)?-1:1; }
+  swingDeg(){ return this.swT>0?this.swDir*0.785*Math.sin(Math.PI*(1-this.swT)):0; }
   hurt(dmg){
     if(this.hp<=0)return;
     if(this.phase===1&&this.hp-dmg*(this.stagger>0?1.5:1)<=0){ this.takeHit(dmg,null,'wall'); return; }
@@ -388,7 +390,8 @@ class GoldSword extends Weapon{
     this.move(dt);
     this.atkCd-=dt;
     if(this.atkCd<=0&&this.dist(foe)-foe.r<16*U){
-      this.atkCd=0.30;
+      this.atkCd=0.30; this.swingAtk(foe);
+      this.swingAtk(foe);
       const ok=foe.takeHit(10,this,'slash');
       if(ok){ txt(foe.x,foe.y-44,'-10','#ffd84a'); part(foe.x,foe.y,'#ffd84a',10); }
       snd(520,.08,'square',.09,700);
@@ -414,7 +417,7 @@ class GoldSword extends Weapon{
       ctx.textAlign='center';ctx.font='bold 13px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd84a';
       ctx.fillText('碎片归位 '+this.returned+'/20',this.x,this.y+r+20);
     } else {
-      blit(TEX.gold,this.x,this.y,(this.faceAng||0)-TIP.gold,96);
+      blitPivot(TEX.gold,this.x,this.y,(this.faceAng||0)-TIP.gold+this.swingDeg(),96,TIP.gold);
       if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,r+6,0,6.28);ctx.fill();}
       ctx.textAlign='center';ctx.font='bold 12px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd84a';
       ctx.fillText('连击 '+this.hitCount+'/7',this.x,this.y+r+22);
@@ -743,7 +746,7 @@ class MagicSword extends Weapon{
     this.magicT=5; snd(900,.25,'sine',.12,1500);
   }
   draw(){
-    blit(getMagicTex()||TEX.dia,this.x,this.y,(this.faceAng||0)-TIP.dia,96);
+    blitPivot(getMagicTex()||TEX.dia,this.x,this.y,(this.faceAng||0)-TIP.dia+this.swingDeg(),96,TIP.dia);
     if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,this.r+6,0,6.28);ctx.fill();}
     ctx.textAlign='center';ctx.font='bold 12px system-ui,"Microsoft YaHei"';ctx.fillStyle='#c9a0ff';
     ctx.fillText(this.magic?('魔法:'+this.magic+' '+this.magicT.toFixed(1)+'s'):('魔法CD '+this.cd.toFixed(1)+'s'),this.x,this.y+this.r+20);
@@ -798,7 +801,7 @@ class IronSword extends Weapon{
     else if(this.charge<this.chargeMax)this.charge=Math.min(this.chargeMax,this.charge+dt);
     if(this.read<this.readMax)this.read=Math.min(this.readMax,this.read+dt);
     if(this.charge>=this.chargeMax&&this.cd<=0&&this.read<this.readMax&&this.dist(foe)-foe.r<25*U){
-      this.charge=0;this.cd=this.atkCd;
+      this.charge=0;this.cd=this.atkCd;this.swingAtk(foe);
       const ok=foe.takeHit(80,this,'slash');
       if(ok){txt(foe.x,foe.y-44,'-80','#dfe6ee');part(foe.x,foe.y,'#dfe6ee',14);}
       shake=10;snd(340,.2,'square',.12,90);
@@ -833,7 +836,7 @@ class IronSword extends Weapon{
     return super.takeHit(dmg,attacker,kind);
   }
   draw(){
-    blit(TEX.iron,this.x,this.y,(this.faceAng||0)-TIP.iron+(this.spin>0?(0.6-this.spin)/0.6*Math.PI*2:0),96);
+    blitPivot(TEX.iron,this.x,this.y,(this.faceAng||0)-TIP.iron+this.swingDeg()+(this.spin>0?(0.6-this.spin)/0.6*Math.PI*2:0),96,TIP.iron);
     if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,this.r+6,0,6.28);ctx.fill();}
     const bw=92,bx=this.x-bw/2,by=this.y+this.r+16;
     const full=this.charge>=this.chargeMax&&this.cd<=0;
@@ -893,7 +896,7 @@ class NetheriteSword extends Weapon{
     if(this.cd>0)this.cd-=dt;
     else if(this.charge<this.chargeMax)this.charge=Math.min(this.chargeMax,this.charge+dt);
     if(!this.chasing&&this.charge>=this.chargeMax&&this.cd<=0&&this.dist(foe)-foe.r<16*U){
-      this.charge=0;this.cd=0.7;this.swing=1;
+      this.charge=0;this.cd=0.7;this.swing=1;this.swingAtk(foe);
       const ok=foe.takeHit(100,this,'slash');
       if(ok){txt(foe.x,foe.y-44,'-100','#c084fc');part(foe.x,foe.y,'#c084fc',18);foe.stagger=Math.max(foe.stagger||0,0.4);txt(foe.x,foe.y-70,'僵直!','#ffd166');}
       shake=14;snd(300,.24,'square',.14,80);
@@ -905,7 +908,7 @@ class NetheriteSword extends Weapon{
       if(this.chasing){
         const ac=Math.atan2(foe.y-this.y,foe.x-this.x);
         this.vx=Math.cos(ac)*this.speed*1.5; this.vy=Math.sin(ac)*this.speed*1.5;
-        if(this.dist(foe)-foe.r<16*U){ this.chasing=false; this.chaseCd=4;
+        if(this.dist(foe)-foe.r<16*U){ this.chasing=false; this.chaseCd=4; this.swingAtk(foe);
           foe.takeHit(200,this,'chasehit'); txt(foe.x,foe.y-48,'-200','#ff8ecb'); part(foe.x,foe.y,'#ff8ecb',24); shake=16; snd(160,.3,'square',.15,70); }
       }
       this.fireTimer+=dt;
@@ -929,7 +932,7 @@ class NetheriteSword extends Weapon{
     const rot=this.vertical?-Math.PI/4:((this.faceAng||0)-TIP.nether);
     if(!NetheriteSword.__sh&&TEX.nether&&TEX.nether.width){const c=document.createElement('canvas');c.width=TEX.nether.width;c.height=TEX.nether.height;const g=c.getContext('2d');g.drawImage(TEX.nether,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);NetheriteSword.__sh=c;}
     if(NetheriteSword.__sh){for(let i=0;i<this.trail.length;i++){const t=this.trail[i];ctx.globalAlpha=0.06+0.05*i;blit(NetheriteSword.__sh,t.x,t.y,t.a-TIP.nether,92);}ctx.globalAlpha=1;}
-    blit(TEX.nether,this.x,this.y,rot,92);
+    blitPivot(TEX.nether,this.x,this.y,rot+this.swingDeg(),92,TIP.nether);
     if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,this.r+6,0,6.28);ctx.fill();}
     // 下方进度条
     const bw=92,bx=this.x-bw/2,by=this.y+this.r+16;
@@ -1108,6 +1111,7 @@ function update(dt){
   if(over||F.length<2)return;
   for(let i=0;i<F.length;i++){ const f=F[i]; if(f.hp<=0)continue;
     if(f.weakT>0)f.weakT-=dt;
+    if(f.swT>0)f.swT=Math.max(0,f.swT-dt/0.25);
     if(f.freezeT>0){ f.freezeT-=dt; f.vx=0; f.vy=0; if(f.freezeT<=0&&f.wake)f.wake(); continue; }
     const foe=nearestFoe(f); if(!foe)continue;
     let sdt=dt; if(f.mslowT>0){ f.mslowT-=dt; sdt=dt*0.8; }
@@ -1186,6 +1190,13 @@ const TIP={wood:-0.775,dia:-0.805,iron:-0.785,nether:-0.791,gold:-0.795,bow:-0.7
   im.onload=function(){TEX[k]=im;};
   im.src=(k==='dia'?'diamond_sword':'wooden_sword')+'.png';
 });
+function blitPivot(img,x,y,rot,scale,tip){
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.imageSmoothingEnabled=false;
+  const s=scale||74,iw=img.width||s,ih=img.height||s,k=s/Math.max(iw,ih),w=iw*k,h2=ih*k;
+  const L=Math.min(w,h2)*0.5+6;
+  const px=-L*Math.cos(tip),py=-L*Math.sin(tip);
+  ctx.drawImage(img,-px-w/2,-py-h2/2,w,h2);ctx.restore();
+}
 function blit(img,x,y,ang,scale){
   ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.imageSmoothingEnabled=false;
   const s=scale||74,iw=img.width||s,ih=img.height||s,k=s/Math.max(iw,ih),w=iw*k,h2=ih*k;
@@ -1224,7 +1235,13 @@ Weapon.prototype.drawHp=function(){
 DiamondSword.prototype.draw=function(){
   const sw=this.attacking?Math.sin(this.swing)*0.55:0.2;
   if(this.attacking){ctx.strokeStyle='rgba(92,225,230,.55)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(this.x,this.y,58,0,6.28);ctx.stroke();}
-  blit(TEX.dia,this.x,this.y,(this.faceAng||0)-TIP.dia+sw,96);
+  if(this.attacking){
+    this.swDir=Math.cos(this.faceAng||0)>=0?1:-1;
+    for(let k=3;k>=1;k--){ ctx.globalAlpha=0.18*(4-k); blitPivot(TEX.dia,this.x,this.y,(this.faceAng||0)-TIP.dia+this.swDir*0.785*Math.sin((this.t-k*0.018)*52),96,TIP.dia); }
+    ctx.globalAlpha=1;
+  }
+  const __dang=this.attacking?this.swDir*0.785*Math.sin(this.t*52):this.swingDeg();
+  blitPivot(TEX.dia,this.x,this.y,(this.faceAng||0)-TIP.dia+__dang,96,TIP.dia);
   if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(this.x,this.y,this.r+6,0,6.28);ctx.fill();}
   if(this.stagger>0){ctx.textAlign='center';ctx.font='bold 19px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd166';ctx.fillText('破防',this.x,this.y+this.r+26);}
   this.drawHp();
@@ -1232,7 +1249,7 @@ DiamondSword.prototype.draw=function(){
 WoodenSword.prototype.draw=function(){
   this.trail.forEach(function(t){ctx.globalAlpha=t.life*3.4;ctx.fillStyle='#c8a165';ctx.beginPath();ctx.arc(t.x,t.y,10,0,6.28);ctx.fill();});
   ctx.globalAlpha=1;
-  blit(TEX.wood,this.x,this.y,(this.faceAng||0)-TIP.wood,96);
+  blitPivot(TEX.wood,this.x,this.y,(this.faceAng||0)-TIP.wood+this.swingDeg(),96,TIP.wood);
   if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,this.r+6,0,6.28);ctx.fill();}
   if(this.invuln>0){ const gr=this.r+8+Math.sin(time*40)*4; ctx.strokeStyle='rgba(150,230,255,.9)'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(this.x,this.y,gr,0,6.28); ctx.stroke(); ctx.textAlign='center'; ctx.font='bold 14px system-ui,"Microsoft YaHei"'; ctx.fillStyle='#9ae6ff'; ctx.fillText('无敌帧', this.x, this.y-this.r-16); }
   if(this.state==='stagger'){ ctx.textAlign='center'; ctx.font='bold 18px system-ui,"Microsoft YaHei"'; ctx.fillStyle='#ff8a95'; ctx.fillText('眩晕 '+this.stagger.toFixed(1)+'s', this.x, this.y+this.r+30); }
