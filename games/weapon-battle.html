@@ -856,7 +856,7 @@ class Mace extends Weapon{
       const p=Math.min(1,this.spinT/this.spinDur);
       if(!this.zone)this.zone={x:foe.x,y:foe.y,r:40*U};
       { const zdx=foe.x-this.zone.x,zdy=foe.y-this.zone.y,zd=Math.hypot(zdx,zdy)||1;
-        const stp=Math.min(zd,220*dt); this.zone.x+=zdx/zd*stp; this.zone.y+=zdy/zd*stp; this.zone.r=(40-(40-10)*p)*U; }
+        const stp=Math.min(zd,336*dt); this.zone.x+=zdx/zd*stp; this.zone.y+=zdy/zd*stp; this.zone.r=(40-(40-10)*p)*U; }
       this.trailM.push({x:this.x,y:this.y,life:.25});
       for(let i=this.trailM.length-1;i>=0;i--){this.trailM[i].life-=dt;if(this.trailM[i].life<=0)this.trailM.splice(i,1);}
       if(this.spinT>=this.spinDur){ this.mode='fall'; this.fallT=0; this.fallDur=0.10; this.fallX=this.x; this.fallY=this.y; this.fallAir=this.air; }
@@ -888,7 +888,7 @@ class Mace extends Weapon{
     const zx=this.zone?this.zone.x:foe.x, zy=this.zone?this.zone.y:foe.y, rad=this.zone?this.zone.r:10*U;
     let dmg;
     if(this.special) dmg=700;
-    else dmg=Math.round(50+250*(this.spinDur-1)/4);
+    else dmg=Math.round(Math.min(1,this.spinT/this.spinDur)*100*3);
     this.x=zx;this.y=zy;
     const hit=this.special||Math.hypot(foe.x-zx,foe.y-zy)<=rad+foe.r;
     if(hit){ foe.takeHit(dmg,this,'slam'); txt(foe.x,foe.y-50,'-'+dmg,'#ffd166');
@@ -897,7 +897,7 @@ class Mace extends Weapon{
     else txt(zx,zy-30,'砸空!','#ff8a95');
     part(zx,zy,'#ffd166',26);shake=18;snd(120,.4,'sawtooth',.16,60);
     if(this.special){ this.hurt(200); txt(this.x,this.y-72,'反噬 -200','#ff8a95'); }
-    else if(!hit){ const rc=Math.round(dmg/2); this.hurt(rc); txt(this.x,this.y-72,'反噬 -'+rc,'#ff8a95'); }
+    else if(!hit){ const rc=Math.round(dmg/10); this.hurt(rc); txt(this.x,this.y-72,'反噬 -'+rc,'#ff8a95'); }
     this.zone=null;this.trailM=[];this.air=0;
     if(this.hp>0)this.wake();
   }
