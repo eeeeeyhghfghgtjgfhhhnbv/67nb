@@ -396,7 +396,7 @@ class GoldSword extends Weapon{
     this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
     if(this.stagger>0){this.stagger-=dt;return;}
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
-    if(this.broken){ this.vx=0;this.vy=0; return; }
+    if(this.broken){ this.move(dt); return; }
     this.move(dt);
     this.atkCd-=dt;
     if(this.atkCd<=0&&this.dist(foe)-foe.r<16*U){
@@ -406,15 +406,28 @@ class GoldSword extends Weapon{
       if(ok){ txt(foe.x,foe.y-44,'-10','#ffd84a'); part(foe.x,foe.y,'#ffd84a',10); }
       snd(520,.08,'square',.09,700);
       this.hitCount++;
-      if(this.hitCount>=7) this.shatter();
+      if(this.hitCount>=10) this.shatter();
     }
   }
   shatter(){
-    this.broken=true;this.hitCount=0;this.returned=0;
-    for(let i=0;i<20;i++){
-      const a=(i/20)*Math.PI*2+Math.random()*0.4, sp=1040+Math.random()*520;
-      frags.push({x:this.x,y:this.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,owner:this,cd:0,ret:0.6});
+    this.broken=true;this.hitCount=0;this.returned=0;this.pix=[];this.pixHandle=[];
+    const img=TEX.gold;
+    if(img&&img.width){
+      const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+      const g=c.getContext('2d');g.drawImage(img,0,0);
+      const d=g.getImageData(0,0,c.width,c.height).data;
+      const cx=img.width/2, cy=img.height/2, k=96/Math.max(img.width,img.height);
+      for(let y=0;y<img.height;y++)for(let x=0;x<img.width;x++){
+        const i=(y*img.width+x)*4; if(d[i+3]<60)continue;
+        const col='rgb('+d[i]+','+d[i+1]+','+d[i+2]+')';
+        const dx=(x-cx)*k, dy=(y-cy)*k;
+        if((x-cx)-(y-cy)<-2){ this.pixHandle.push({dx:dx,dy:dy,col:col}); continue; }
+        this.pix.push({dx:dx,dy:dy,col:col});
+        const a=Math.atan2(dy,dx)+Math.random()*0.6-0.3, sp=420*6;
+        frags.push({x:this.x+dx,y:this.y+dy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,owner:this,cd:0,ret:0.6,col:col});
+      }
     }
+    this.total=this.pix.length||1;if(Math.hypot(this.vx,this.vy)<1)this.wake();if(Math.hypot(this.vx,this.vy)<1)this.wake();
     txt(this.x,this.y-56,'碎 裂!','#ffd84a'); part(this.x,this.y,'#ffd84a',26); shake=14; snd(900,.25,'sawtooth',.13,300);
   }
   draw(){
@@ -424,13 +437,18 @@ class GoldSword extends Weapon{
       ctx.fillStyle='#8a5a2a';ctx.fillRect(-r*0.6,-6,r*1.2,12);
       ctx.fillStyle='#ffd84a';ctx.fillRect(r*0.6,-8,10,16);
       ctx.restore();
-      ctx.textAlign='center';ctx.font='bold 13px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd84a';
-      ctx.fillText('碎片归位 '+this.returned+'/20',this.x,this.y+r+20);
+      if(this.pixHandle){ for(let i=0;i<this.pixHandle.length;i++){ const q=this.pixHandle[i]; ctx.fillStyle=q.col; ctx.fillRect(this.x+q.dx-3,this.y+q.dy-3,6,6); } }
+      if(this.pix){ const n=Math.min(this.returned,this.pix.length); for(let i=0;i<n;i++){ const p=this.pix[i]; ctx.fillStyle=p.col; ctx.fillRect(this.x+p.dx-3,this.y+p.dy-3,6,6); } }
+      ctx.textAlign='center';ctx.font='bold 12px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd84a';
+      ctx.fillText('碎片 '+this.returned+'/'+this.total,this.x,this.y+r+20);
     } else {
       blitPivot(TEX.gold,this.x,this.y,(this.faceAng||0)-TIP.gold+this.swingDeg(),96,TIP.gold);
       if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,r+6,0,6.28);ctx.fill();}
-      ctx.textAlign='center';ctx.font='bold 12px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd84a';
-      ctx.fillText('连击 '+this.hitCount+'/7',this.x,this.y+r+22);
+      const bw=60,bh=6,bx=this.x-bw/2,by=this.y+r+16;
+      ctx.fillStyle='#101010';ctx.fillRect(bx-1,by-1,bw+2,bh+2);
+      const rt=this.hitCount/10;
+      ctx.fillStyle=rt>0.5?'#5dd35d':(rt>0.25?'#ffd166':'#ff3b4e');
+      ctx.fillRect(bx,by,bw*Math.min(1,rt),bh);
     }
     this.drawHp();
   }
@@ -457,7 +475,7 @@ function updateFrags(dt){
     if(f.ret<=0&&Math.hypot(o.x-f.x,o.y-f.y)<o.r+14){
       frags.splice(i,1);o.returned++;
       part(o.x,o.y,'#ffd84a',6);snd(760,.06,'triangle',.08,1200);
-      if(o.returned>=20){
+      if(o.returned>=o.total){
         o.broken=false;o.returned=0;o.hitCount=0;const __a=Math.random()*6.28;o.vx=Math.cos(__a)*o.speed;o.vy=Math.sin(__a)*o.speed;
         txt(o.x,o.y-70,'冲击波!','#ffd84a');part(o.x,o.y,'#ffd84a',40);shake=18;snd(180,.45,'sawtooth',.16,90);
         for(let k=0;k<F.length;k++){const e=F[k];if(e===o||e.team===o.team||e.hp<=0)continue;e.takeHit(20,o,'wave');txt(e.x,e.y-50,'-20','#ffd84a');}
@@ -1016,7 +1034,7 @@ function draw(){
   if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   drawArena();
   F.forEach(function(f){ if(f&&f.hp>0)f.draw(); });
-  frags.forEach(function(f){ blit(TEX.gold,f.x,f.y,Math.atan2(f.vy,f.vx)-TIP.gold,34); });
+  frags.forEach(function(f){ if(f.col){ ctx.fillStyle=f.col; ctx.fillRect(f.x-3,f.y-3,6,6); } else { blit(TEX.gold,f.x,f.y,Math.atan2(f.vy,f.vx)-TIP.gold,34); } });
   arrows.forEach(function(a){ blit(TEX.arrow,a.x,a.y,Math.atan2(a.vy,a.vx)-TIP.arrow,44); });
   skySwords.forEach(function(s){ ctx.save();ctx.globalAlpha=.9;ctx.fillStyle='#b06cff';ctx.beginPath();ctx.moveTo(s.x,s.y+30);ctx.lineTo(s.x+8,s.y-30);ctx.lineTo(s.x-8,s.y-30);ctx.closePath();ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.restore(); });
   F.forEach(function(f){ if(f&&f.wound>0){ ctx.strokeStyle='rgba(255,60,80,.9)';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(f.x-26,f.y-26);ctx.lineTo(f.x+26,f.y+26);ctx.moveTo(f.x+26,f.y-26);ctx.lineTo(f.x-26,f.y+26);ctx.stroke(); } });
