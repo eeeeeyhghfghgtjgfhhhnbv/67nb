@@ -15,7 +15,7 @@ canvas{background:#0a0a12;max-width:100%;max-height:100%}
 </style></head>
 <body><div id="wrap"><canvas id="cv" width="1120" height="1120"></canvas></div>
 <div id="ui"><div id="teams"></div><button id="addTeam">＋ 添加队伍</button>
-<span id="bossBox" style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid #7a2c3a;border-radius:9px;background:rgba(60,14,22,.6);font-size:13px;color:#ff8a95;font-weight:bold">👑 BOSS <select id="bossSel" style="font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid #444;background:#1a1a26;color:#fff"><option value="">无（不加BOSS）</option><option value="boss_cat">只猫（2000/4000）</option><option value="boss_nether">下界合金剑（800/1600）</option><option value="boss_iron">铁剑（2000）</option><option value="boss_shield">盾牌（2000）</option><option value="boss_mace">重锤（1600）</option></select></span>
+<span id="bossBox" style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid #7a2c3a;border-radius:9px;background:rgba(60,14,22,.6);font-size:13px;color:#ff8a95;font-weight:bold">👑 BOSS <select id="bossSel" style="font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid #444;background:#1a1a26;color:#fff"><option value="">无（不加BOSS）</option><option value="boss_cat">只猫（2000/4000）</option></select></span>
 <button class="go" id="start">▶ 开打（随机方向）</button><button id="again">🔄 重开</button><button id="spd">⏩ 1x</button><button id="pause">⏸ 暂停</button></div>
 <script>
 'use strict';
@@ -1113,7 +1113,38 @@ class BossIron extends IronSword{ constructor(x,y){ super(x,y); this.name='BOSS�
 class BossShield extends Shield{ constructor(x,y){ super(x,y); this.name='BOSS·盾牌'; this.hp=this.maxHp=2000; this.isBoss=true; } }
 class BossMace extends Mace{ constructor(x,y){ super(x,y); this.name='BOSS·重锤'; this.hp=this.maxHp=1600; this.isBoss=true; } }
 class BossCat extends Cat{
-  constructor(x,y){ super(x,y); this.name='BOSS·只猫'; this.hp=this.maxHp=2000; this.phase2Hp=4000; this.isBoss=true; }
+  constructor(x,y){
+    super(x,y);
+    this.name='BOSS·只猫'; this.hp=this.maxHp=2000; this.phase2Hp=4000; this.isBoss=true;
+    this.bladeCd=4; this.tpCd=7; this.regenT=0; this.dmgT=9; this.rage=false;
+  }
+  takeHit(dmg,attacker,kind){ this.dmgT=2; return super.takeHit(dmg*0.75,attacker,kind); }
+  update(dt,foe){
+    super.update(dt,foe);
+    if(this.hp<=0)return;
+    this.dmgT-=dt; this.bladeCd-=dt; this.tpCd-=dt; this.regenT+=dt;
+    if(this.regenT>=1){ this.regenT=0; if(this.dmgT<=0&&this.hp<this.maxHp){ this.hp=Math.min(this.maxHp,this.hp+30); } }
+    if(!this.rage&&this.hp<this.maxHp*0.5){ this.rage=true; this.speed*=1.35; txt(this.x,this.y-70,'狂 暴!','#ff3b4e'); shake=14; }
+    const foes=F.filter(function(e){return e.hp>0&&e.team!==this.team;},this);
+    if(!foes.length)return;
+    if(this.bladeCd<=0){
+      this.bladeCd=5;
+      for(let k=0;k<5;k++){
+        const t=foes[Math.floor(Math.random()*foes.length)];
+        const a=Math.atan2(t.y-this.y,t.x-this.x)+(Math.random()-0.5)*0.5;
+        arrows.push({x:this.x+Math.cos(a)*40,y:this.y+Math.sin(a)*40,vx:Math.cos(a)*880,vy:Math.sin(a)*880,owner:this,flame:false,dmg:50,life:1.6});
+      }
+      txt(this.x,this.y-60,'飞 剑!','#b06cff'); snd(700,.2,'sawtooth',.1,1400);
+    }
+    if(this.tpCd<=0&&this.guardT<=0&&this.spinT<=0&&!this.ysRun&&this.cut<=0){
+      this.tpCd=8;
+      const t=foes[Math.floor(Math.random()*foes.length)];
+      const a=Math.random()*6.28;
+      this.x=Math.max(AR.x+90,Math.min(AR.x+AR.w-90,t.x+Math.cos(a)*170));
+      this.y=Math.max(AR.y+90,Math.min(AR.y+AR.h-90,t.y+Math.sin(a)*170));
+      part(this.x,this.y,'#b06cff',18);
+    }
+  }
 }
 function reset(){
   over=null;time=0;parts=[];texts=[];shake=0;knives=[];cut=null;frags=[];arrows=[];shockwaves=[];skySwords=[];
