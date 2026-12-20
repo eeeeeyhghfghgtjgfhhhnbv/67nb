@@ -127,7 +127,7 @@ class DiamondSword extends Weapon{
       if(this.tickCd<=0){
         this.tickCd=(this.momentum>100?0.002:(this.momentum>=50?0.05:0.1));
         if(d<this.range){
-          this.momentum=Math.min(this.momMax,this.momentum+0.1);
+          this.momentum=Math.min(this.momMax,this.momentum+1);
           const __dmg=Math.round((3.2+this.momentum*0.1)*10)/10;
           const ok=foe.takeHit(__dmg,this,'tick');
           if(ok){this.posture=Math.min(this.maxPosture,this.posture+0.55);txt(foe.x,foe.y-30,'-'+__dmg,'#5ce1e6');snd(1800,.03,'square',.05);}
