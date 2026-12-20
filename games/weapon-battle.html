@@ -109,7 +109,7 @@ let F=[],TEAMS=[],TEAM_UI=[];
 class DiamondSword extends Weapon{
   constructor(x,y){
     super('钻石剑','#5ce1e6',x,y);
-    this.range=16*U;this.tickCd=0;this.attacking=false;this.swing=0;this.posture=0;this.maxPosture=100;this.atkTime=0;this.momentum=0;this.momMax=500;this.decAcc=0;this.parryCount=0;this.parryT=5;
+    this.range=16*U;this.tickCd=0;this.attacking=false;this.swing=0;this.posture=0;this.maxPosture=100;this.atkTime=0;this.momentum=0;this.momMax=500;this.decAcc=0;this.parryCount=0;this.parryT=5;this.mtrail=[];
   }
   update(dt,foe){
     this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
@@ -118,6 +118,8 @@ class DiamondSword extends Weapon{
     const d=this.dist(foe)-foe.r;
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
     this.attacking = d < this.range && !(foe.invuln>0);
+    if(this.momentum>=50){ this.mtrail.push({x:this.x,y:this.y,life:0.30}); if(this.mtrail.length>16)this.mtrail.shift(); }
+    for(let i=this.mtrail.length-1;i>=0;i--){ this.mtrail[i].life-=dt; if(this.mtrail[i].life<=0)this.mtrail.splice(i,1); }
     if(this.attacking){
       foe.slowT=0.2;
       this.atkTime+=dt;
@@ -1252,6 +1254,12 @@ Weapon.prototype.drawHp=function(){
 DiamondSword.prototype.draw=function(){
   const sw=this.attacking?Math.sin(this.swing)*0.55:0.2;
   if(this.attacking){ctx.strokeStyle='rgba(92,225,230,.55)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(this.x,this.y,58,0,6.28);ctx.stroke();}
+  if(this.mtrail.length){
+    const __tc=this.momentum>=100?'#ff3b4e':'#5ce1ff';
+    const __tm=getTintTex(__tc);
+    this.mtrail.forEach(function(t){ ctx.globalAlpha=Math.min(1,t.life*1.6)*0.55; blitPivot(__tm,t.x,t.y,(this.faceAng||0)-TIP.dia,96,TIP.dia); },this);
+    ctx.globalAlpha=1;
+  }
   if(this.attacking){
     this.swDir=Math.cos(this.faceAng||0)>=0?1:-1;
     const __tint=(this.momentum>100)?getTintTex('#ff3b4e'):((this.momentum>=50)?getTintTex('#4fd1ff'):null);
