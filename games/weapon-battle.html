@@ -109,11 +109,12 @@ let F=[],TEAMS=[],TEAM_UI=[];
 class DiamondSword extends Weapon{
   constructor(x,y){
     super('钻石剑','#5ce1e6',x,y);
-    this.range=16*U;this.tickCd=0;this.attacking=false;this.swing=0;this.posture=0;this.maxPosture=100;this.atkTime=0;this.momentum=0;this.momMax=500;this.decAcc=0;
+    this.range=16*U;this.tickCd=0;this.attacking=false;this.swing=0;this.posture=0;this.maxPosture=100;this.atkTime=0;this.momentum=0;this.momMax=500;this.decAcc=0;this.parryCount=0;this.parryT=5;
   }
   update(dt,foe){
     this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
     if(this.stagger>0){this.stagger-=dt;return;}
+    if(this.parryT>0){this.parryT-=dt;if(this.parryT<=0)this.parryCount=0;}
     const d=this.dist(foe)-foe.r;
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
     this.attacking = d < this.range && !(foe.invuln>0);
@@ -149,9 +150,13 @@ class DiamondSword extends Weapon{
       attacker.takeHit(0,this,'parry');
       if(attacker instanceof WoodenSword){ attacker.track=false;attacker.state='move';attacker.chargeMax=0.6;attacker.cdCharge=.7;attacker.trackSpeed=1;attacker.invuln=.2; }
       this.posture=Math.min(this.maxPosture,this.posture+10);
+      if(this.parryT<=0){this.parryT=5;this.parryCount=0;}
+      this.parryCount++;
+      if(this.parryCount>=15){ this.parryCount=0;this.parryT=0;this.stagger=3; txt(this.x,this.y-62,'破防! 僵直3秒','#ffd166'); shake=16; }
       txt(this.x,this.y-40,'弹 反!','#8ecbff');part(this.x,this.y,'#8ecbff',16);shake=10;snd(1500,.14,'sine',.12,1900);
       return 'parry';
     }
+    if(this.momentum<50)dmg*=0.8; else if(this.momentum<100)dmg*=0.9;
     return super.takeHit(dmg,attacker,kind);
   }
   draw(){
