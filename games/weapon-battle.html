@@ -434,11 +434,9 @@ class GoldSword extends Weapon{
     const r=this.r;
     if(this.broken){
       ctx.save();ctx.translate(this.x,this.y);ctx.rotate((this.faceAng||0)-TIP.gold);
-      ctx.fillStyle='#8a5a2a';ctx.fillRect(-r*0.6,-6,r*1.2,12);
-      ctx.fillStyle='#ffd84a';ctx.fillRect(r*0.6,-8,10,16);
+      if(this.pixHandle){ for(let i=0;i<this.pixHandle.length;i++){ const q=this.pixHandle[i]; ctx.fillStyle=q.col; ctx.fillRect(q.dx-3,q.dy-3,6,6); } }
+      if(this.pix){ const n=Math.min(this.returned,this.pix.length); for(let i=0;i<n;i++){ const p=this.pix[i]; ctx.fillStyle=p.col; ctx.fillRect(p.dx-3,p.dy-3,6,6); } }
       ctx.restore();
-      if(this.pixHandle){ for(let i=0;i<this.pixHandle.length;i++){ const q=this.pixHandle[i]; ctx.fillStyle=q.col; ctx.fillRect(this.x+q.dx-3,this.y+q.dy-3,6,6); } }
-      if(this.pix){ const n=Math.min(this.returned,this.pix.length); for(let i=0;i<n;i++){ const p=this.pix[i]; ctx.fillStyle=p.col; ctx.fillRect(this.x+p.dx-3,this.y+p.dy-3,6,6); } }
       ctx.textAlign='center';ctx.font='bold 12px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd84a';
       ctx.fillText('碎片 '+this.returned+'/'+this.total,this.x,this.y+r+20);
     } else {
