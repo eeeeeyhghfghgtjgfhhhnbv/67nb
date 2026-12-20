@@ -511,7 +511,7 @@ function updateFrags(dt){
       const e=F[k];
       if(e===o||e.team===o.team||e.hp<=0)continue;
       if(f.cd<=0&&Math.hypot(e.x-f.x,e.y-f.y)<e.r+14){
-        e.takeHit(0.5,o,'frag');txt(e.x,e.y-40,'碎片 -0.5','#ffd84a');part(f.x,f.y,'#ffd84a',8);f.cd=.25;
+        e.takeHit(1,o,'frag');txt(e.x,e.y-40,'碎片 -1','#ffd84a');part(f.x,f.y,'#ffd84a',8);f.cd=.25;
       }
     }
     if(f.ret<=0&&Math.hypot(o.x-f.x,o.y-f.y)<o.r+14){
