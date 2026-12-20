@@ -92,6 +92,7 @@ class Weapon{
   takeHit(dmg,attacker,kind){
     if(this.invuln>0)return false;
     if(attacker&&attacker.weakT>0)dmg*=0.7;
+    if(attacker&&attacker.atkDownT>0)dmg*=0.75;
     if(this.vulnT>0)dmg*=1.2;
     if(this.freezeT>0)dmg*=1.2;
     if(this.stagger>0)dmg*=1.5;
@@ -326,80 +327,105 @@ class Shield extends Weapon{
   constructor(x,y){
     super('盾牌','#9fb3c8',x,y);
     this.hp=this.maxHp=1000;
-    this.def=0;this.defMax=1.0;this.guard=0;this.guardMax=50;
-    this.dash=0;this.dashMax=5.0;
-    this.charging=0;
+    this.tier=0;this.tiers=[500,700,1000,1500];
+    this.shieldMax=500;this.shieldVal=500;this.shieldUp=true;
+    this.rebuildT=0;this.silenceT=0;
+    this.meleeSum=0;this.meleeT=0;
+    this.dash=0;this.dashMax=5;
+    this.pushFoe=null;this.pushT=0;this.pushCd=0;this.pushDir=0;this.chargeTarget=null;
   }
+  tierName(){ return ['木盾','铁盾','钻石盾','下界合金盾'][this.tier]; }
   update(dt,foe){
     this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
     if(this.stagger>0){this.stagger-=dt;return;}
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
-    if(this.def<this.defMax)this.def=Math.min(this.defMax,this.def+dt);
-    else this.guard=this.guardMax;
-    if(this.charging>0){
-      this.charging-=dt;
-      this.move(dt);
-      if(this.dist(foe)<this.r+foe.r+10){
-        this.charging=0;
-        const a=Math.atan2(foe.y-this.y,foe.x-this.x);
-        foe.takeHit(10,this,'bash');
-        foe.vx=Math.cos(a)*1500;foe.vy=Math.sin(a)*1500;foe.knockT=2.0;
-        txt(foe.x,foe.y-48,'撞击 -10 · 巨大动能','#ffd166');part(foe.x,foe.y,'#ffd166',18);
-        shake=14;snd(300,.18,'square',.13,120);
-      }
-      if(this.charging<=0){const a=Math.random()*6.28;this.vx=Math.cos(a)*this.speed;this.vy=Math.sin(a)*this.speed;}
-      return;
+    if(this.meleeT>0){this.meleeT-=dt; if(this.meleeT<=0)this.meleeSum=0;}
+    if(!this.shieldUp){
+      this.rebuildT-=dt;
+      if(this.rebuildT<=0){ this.tier=Math.min(3,this.tier+1); this.shieldMax=this.tiers[this.tier]; this.shieldVal=this.shieldMax; this.shieldUp=true; txt(this.x,this.y-70,'盾进化: '+this.tierName(),'#9ae6ff'); }
+      this.move(dt); return;
     }
-    if(this.dash<this.dashMax)this.dash=Math.min(this.dashMax,this.dash+dt);
-    if(this.dash>=this.dashMax&&this.dist(foe)-foe.r<=40*U){
-      this.dash=0;this.charging=0.7;
-      const a=Math.atan2(foe.y-this.y,foe.x-this.x);
-      this.vx=Math.cos(a)*1500;this.vy=Math.sin(a)*1500;
-      txt(this.x,this.y-52,'冲锋!','#ff9c3b');snd(220,.25,'sawtooth',.13,700);
+    if(this.pushFoe){
+      const nf=this.pushFoe; this.pushT+=dt; this.pushCd-=dt;
+      const dx=Math.cos(this.pushDir), dy=Math.sin(this.pushDir);
+      this.x+=dx*630*dt; this.y+=dy*630*dt;
+      nf.x=this.x+dx*40; nf.y=this.y+dy*40; nf.vx=nf.vy=0;
+      if(this.pushCd<=0){ this.pushCd=0.1; nf.takeHit(5,this,'push'); txt(nf.x,nf.y-40,'-5','#ffd166'); }
+      if(this.x<=AR.x+this.r+2||this.x>=AR.x+AR.w-this.r-2||this.y<=AR.y+this.r+2||this.y>=AR.y+AR.h-this.r-2||nf.hp<=0){
+        if(nf.hp>0){ nf.vx=dx*1500; nf.vy=dy*1500; nf.knockT=1.5; txt(nf.x,nf.y-48,'甩飞!','#ffd166'); }
+        this.pushFoe=null; const a=Math.random()*6.28; this.vx=Math.cos(a)*this.speed; this.vy=Math.sin(a)*this.speed;
+        shake=14;
+      }
       return;
     }
     this.move(dt);
+    if(this.dash<this.dashMax)this.dash=Math.min(this.dashMax,this.dash+dt);
+    if(this.dash>=this.dashMax&&this.dist(foe)<=50*U){
+      this.dash=0;
+      const d=this.dist(foe), a=Math.atan2(foe.y-this.y,foe.x-this.x);
+      this.chargeTarget=foe;
+      if(d<10*U){ this.pushFoe=foe; this.pushT=0; this.pushCd=0; this.pushDir=a; txt(this.x,this.y-52,'顶撞!','#ff9c3b'); }
+      else { this.vx=Math.cos(a)*this.speed*2.5; this.vy=Math.sin(a)*this.speed*2.5; txt(this.x,this.y-52,'冲锋!','#ff9c3b'); }
+      offPlay('sweep',1.2,0.6);
+    }
+    if(this.chargeTarget&&this.dist(this.chargeTarget)<this.r+this.chargeTarget.r+10){
+      const t=this.chargeTarget; this.chargeTarget=null;
+      const a=Math.atan2(t.y-this.y,t.x-this.x);
+      t.takeHit(60,this,'bash'); txt(t.x,t.y-48,'撞击 -60','#ffd166');
+      t.vx=Math.cos(a)*1600; t.vy=Math.sin(a)*1600; t.knockWall=1; t.knockWallDmg=40; t.atkDownT=10;
+      txt(t.x,t.y-66,'攻击 -25% 10秒','#ff8a95');
+      shake=16; offPlay('smash',1.2,0.6);
+      const ra=Math.random()*6.28; this.vx=Math.cos(ra)*this.speed; this.vy=Math.sin(ra)*this.speed;
+    }
   }
   takeHit(dmg,attacker,kind){
     if(this.invuln>0)return false;
-    if(this.stagger>0)return super.takeHit(dmg,attacker,kind);
-    if(this.guard>0){
-      const real=dmg*(1-this.guard/100);
-      this.guard=0;this.def=0;
-      if(attacker){
-        const a=Math.atan2(attacker.y-this.y,attacker.x-this.x)||0;
-        attacker.vx=Math.cos(a)*1600;attacker.vy=Math.sin(a)*1600;
-        attacker.knockWall=1;attacker.knockWallDmg=Math.round(dmg/2);
-        txt(attacker.x,attacker.y-48,'被弹飞!','#9ae6ff');
-        txt(this.x,this.y-62,'盾势减伤 -'+Math.round(dmg-real),'#9ae6ff');
-      }
-      if(real>0){this.hp=Math.max(0,this.hp-real);this.hitFlash=.14;if(this.hp<=0)checkWinner();}
-      part(this.x,this.y,'#9ae6ff',16);shake=12;offPlay('shield',1,0.65);
-      return 'guard';
+    if(kind==='arrow')return 'reflect';
+    if(!this.shieldUp)return super.takeHit(dmg,attacker,kind);
+    // 近战：反弹 1/2，盾值 -1/4，累计 100 → 弹盾沉默 5 秒
+    this.shieldVal-=dmg/4;
+    this.meleeSum+=dmg; this.meleeT=3;
+    if(this.meleeSum>=100){
+      this.meleeSum=0; this.meleeT=0; this.shieldVal-=30;
+      if(attacker){ attacker.silenceT=Math.max(attacker.silenceT||0,5); txt(attacker.x,attacker.y-52,'沉 默 5秒','#b06cff'); }
+      txt(this.x,this.y-62,'弹 盾!','#9ae6ff'); shake=14; offPlay('shield',1.2,0.7);
     }
-    return super.takeHit(dmg,attacker,kind);
+    if(attacker&&attacker.hp>0&&attacker!==this){
+      attacker.takeHit(dmg/2,this,'reflectA'); txt(attacker.x,attacker.y-40,'反弹 -'+Math.round(dmg/2),'#9ae6ff');
+    }
+    const self=dmg*0.5;
+    this.hp=Math.max(0,this.hp-self); this.hitFlash=.14;
+    part(this.x,this.y,'#9ae6ff',14); offPlay('shield',1,0.6);
+    if(this.shieldVal<=0){ this.shieldUp=false; this.rebuildT=10; this.meleeSum=0; txt(this.x,this.y-70,'盾 破 碎!','#ff8a95'); shake=16; offPlay('brk',1,0.7); }
+    if(this.hp<=0)checkWinner();
+    return 'guard';
+  }
+  reflectArrow(a){
+    a.owner=this; a.x=this.x+Math.cos(Math.atan2(-a.vy,-a.vx))*60; a.y=this.y+Math.sin(Math.atan2(-a.vy,-a.vx))*60;
+    a.vx=-a.vx*1.2; a.vy=-a.vy*1.2; a.life=1.6;
+    txt(this.x,this.y-56,'反 弹!','#9ae6ff'); offPlay('shield',1.2,0.6);
   }
   draw(){
     const r=this.r;
-    if(TEX.shield) blit(TEX.shield,this.x,this.y,0,84); else { ctx.save();ctx.translate(this.x,this.y);ctx.fillStyle='#7f93a8';ctx.beginPath();ctx.arc(0,0,this.r,0,6.28);ctx.fill();ctx.restore(); }
+    const FACE=['','#c9ced6','#2f8fa8','#3a2f36'][this.tier];
+    const EDGE=['','#f2f6fa','#7fe8ff','#9b7d8c'][this.tier];
+    if(this.tier===0&&TEX.shield) blit(TEX.shield,this.x,this.y,0,84);
+    else if(this.shieldUp){ ctx.save();ctx.translate(this.x,this.y);ctx.fillStyle=FACE;ctx.beginPath();ctx.arc(0,0,r,0,6.28);ctx.fill();ctx.lineWidth=7;ctx.strokeStyle=EDGE;ctx.stroke();ctx.restore(); }
+    else { ctx.save();ctx.translate(this.x,this.y);ctx.globalAlpha=.35;ctx.fillStyle='#555';ctx.beginPath();ctx.arc(0,0,r*0.7,0,6.28);ctx.fill();ctx.restore(); }
     if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,r+6,0,6.28);ctx.fill();}
-    const bw=92,bx=this.x-bw/2,by=this.y+r+16;
-    const dfull=this.def>=this.defMax;
+    const bw=92,bx=this.x-bw/2,by=this.y+r+14;
     ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(bx,by,bw,10);
-    ctx.fillStyle=dfull?'#9ae6ff':'#5a8aa8';ctx.fillRect(bx,by,bw*Math.min(1,this.def/this.defMax),10);
-    ctx.strokeStyle=dfull?'#fff':'rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.strokeRect(bx+.5,by+.5,bw,10);
-    ctx.textAlign='center';ctx.font='bold 12px system-ui,"Microsoft YaHei"';ctx.fillStyle=dfull?'#9ae6ff':'#6a7a8a';
-    ctx.fillText(dfull?'防御就绪':'防御',this.x,by+22);
-    const ry=by+16;
-    const cfull=this.dash>=this.dashMax;
+    ctx.fillStyle=this.shieldUp?(EDGE||'#9ae6ff'):'#5a3a3a';ctx.fillRect(bx,by,bw*Math.max(0,this.shieldVal/this.shieldMax),10);
+    ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(bx+.5,by+.5,bw,10);
+    ctx.textAlign='center';ctx.font='bold 12px system-ui,"Microsoft YaHei"';ctx.fillStyle='#cfe3f5';
+    ctx.fillText(this.shieldUp?(this.tierName()+' '+Math.round(this.shieldVal)):('重铸 '+this.rebuildT.toFixed(1)+'s'),this.x,by+22);
+    const ry=by+16; const cfull=this.dash>=this.dashMax;
     ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(bx,ry,bw,10);
     ctx.fillStyle=cfull?'#ff9c3b':'#8a5a2a';ctx.fillRect(bx,ry,bw*Math.min(1,this.dash/this.dashMax),10);
-    ctx.strokeStyle=cfull?'#fff':'rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.strokeRect(bx+.5,ry+.5,bw,10);
-    ctx.fillStyle=cfull?'#ff9c3b':'#6a7a8a';ctx.fillText(cfull?'冲锋就绪':'冲锋',this.x,ry+22);
+    ctx.strokeStyle=cfull?'#fff':'rgba(255,255,255,.3)';ctx.strokeRect(bx+.5,ry+.5,bw,10);
     this.drawHp();
   }
 }
-
 
 // ================= 金剑 =================
 class GoldSword extends Weapon{
@@ -560,6 +586,7 @@ function updateArrows(dt){
       const e=F[k];
       if(e===a.owner||e.team===a.owner.team||e.hp<=0)continue;
       if(Math.hypot(e.x-a.x,e.y-a.y)<e.r+12){
+        if(e instanceof Shield&&e.shieldUp){ e.reflectArrow(a); continue; }
         e.takeHit(a.dmg,a.owner,'arrow');txt(e.x,e.y-40,'-60','#ffd166');
         if(a.flame){ e.burn=3.0; e.burnTick=0; txt(e.x,e.y-62,'火矢!','#ff7a1a'); }
         offPlay('bowhit',1,0.5);part(a.x,a.y,'#ffd166',8);arrows.splice(i,1);break;
@@ -1330,6 +1357,8 @@ function update(dt){
   for(let i=0;i<F.length;i++){ const f=F[i]; if(f.hp<=0)continue;
     if(f.weakT>0)f.weakT-=dt;
     if(f.vulnT>0)f.vulnT-=dt;
+    if(f.atkDownT>0)f.atkDownT-=dt;
+    if(f.silenceT>0){ f.silenceT-=dt; f.move(dt); continue; }
     if(f.swT>0)f.swT=Math.max(0,f.swT-dt/0.22);
     if(f.freezeT>0){ f.freezeT-=dt; f.vx=0; f.vy=0; if(f.freezeT<=0&&f.wake)f.wake(); continue; }
     const foe=nearestFoe(f); if(!foe)continue;
