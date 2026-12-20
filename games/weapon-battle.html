@@ -854,7 +854,9 @@ class Mace extends Weapon{
       this.spinT+=dt;this.vx=0;this.vy=0;
       this.air=Math.min(1,this.spinT/0.35)*190+Math.sin(this.t*7)*8;
       const p=Math.min(1,this.spinT/this.spinDur);
-      this.zone={x:foe.x,y:foe.y,r:(40-(40-10)*p)*U};
+      if(!this.zone)this.zone={x:foe.x,y:foe.y,r:40*U};
+      { const zdx=foe.x-this.zone.x,zdy=foe.y-this.zone.y,zd=Math.hypot(zdx,zdy)||1;
+        const stp=Math.min(zd,220*dt); this.zone.x+=zdx/zd*stp; this.zone.y+=zdy/zd*stp; this.zone.r=(40-(40-10)*p)*U; }
       this.trailM.push({x:this.x,y:this.y,life:.25});
       for(let i=this.trailM.length-1;i>=0;i--){this.trailM[i].life-=dt;if(this.trailM[i].life<=0)this.trailM.splice(i,1);}
       if(this.spinT>=this.spinDur) this.slam(foe);
