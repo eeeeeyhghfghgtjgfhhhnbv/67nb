@@ -851,7 +851,7 @@ class Mace extends Weapon{
     if(this.stagger>0){this.stagger-=dt;return;}
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
     if(this.mode==='spin'){
-      this.spinT+=dt;this.vx=0;this.vy=0;
+      this.spinT+=dt;this.vx=0;this.vy=0;this.invuln=0.2;
       this.air=Math.min(1,this.spinT/0.35)*190+Math.sin(this.t*7)*8;
       const p=Math.min(1,this.spinT/this.spinDur);
       if(!this.zone)this.zone={x:foe.x,y:foe.y,r:40*U};
@@ -859,7 +859,17 @@ class Mace extends Weapon{
         const stp=Math.min(zd,220*dt); this.zone.x+=zdx/zd*stp; this.zone.y+=zdy/zd*stp; this.zone.r=(40-(40-10)*p)*U; }
       this.trailM.push({x:this.x,y:this.y,life:.25});
       for(let i=this.trailM.length-1;i>=0;i--){this.trailM[i].life-=dt;if(this.trailM[i].life<=0)this.trailM.splice(i,1);}
-      if(this.spinT>=this.spinDur) this.slam(foe);
+      if(this.spinT>=this.spinDur){ this.mode='fall'; this.fallT=0; this.fallDur=0.10; this.fallX=this.x; this.fallY=this.y; this.fallAir=this.air; }
+      return;
+    }
+    if(this.mode==='fall'){
+      this.invuln=0.2; this.fallT+=dt;
+      const p=Math.min(1,this.fallT/this.fallDur);
+      const zx=this.zone?this.zone.x:foe.x, zy=this.zone?this.zone.y:foe.y;
+      this.x=this.fallX+(zx-this.fallX)*p;
+      this.y=this.fallY+(zy-this.fallY)*p-this.fallAir*(1-p);
+      this.air=0;
+      if(p>=1) this.slam(foe);
       return;
     }
     this.move(dt);
@@ -882,7 +892,7 @@ class Mace extends Weapon{
     this.x=zx;this.y=zy;
     const hit=this.special||Math.hypot(foe.x-zx,foe.y-zy)<=rad+foe.r;
     if(hit){ foe.takeHit(dmg,this,'slam'); txt(foe.x,foe.y-50,'-'+dmg,'#ffd166');
-      foe.stagger=Math.max(foe.stagger||0,this.special?2:0.5);txt(foe.x,foe.y-70,this.special?'眩晕 2秒':'眩晕 0.5秒','#ffd166');
+      foe.stagger=Math.max(foe.stagger||0,this.special?2:1);txt(foe.x,foe.y-70,this.special?'眩晕 2秒':'眩晕 1秒','#ffd166');
       shockwaves.push({x:zx,y:zy,r:30,owner:this,hit:[],visual:true,col:this.special?'#ff3b4e':'#ffd166'}); }
     else txt(zx,zy-30,'砸空!','#ff8a95');
     part(zx,zy,'#ffd166',26);shake=18;snd(120,.4,'sawtooth',.16,60);
