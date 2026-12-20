@@ -875,7 +875,6 @@ class Mace extends Weapon{
     this.move(dt);
     this.cd-=dt;
     if(this.cd<=0){
-      this.cd=4;
       this.special=Math.random()<0.05;
       this.spinDur=this.special?10:(1+Math.random()*4);
       this.spinT=0;this.mode='spin';
@@ -899,6 +898,7 @@ class Mace extends Weapon{
     if(this.special){ this.hurt(200); txt(this.x,this.y-72,'反噬 -200','#ff8a95'); }
     else if(!hit){ const rc=Math.round(dmg/10); this.hurt(rc); txt(this.x,this.y-72,'反噬 -'+rc,'#ff8a95'); }
     this.zone=null;this.trailM=[];this.air=0;
+    this.cd=5;
     if(this.hp>0)this.wake();
   }
   draw(){
