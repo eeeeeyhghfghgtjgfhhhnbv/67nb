@@ -380,7 +380,7 @@ class Shield extends Weapon{
   }
   takeHit(dmg,attacker,kind){
     if(this.invuln>0)return false;
-    if(kind==='arrow')return 'reflect';
+    if(kind==='arrow'&&this.shieldUp)return 'reflect';
     if(!this.shieldUp)return super.takeHit(dmg,attacker,kind);
     // 近战：反弹 1/2，盾值 -1/4，累计 100 → 弹盾沉默 5 秒
     this.shieldVal-=dmg/4;
@@ -393,8 +393,7 @@ class Shield extends Weapon{
     if(attacker&&attacker.hp>0&&attacker!==this){
       attacker.takeHit(dmg/2,this,'reflectA'); txt(attacker.x,attacker.y-40,'反弹 -'+Math.round(dmg/2),'#9ae6ff');
     }
-    const self=dmg*0.5;
-    this.hp=Math.max(0,this.hp-self); this.hitFlash=.14;
+    this.hitFlash=.14;
     part(this.x,this.y,'#9ae6ff',14); offPlay('shield',1,0.6);
     if(this.shieldVal<=0){ this.shieldUp=false; this.rebuildT=10; this.meleeSum=0; txt(this.x,this.y-70,'盾 破 碎!','#ff8a95'); shake=16; offPlay('brk',1,0.7); }
     if(this.hp<=0)checkWinner();
