@@ -342,7 +342,7 @@ class Shield extends Weapon{
     if(this.meleeT>0){this.meleeT-=dt; if(this.meleeT<=0)this.meleeSum=0;}
     if(!this.shieldUp){
       this.rebuildT-=dt;
-      if(this.rebuildT<=0){ this.tier=Math.min(3,this.tier+1); this.shieldMax=this.tiers[this.tier]; this.shieldVal=this.shieldMax; this.shieldUp=true; txt(this.x,this.y-70,'盾进化: '+this.tierName(),'#9ae6ff'); }
+      if(this.rebuildT<=0){ if(this.tier<3)this.tier++; this.shieldMax=this.tiers[this.tier]; this.shieldVal=this.shieldMax; this.shieldUp=true; txt(this.x,this.y-70,'盾进化: '+this.tierName(),'#9ae6ff'); }
       this.move(dt); return;
     }
     if(this.pushFoe){
@@ -392,15 +392,17 @@ class Shield extends Weapon{
       txt(this.x,this.y-62,'弹 盾!','#9ae6ff'); shake=14; offPlay('shield',1.2,0.7);
     }
     if(attacker&&attacker.hp>0&&attacker!==this){
-      attacker.takeHit(dmg/2,this,'reflectA'); txt(attacker.x,attacker.y-40,'反弹 -'+Math.round(dmg/2),'#9ae6ff');
+      attacker.takeHit(dmg/4,this,'reflectA'); txt(attacker.x,attacker.y-40,'反弹 -'+Math.round(dmg/4),'#9ae6ff');
     }
     this.hitFlash=.14;
     part(this.x,this.y,'#9ae6ff',14); offPlay('shield',1,0.6);
-    if(this.shieldVal<=0){ this.shieldUp=false; this.rebuildT=10; this.meleeSum=0; txt(this.x,this.y-70,'盾 破 碎!','#ff8a95'); shake=16; offPlay('brk',1,0.7); }
+    if(this.shieldVal<=0){ this.shieldUp=false; this.rebuildT=7; this.meleeSum=0; txt(this.x,this.y-70,'盾 破 碎!','#ff8a95'); shake=16; offPlay('brk',1,0.7); }
     if(this.hp<=0)checkWinner();
     return 'guard';
   }
   reflectArrow(a){
+    this.shieldVal-=40;
+    if(this.shieldVal<=0){ this.shieldUp=false; this.rebuildT=7; this.meleeSum=0; txt(this.x,this.y-70,'盾 破 碎!','#ff8a95'); shake=14; offPlay('brk',1,0.7); }
     a.owner=this; a.x=this.x+Math.cos(Math.atan2(-a.vy,-a.vx))*60; a.y=this.y+Math.sin(Math.atan2(-a.vy,-a.vx))*60;
     a.vx=-a.vx*1.2; a.vy=-a.vy*1.2; a.life=1.6;
     txt(this.x,this.y-56,'反 弹!','#9ae6ff'); offPlay('shield',1.2,0.6);
