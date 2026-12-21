@@ -221,10 +221,7 @@ class DiamondSword extends Weapon{
     if(this.attacking){ctx.strokeStyle='rgba(92,225,230,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,56,0,6.28);ctx.stroke();}
     ctx.restore();
     if(this.stagger>0){ctx.textAlign='center';ctx.font='bold 20px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd166';ctx.fillText('破防',this.x,this.y+this.r+30);}
-    const bw2=84,bx2=this.x-bw2/2,by2=this.y+this.r+30;
-    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx2,by2,bw2,8);ctx.fillStyle='#5ce1e6';ctx.fillRect(bx2,by2,bw2*this.bindBar,8);ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(bx2+.5,by2+.5,bw2,8);
-    ctx.textAlign='center';ctx.font='bold 11px system-ui,"Microsoft YaHei"';ctx.fillStyle='#9ae6ff';ctx.fillText('禁锢',this.x,by2-3);
-    if(this.bindT>0&&this.bindFoe){ const f=this.bindFoe,R=f.r*2.4; ctx.save();ctx.translate(f.x,f.y);ctx.rotate(Math.PI/4);ctx.fillStyle='rgba(92,225,230,.28)';ctx.fillRect(-R*0.72,-R*0.72,R*1.44,R*1.44);ctx.strokeStyle='rgba(180,250,255,.85)';ctx.lineWidth=4;ctx.strokeRect(-R*0.72,-R*0.72,R*1.44,R*1.44);ctx.restore(); }
+
     this.drawHp();
   }
 }
@@ -1727,6 +1724,10 @@ DiamondSword.prototype.draw=function(){
   blitPivot(TEX.dia,this.x,this.y,(this.faceAng||0)-TIP.dia+__dang,96,TIP.dia);
   if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(this.x,this.y,this.r+6,0,6.28);ctx.fill();}
   if(this.stagger>0){ctx.textAlign='center';ctx.font='bold 19px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd166';ctx.fillText('破防',this.x,this.y+this.r+26);}
+      const bw2=84,bx2=this.x-bw2/2,by2=this.y+this.r+30;
+    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx2,by2,bw2,8);ctx.fillStyle='#5ce1e6';ctx.fillRect(bx2,by2,bw2*this.bindBar,8);ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(bx2+.5,by2+.5,bw2,8);
+    ctx.textAlign='center';ctx.font='bold 11px system-ui,"Microsoft YaHei"';ctx.fillStyle='#9ae6ff';ctx.fillText('禁锢',this.x,by2-3);
+    if(this.bindT>0&&this.bindFoe){ const f=this.bindFoe,R=f.r*2.4; ctx.save();ctx.translate(f.x,f.y);ctx.rotate(Math.PI/4);ctx.fillStyle='rgba(92,225,230,.28)';ctx.fillRect(-R*0.72,-R*0.72,R*1.44,R*1.44);ctx.strokeStyle='rgba(180,250,255,.85)';ctx.lineWidth=4;ctx.strokeRect(-R*0.72,-R*0.72,R*1.44,R*1.44);ctx.restore(); }
   this.drawHp();
 };
 WoodenSword.prototype.draw=function(){
