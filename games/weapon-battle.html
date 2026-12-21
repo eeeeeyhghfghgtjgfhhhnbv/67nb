@@ -377,6 +377,12 @@ class Blacksmith extends Weapon{
     ctx.save(); if(this.hidden)ctx.globalAlpha=0.25;
     const img=villagerSprite()||TEX.villager; if(img&&img.width) blit(img,this.x,this.y,0,100); else { ctx.fillStyle='#c98b4a'; ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,6.28); ctx.fill(); }
     ctx.restore();
+    // 手持物
+    const hx=this.x+22,hy=this.y-6;
+    if(this.tntT>0){ ctx.fillStyle='#d43a3a'; ctx.fillRect(hx-8,hy-8,16,16); ctx.fillStyle='#fff'; ctx.fillRect(hx-3,hy-2,6,4); }
+    else if(this.atkCd>0.05){ const sw=[TEX.wood,TEX.iron,TEX.iron,TEX.dia][this.tier]; if(sw) blit(sw,hx,hy,0.9,54); }
+    else if(this.brew>0.02||this.craft>0.02){ ctx.fillStyle='#7dff9b'; ctx.fillRect(hx-5,hy-6,10,14); ctx.fillStyle='#c9a86a'; ctx.fillRect(hx-3,hy-10,6,5); }
+    else { ctx.fillStyle='#9aa0a6'; ctx.fillRect(hx-7,hy-7,14,14); }
     const bw=92,bx=this.x-bw/2,by=this.y+this.r+16;
     const gcol=['#a07a4a','#9aa0a6','#e0e6ee','#5ce1e6'][this.tier];
     ctx.fillStyle='rgba(20,20,26,.85)'; ctx.fillRect(bx,by,bw,14);
