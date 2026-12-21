@@ -305,10 +305,10 @@ class Blacksmith extends Weapon{
     this.tier=0;this.gp=0;this.inMine=false;this.hidden=false;
     this.atkCd=0;this.craft=0;this.brew=0;this.shieldC=0;
     this.stealthT=0;this.spdT=0;this.strT=0;this.superT=0;this.invT=0;
-    this.mine=null;this.mineT=0;this.digT=0;this.wallT=0;this.tntT=0;
+    this.mine=null;this.mineT=0;this.digT=0;this.mineGain=0;this.wallT=0;this.tntT=0;
     this.spawnMine();
   }
-  spawnMine(){ this.mine={x:AR.x+90+Math.random()*(AR.w-180),y:AR.y+90+Math.random()*(AR.h-180),hp:200,maxHp:200}; }
+  spawnMine(){ this.mineGain=0; this.mine={x:AR.x+90+Math.random()*(AR.w-180),y:AR.y+90+Math.random()*(AR.h-180),hp:200,maxHp:200}; }
   tierName(){ return ['木','石','铁','钻石'][this.tier]; }
   takeHit(dmg,attacker,kind){
     if(this.invuln>0||this.invT>0)return false;
@@ -329,9 +329,12 @@ class Blacksmith extends Weapon{
     else { for(let k=0;k<F.length;k++){ const e=F[k]; if(e===this||e.team===this.team||e.hp<=0)continue; if(Math.hypot(e.x-this.mine.x,e.y-this.mine.y)<70) this.mine.hp-=45*dt; } }
     if(this.mine&&Math.hypot(this.x-this.mine.x,this.y-this.mine.y)<50) this.inMine=true;
     else if(this.inMine&&(!this.mine||Math.hypot(this.x-this.mine.x,this.y-this.mine.y)>90)) this.inMine=false;    if(this.inMine&&this.tier<3){
-      this.vx=this.vy=0; this.gp+=((this.tier===1?0.025:0.05))*(dt/0.1);
+      this.vx=this.vy=0;
+      const __add=Math.min(((this.tier===1?0.025:0.05))*(dt/0.1),0.5-this.mineGain);
+      if(__add>0){ this.gp+=__add; this.mineGain+=__add; }
       this.digT-=dt; if(this.digT<=0){ this.digT=0.35; offPlay('smash',1.3+this.tier*0.2,0.3); }
       if(this.gp>=1){ this.gp=0; this.tier++; txt(this.x,this.y-64,'装备进化: '+this.tierName(),'#ffd166'); bsPlay('anvil',1,0.6); }
+      if(this.mineGain>=0.5){ this.inMine=false; this.mine=null; this.mineT=3; this.vx=(Math.random()-0.5)*600; this.vy=(Math.random()-0.5)*600; txt(this.x,this.y-60,'挖完了! 3秒后新矿井','#ffd166'); }
       return;
     }
     this.move(dt);
