@@ -161,7 +161,7 @@ class DiamondSword extends Weapon{
     if(this.stagger>0){this.stagger-=dt;return;}
     if(this.parryT>0){this.parryT-=dt;if(this.parryT<=0)this.parryCount=0;}
     if(this.bindCd>0)this.bindCd-=dt; else if(this.bindBar<1)this.bindBar=Math.min(1,this.bindBar+dt/5);
-    if(this.bindT>0){ this.bindT-=dt; this.vx=0; this.vy=0; if(this.bindT<=0){ this.bindCd=5; this.bindBar=0; this.bindFoe=null; } }
+    if(this.bindT>0){ this.bindT-=dt; this.vx=0; this.vy=0; if(this.bindT<=0){ this.bindCd=5; this.bindBar=0; this.bindFoe=null; if(this.hp>0)this.wake(); } }
     if(this.attacking&&this.bindBar>=1&&this.bindT<=0&&this.bindCd<=0){ this.bindT=3; this.bindBar=0; this.bindFoe=foe; foe.stagger=Math.max(foe.stagger||0,3); txt(foe.x,foe.y-foe.r-24,'禁 锢!','#5ce1e6'); }
     const d=this.dist(foe)-foe.r;
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
@@ -221,6 +221,10 @@ class DiamondSword extends Weapon{
     if(this.attacking){ctx.strokeStyle='rgba(92,225,230,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,56,0,6.28);ctx.stroke();}
     ctx.restore();
     if(this.stagger>0){ctx.textAlign='center';ctx.font='bold 20px system-ui,"Microsoft YaHei"';ctx.fillStyle='#ffd166';ctx.fillText('破防',this.x,this.y+this.r+30);}
+        const bw2=84,bx2=this.x-bw2/2,by2=this.y+r+30;
+    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx2,by2,bw2,8);ctx.fillStyle='#5ce1e6';ctx.fillRect(bx2,by2,bw2*this.bindBar,8);ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(bx2+.5,by2+.5,bw2,8);
+    ctx.textAlign='center';ctx.font='bold 11px system-ui,"Microsoft YaHei"';ctx.fillStyle='#9ae6ff';ctx.fillText('禁锢',this.x,by2-3);
+    if(this.bindT>0&&this.bindFoe){ const f=this.bindFoe,R=f.r*2.4; ctx.save();ctx.translate(f.x,f.y);ctx.rotate(Math.PI/4);ctx.fillStyle='rgba(92,225,230,.28)';ctx.fillRect(-R*0.72,-R*0.72,R*1.44,R*1.44);ctx.strokeStyle='rgba(180,250,255,.85)';ctx.lineWidth=4;ctx.strokeRect(-R*0.72,-R*0.72,R*1.44,R*1.44);ctx.restore(); }
     this.drawHp();
   }
 }
@@ -624,10 +628,6 @@ class GoldSword extends Weapon{
       ctx.fillStyle=rt>0.5?'#5dd35d':(rt>0.25?'#ffd166':'#ff3b4e');
       ctx.fillRect(bx,by,bw*Math.min(1,rt),bh);
     }
-    const bw2=84,bx2=this.x-bw2/2,by2=this.y+r+30;
-    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx2,by2,bw2,8);ctx.fillStyle='#5ce1e6';ctx.fillRect(bx2,by2,bw2*this.bindBar,8);ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(bx2+.5,by2+.5,bw2,8);
-    ctx.textAlign='center';ctx.font='bold 11px system-ui,"Microsoft YaHei"';ctx.fillStyle='#9ae6ff';ctx.fillText('禁锢',this.x,by2-3);
-    if(this.bindT>0&&this.bindFoe){ const f=this.bindFoe,R=f.r*2.4; ctx.save();ctx.translate(f.x,f.y);ctx.rotate(Math.PI/4);ctx.fillStyle='rgba(92,225,230,.28)';ctx.fillRect(-R*0.72,-R*0.72,R*1.44,R*1.44);ctx.strokeStyle='rgba(180,250,255,.85)';ctx.lineWidth=4;ctx.strokeRect(-R*0.72,-R*0.72,R*1.44,R*1.44);ctx.restore(); }
     this.drawHp();
   }
 }
