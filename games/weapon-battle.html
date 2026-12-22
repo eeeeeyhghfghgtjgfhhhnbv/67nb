@@ -200,8 +200,8 @@ class DiamondSword extends Weapon{
       attacker.takeHit(0,this,'parry');
       if(attacker instanceof WoodenSword){ attacker.track=false;attacker.state='move';attacker.chargeMax=0.6;attacker.cdCharge=.7;attacker.trackSpeed=1;attacker.invuln=.2; }
       this.posture=Math.min(this.maxPosture,this.posture+10);
-      if(this.parryT<=0){this.parryT=5;this.parryCount=0;}
-      this.parryCount++;
+      if(dmg>=3){ if(this.parryT<=0){this.parryT=5;this.parryCount=0;}
+      this.parryCount++; }
       if(this.parryCount>=15){ this.parryCount=0;this.parryT=0;this.stagger=3; txt(this.x,this.y-62,'破防! 僵直3秒','#ffd166'); shake=16; }
       txt(this.x,this.y-40,'弹 反!','#8ecbff');part(this.x,this.y,'#8ecbff',16);shake=10;snd(1500,.14,'sine',.12,1900);
       return 'parry';
