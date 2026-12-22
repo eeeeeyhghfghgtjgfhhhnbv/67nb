@@ -456,12 +456,15 @@ class NetheriteAxe extends Weapon{
       if(this.dist(foe)-foe.r<14*U||this.dashT<=0){ this.st=0;this.vx=0;this.vy=0; foe.takeHit(60,this,'axe');txt(foe.x,foe.y-40,'-60','#ffd166'); foe.vx=Math.cos(a)*900;foe.vy=Math.sin(a)*900;foe.knockT=0.6;
         this.wallWatch=foe; this.wallWatchT=1.3; this.rageWave(); if(this.dist(foe)-foe.r>=14*U)this.wake(); }
       return; }
-    if(this.st===3){ this.slamT-=dt;this.vx=0;this.vy=0; if(this.slamT<=0){ this.st=0; this.wake(); foe.takeHit(70,this,'axe');txt(foe.x,foe.y-40,'-70','#ff3b4e');this.cd=5; } return; }
+    if(this.st===3){ this.slamT-=dt; this.vx=0; this.vy=0; if(this.slamT<=0){ this.st=4; this.dashT=0.45; } return; }
+    if(this.st===4){ const a4=Math.atan2(foe.y-this.y,foe.x-this.x); this.vx=Math.cos(a4)*this.speed*4; this.vy=Math.sin(a4)*this.speed*4; this.move(dt); this.dashT-=dt;
+      if(this.dist(foe)-foe.r<14*U||this.dashT<=0){ this.st=0; foe.takeHit(70,this,'axe'); txt(foe.x,foe.y-40,'-70','#ff3b4e'); offPlay('smashH',1.1,0.75); shake=18; this.cd=5; this.wake(); }
+      return; }
     this.charge=Math.min(1,this.charge+dt/5);
     if(this.charge>=1&&this.cd<=0){ this.charge=0;this.st=1;this.stT=3;this.vx=0;this.vy=0;
       if(Math.hypot(foe.x-this.x,foe.y-this.y)-foe.r<=1*U){ foe.hp=Math.max(0,foe.hp-50);if(foe.hp<=0)checkWinner();txt(foe.x,foe.y-40,'强击 -50','#ff3b4e'); const ka=Math.atan2(foe.y-this.y,foe.x-this.x); foe.vx=Math.cos(ka)*520; foe.vy=Math.sin(ka)*520; shake=14; this.rageWave(); } }
     if(this.rage>=100){ this.berserkT=5;this.atkCd=0;txt(this.x,this.y-60,'暴 怒!','#ff3b4e'); }
-    if(this.wallWatch&&this.wallWatch.hp>0){ const w=this.wallWatch; this.wallWatchT-=dt; if(this.wallWatchT<=0){ this.wallWatch=null; this.cd=5; } else if(this.nearWall(w)){ this.wallWatch=null; w.stagger=Math.max(w.stagger||0,3); this.st=3; this.slamT=2; txt(w.x,w.y-60,'撞墙! 眩晕3秒','#ff8a95'); } }
+    if(this.wallWatch&&this.wallWatch.hp>0){ const w=this.wallWatch; this.wallWatchT-=dt; if(this.wallWatchT<=0){ this.wallWatch=null; this.cd=5; } else if(this.nearWall(w)){ this.wallWatch=null; w.stagger=Math.max(w.stagger||0,3); this.st=3; this.slamT=1; txt(w.x,w.y-60,'撞墙! 眩晕3秒','#ff8a95'); } }
     if(Math.hypot(this.vx,this.vy)<5&&this.st===0)this.wake();
     this.move(dt);
   }
