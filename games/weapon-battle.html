@@ -434,6 +434,7 @@ class NetheriteAxe extends Weapon{
     this.rage=Math.min(100,this.rage+dmg*0.1);
     return super.takeHit(dmg*r,attacker,kind);
   }
+  rageWave(){ if(this.rage<50)return; shockwaves.push({x:this.x,y:this.y,r:20,owner:this,hit:[],visual:true,col:'#ff3b4e'}); for(let k=0;k<F.length;k++){ const e=F[k]; if(e===this||e.team===this.team||e.hp<=0)continue; e.takeHit(20,this,'rage'); } }
   nearWall(f){ return f.x<=AR.x+f.r+8||f.x>=AR.x+AR.w-f.r-8||f.y<=AR.y+f.r+8||f.y>=AR.y+AR.h-f.r-8; }
   update(dt,foe){
     this.t+=dt;this.hitFlash=Math.max(0,this.hitFlash-dt);this.invuln=Math.max(0,this.invuln-dt);
@@ -452,19 +453,21 @@ class NetheriteAxe extends Weapon{
     if(this.st===1){ this.stT-=dt;this.vx=0;this.vy=0; if(this.stT<=0){ this.st=2;this.dashT=0.35; } return; }
     if(this.st===2){ const a=Math.atan2(foe.y-this.y,foe.x-this.x); this.vx=Math.cos(a)*this.speed*4;this.vy=Math.sin(a)*this.speed*4;this.move(dt);this.dashT-=dt;
       if(this.dist(foe)-foe.r<14*U||this.dashT<=0){ this.st=0;this.vx=0;this.vy=0; foe.takeHit(60,this,'axe');txt(foe.x,foe.y-40,'-60','#ffd166'); foe.vx=Math.cos(a)*900;foe.vy=Math.sin(a)*900;foe.knockT=0.6;
-        if(this.nearWall(foe)){ foe.stagger=Math.max(foe.stagger||0,3);this.st=3;this.slamT=2;txt(foe.x,foe.y-60,'撞墙! 眩晕3秒','#ff8a95'); } else this.cd=5; }
+        this.wallWatch=foe; this.wallWatchT=1.3; this.rageWave(); }
       return; }
     if(this.st===3){ this.slamT-=dt;this.vx=0;this.vy=0; if(this.slamT<=0){ this.st=0; foe.takeHit(70,this,'axe');txt(foe.x,foe.y-40,'-70','#ff3b4e');this.cd=5; } return; }
     this.charge=Math.min(1,this.charge+dt/5);
     if(this.charge>=1&&this.cd<=0){ this.charge=0;this.st=1;this.stT=3;this.vx=0;this.vy=0;
-      foe.hp=Math.max(0,foe.hp-50);if(foe.hp<=0)checkWinner();txt(foe.x,foe.y-40,'强击 -50','#ff3b4e');shake=14; }
+      if(Math.hypot(foe.x-this.x,foe.y-this.y)-foe.r<=1*U){ foe.hp=Math.max(0,foe.hp-50);if(foe.hp<=0)checkWinner();txt(foe.x,foe.y-40,'强击 -50','#ff3b4e'); const ka=Math.atan2(foe.y-this.y,foe.x-this.x); foe.vx=Math.cos(ka)*520; foe.vy=Math.sin(ka)*520; shake=14; this.rageWave(); } }
     if(this.rage>=100){ this.berserkT=5;this.atkCd=0;txt(this.x,this.y-60,'暴 怒!','#ff3b4e'); }
-    else if(this.rage>=50){ this.waveT=(this.waveT||0)-dt; if(this.waveT<=0){ this.waveT=0.6; shockwaves.push({x:this.x,y:this.y,r:20,owner:this,hit:[],visual:true,col:'#ff3b4e'}); for(let k=0;k<F.length;k++){ const e=F[k]; if(e===this||e.team===this.team||e.hp<=0)continue; e.takeHit(20,this,'rage'); } } }
+    if(this.wallWatch&&this.wallWatch.hp>0){ this.wallWatchT-=dt; if(this.wallWatchT<=0){ this.wallWatch=null; this.cd=5; } else if(this.nearWall(this.wallWatch)){ this.wallWatch=null; this.wallWatch.stagger=Math.max(this.wallWatch.stagger||0,3); this.st=3; this.slamT=2; txt(this.wallWatch.x,this.wallWatch.y-60,'撞墙! 眩晕3秒','#ff8a95'); } }
     this.move(dt);
   }
   draw(){
-    const rot=(this.faceAng||0)-TIP.nether+(this.st===2||this.st===3?-1.2:0);
-    blitPivot(TEX.nether,this.x,this.y,rot,104,TIP.nether);
+    const img=TEX.axe||TEX.nether;
+    const rot=(this.faceAng||0)-TIP.nether-Math.PI/2+(this.st===2||this.st===3?-1.2:0);
+    blit(img,this.x,this.y,rot,104);
+    if(this.st===1){ const p=1-this.stT/3; ctx.strokeStyle='rgba(255,59,78,.85)'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(this.x,this.y,this.r+120*(1-p)+6,0,6.28); ctx.stroke(); ctx.textAlign='center'; ctx.font='bold 16px system-ui,"Microsoft YaHei"'; ctx.fillStyle='#ff3b4e'; ctx.fillText('蓄 力 中',this.x,this.y-this.r-18); }
     const bw=92,bx=this.x-bw/2,by=this.y+this.r+16;
     ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by,bw,8);ctx.fillStyle='#c9a0ff';ctx.fillRect(bx,by,bw*this.charge,8);
     const rc=this.rage>=100?'#ff2a3a':(this.rage>=50?'#ff7a4a':'#8a3a4a');
