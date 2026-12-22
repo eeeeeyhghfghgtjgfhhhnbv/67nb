@@ -15,7 +15,7 @@ canvas{background:#0a0a12;max-width:100%;max-height:100%}
 </style></head>
 <body><div id="wrap"><canvas id="cv" width="1120" height="1120"></canvas></div>
 <div id="ui"><div id="teams"></div><button id="addTeam">＋ 添加队伍</button>
-<span id="bossBox" style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid #7a2c3a;border-radius:9px;background:rgba(60,14,22,.6);font-size:13px;color:#ff8a95;font-weight:bold">👑 BOSS <select id="bossSel" style="font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid #444;background:#1a1a26;color:#fff"><option value="">无（不加BOSS）</option><option value="boss_cat">只猫（2000/4000）</option></select><button id="bossMode" style="margin-left:6px">⚔ BOSS对战</button></span>
+<span id="bossBox" style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid #7a2c3a;border-radius:9px;background:rgba(60,14,22,.6);font-size:13px;color:#ff8a95;font-weight:bold">👑 BOSS <select id="bossSel" style="font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid #444;background:#1a1a26;color:#fff"><option value="">无（不加BOSS）</option><option value="boss_cat">只猫（2000/4000）</option></select><button id="bossMode" style="margin-left:6px">⚔ BOSS对战</button><button id="netBtn" style="margin-left:6px">🌐 联机</button></span>
 <button class="go" id="start">▶ 开打（随机方向）</button><button id="again">🔄 重开</button><button id="spd">⏩ 1x</button><button id="pause">⏸ 暂停</button></div>
 <script>
 'use strict';
@@ -1607,7 +1607,7 @@ function update(dt){
   updateWaves(dt);
 }
 let last=performance.now(),speedMul=1,paused=false;
-function loop(now){const rdt=Math.min(.05,(now-last)/1000);last=now;if(!paused)update(rdt*speedMul);draw();if(paused){ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.font='bold 56px system-ui,"Microsoft YaHei"';ctx.fillStyle='#fff';ctx.fillText('⏸ 已暂停',W/2,H/2);}
+function loop(now){const rdt=ONLINE?1/60:Math.min(.05,(now-last)/1000);last=now;if(!paused)update(rdt*speedMul);draw();if(paused){ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.font='bold 56px system-ui,"Microsoft YaHei"';ctx.fillStyle='#fff';ctx.fillText('⏸ 已暂停',W/2,H/2);}
 requestAnimationFrame(loop);}
 
 
@@ -1633,6 +1633,50 @@ function addTeamUI(defs){
 addTeamUI(['dia']);addTeamUI(['wood']);
 document.getElementById('addTeam').onclick=function(){ addTeamUI(['dia']); };
 
+const SB_URL='https://ccnlbrhgobsvbubxzvhy.supabase.co';
+const SB_KEY='sb_publishable_WV5qqVimsI78WjnW0cmmtA_ImuOKMK0';
+let ONLINE=null,__seedState=0,__realRand=Math.random;
+function __srand(s){ __seedState=s>>>0; Math.random=function(){ __seedState=(__seedState+0x6D2B79F5)>>>0; let t=__seedState; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
+function __unsrand(){ Math.random=__realRand; }
+function sbHeaders(){ return {'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=representation'}; }
+async function sbGet(q){ const r=await fetch(SB_URL+'/rest/v1/'+q,{headers:sbHeaders()}); return await r.json(); }
+async function sbPost(t,d){ const r=await fetch(SB_URL+'/rest/v1/'+t,{method:'POST',headers:sbHeaders(),body:JSON.stringify(d)}); return await r.json(); }
+async function sbPatch(q,d){ await fetch(SB_URL+'/rest/v1/'+q,{method:'PATCH',headers:sbHeaders(),body:JSON.stringify(d)}); }
+function myChar(){ const s=document.querySelectorAll('.teamBox select'); return s[0]?s[0].value:'dia'; }
+async function startOnlineMatch(room){
+  const sels=document.querySelectorAll('.teamBox select');
+  if(sels.length<2){ addTeamUI(['dia']); }
+  const s2=document.querySelectorAll('.teamBox select');
+  s2[0].value=room.host_char||'dia'; s2[1].value=room.guest_char||'dia';
+  document.getElementById('bossSel').value='';
+  __srand(room.seed); reset(); ONLINE={code:room.code,seed:room.seed};
+  document.getElementById('netBtn').textContent='🌐 对战中 '+room.code;
+}
+async function onlineFlow(){
+  if(ONLINE){ alert('正在联机对战中（房间 '+ONLINE.code+'）'); return; }
+  if(!localStorage.getItem('sb-ccnlbrhgobsvbubxzvhy-auth-token')){ alert('请先登录深渊游戏库账号再使用联机'); return; }
+  const c=prompt('输入 4 位房间号加入；留空则创建新房间');
+  if(c===null) return;
+  const code=(c||'').trim();
+  if(code){
+    const r=await sbGet('wb_rooms?code=eq.'+encodeURIComponent(code));
+    if(!r||!r.length){ alert('房间不存在'); return; }
+    await sbPatch('wb_rooms?id=eq.'+r[0].id,{guest_char:myChar(),guest_ready:true,status:'fight'});
+    const room=r[0]; room.guest_char=myChar();
+    await startOnlineMatch(room);
+  } else {
+    const code2=String(1000+Math.floor(Math.random()*9000));
+    const seed=Math.floor(Math.random()*2147483647);
+    const r=await sbPost('wb_rooms',[{code:code2,seed:seed,host_char:myChar(),host_ready:true,status:'wait'}]);
+    alert('房间号：'+code2+'\n把房间号发给好友，他加入后自动开打');
+    const t=setInterval(async function(){
+      const g=await sbGet('wb_rooms?code=eq.'+code2);
+      if(g&&g[0]&&g[0].guest_char){ clearInterval(t); await startOnlineMatch(g[0]); }
+    },1500);
+  }
+}
+
+document.getElementById('netBtn').onclick=function(){ onlineFlow(); };
 document.getElementById('bossMode').onclick=function(){ const bs=document.getElementById('bossSel'); if(!bs.value)bs.value='boss_cat'; this.classList.toggle('on'); this.style.background=this.classList.contains('on')?'#c0283a':''; reset(); };
 document.getElementById('start').onclick=function(){reset();};
 document.getElementById('again').onclick=function(){reset();};
