@@ -443,6 +443,7 @@ class NetheriteAxe extends Weapon{
     this.faceAng=Math.atan2(foe.y-this.y,foe.x-this.x);
     if(this.cd>0)this.cd-=dt;
     this.charge=Math.min(1,this.charge+dt/5);
+    if(this.wallWatch){ const w=this.wallWatch; this.wallWatchT-=dt; if(w.hp<=0||this.wallWatchT<=0){ this.wallWatch=null; this.cd=5; } else if(this.nearWall(w)){ this.wallWatch=null; w.stagger=Math.max(w.stagger||0,3); this.st=3; this.slamT=1; txt(w.x,w.y-60,'撞墙! 眩晕3秒','#ff8a95'); } return; }
     if(this.berserkT>0){
       this.berserkT-=dt;this.rage=100;
       const a=Math.atan2(foe.y-this.y,foe.x-this.x);
@@ -464,7 +465,6 @@ class NetheriteAxe extends Weapon{
     if(this.charge>=1&&this.st===0&&Math.hypot(foe.x-this.x,foe.y-this.y)-foe.r<=1*U){ this.charge=0; this.swingAtk(foe); foe.hp=Math.max(0,foe.hp-50); if(foe.hp<=0)checkWinner(); txt(foe.x,foe.y-40,'强击 -50','#ff3b4e'); const ka=Math.atan2(foe.y-this.y,foe.x-this.x); foe.vx=Math.cos(ka)*520; foe.vy=Math.sin(ka)*520; shake=14; this.rageWave(); }
     if(this.cd<=0&&this.st===0){ this.st=1; this.stT=3; this.vx=0; this.vy=0; }
     if(this.rage>=100){ this.berserkT=5;this.atkCd=0;txt(this.x,this.y-60,'暴 怒!','#ff3b4e'); }
-    if(this.wallWatch&&this.wallWatch.hp>0){ const w=this.wallWatch; this.wallWatchT-=dt; if(this.wallWatchT<=0){ this.wallWatch=null; this.cd=5; } else if(this.nearWall(w)){ this.wallWatch=null; w.stagger=Math.max(w.stagger||0,3); this.st=3; this.slamT=1; txt(w.x,w.y-60,'撞墙! 眩晕3秒','#ff8a95'); } }
     if(Math.hypot(this.vx,this.vy)<5&&this.st===0)this.wake();
     this.move(dt);
   }
