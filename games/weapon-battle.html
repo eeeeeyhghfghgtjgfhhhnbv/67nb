@@ -447,11 +447,10 @@ class NetheriteAxe extends Weapon{
       const a=Math.atan2(foe.y-this.y,foe.x-this.x);
       this.vx=Math.cos(a)*this.speed*2;this.vy=Math.sin(a)*this.speed*2;this.move(dt);
       this.atkCd-=dt;
-      if(this.atkCd<=0&&this.dist(foe)-foe.r<12*U){ this.atkCd=1;this.swingAtk(foe);foe.takeHit(50,this,'axe');txt(foe.x,foe.y-40,'-50','#ff3b4e');offPlay('sweep',1.2,0.5); }
+      if(this.atkCd<=0&&this.dist(foe)-foe.r<12*U){ this.atkCd=1;this.swingAtk(foe); foe.hp=Math.max(0,foe.hp-50); if(foe.hp<=0)checkWinner(); txt(foe.x,foe.y-40,'-50 强制','#ff3b4e');offPlay('sweep',1.2,0.5); }
       if(this.berserkT<=0){ foe.vx=Math.cos(a)*3000;foe.vy=Math.sin(a)*3000;foe.knockT=1.5;txt(foe.x,foe.y-50,'暴怒冲锋!','#ff3b4e');shake=20;this.rage=0; }
       return;
     }
-    if(this.st===5){ this.move(dt); if(Math.hypot(foe.x-this.x,foe.y-this.y)-foe.r<=1*U){ this.charge=0; this.st=1; this.stT=3; this.vx=0; this.vy=0; foe.hp=Math.max(0,foe.hp-50); if(foe.hp<=0)checkWinner(); txt(foe.x,foe.y-40,'强击 -50','#ff3b4e'); const ka=Math.atan2(foe.y-this.y,foe.x-this.x); foe.vx=Math.cos(ka)*520; foe.vy=Math.sin(ka)*520; shake=14; this.rageWave(); } return; }
     if(this.st===1){ this.vx=0;this.vy=0; return; }
     if(this.st===2){ const a=Math.atan2(foe.y-this.y,foe.x-this.x); this.vx=Math.cos(a)*this.speed*4;this.vy=Math.sin(a)*this.speed*4;this.move(dt);this.dashT-=dt;
       if(this.dist(foe)-foe.r<14*U||this.dashT<=0){ this.st=0;this.vx=0;this.vy=0; foe.takeHit(60,this,'axe');txt(foe.x,foe.y-40,'-60','#ffd166'); foe.vx=Math.cos(a)*900;foe.vy=Math.sin(a)*900;foe.knockT=0.6;
@@ -462,7 +461,8 @@ class NetheriteAxe extends Weapon{
       if(this.dist(foe)-foe.r<14*U||this.dashT<=0){ this.st=0; foe.takeHit(70,this,'axe'); txt(foe.x,foe.y-40,'-70','#ff3b4e'); offPlay('smashH',1.1,0.75); shake=18; this.cd=5; this.wake(); }
       return; }
     this.charge=Math.min(1,this.charge+dt/5);
-    if(this.charge>=1&&this.cd<=0&&this.st===0){ this.st=5; txt(this.x,this.y-60,'蓄力待发!','#ffd166'); }
+    if(this.charge>=1&&Math.hypot(foe.x-this.x,foe.y-this.y)-foe.r<=1*U){ this.charge=0; foe.hp=Math.max(0,foe.hp-50); if(foe.hp<=0)checkWinner(); txt(foe.x,foe.y-40,'强击 -50','#ff3b4e'); const ka=Math.atan2(foe.y-this.y,foe.x-this.x); foe.vx=Math.cos(ka)*520; foe.vy=Math.sin(ka)*520; shake=14; this.rageWave(); }
+    if(this.cd<=0&&this.st===0){ this.st=1; this.stT=3; this.vx=0; this.vy=0; }
     if(this.rage>=100){ this.berserkT=5;this.atkCd=0;txt(this.x,this.y-60,'暴 怒!','#ff3b4e'); }
     if(this.wallWatch&&this.wallWatch.hp>0){ const w=this.wallWatch; this.wallWatchT-=dt; if(this.wallWatchT<=0){ this.wallWatch=null; this.cd=5; } else if(this.nearWall(w)){ this.wallWatch=null; w.stagger=Math.max(w.stagger||0,3); this.st=3; this.slamT=1; txt(w.x,w.y-60,'撞墙! 眩晕3秒','#ff8a95'); } }
     if(Math.hypot(this.vx,this.vy)<5&&this.st===0)this.wake();
@@ -472,7 +472,7 @@ class NetheriteAxe extends Weapon{
     const img=TEX.axe||TEX.nether;
     const rot=(this.faceAng||0)+Math.PI/2-TIP.axe+(this.st===2||this.st===3?-1.2:0);
     blit(img,this.x,this.y,rot,104);
-    if(this.st===1||this.st===5){ const p=this.st===5?0:(1-this.stT/3); ctx.strokeStyle='rgba(255,59,78,.85)'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(this.x,this.y,this.r+120*(1-p)+6,0,6.28); ctx.stroke(); ctx.textAlign='center'; ctx.font='bold 16px system-ui,"Microsoft YaHei"'; ctx.fillStyle='#ff3b4e'; ctx.fillText('蓄 力 中',this.x,this.y-this.r-18); }
+    if(this.st===1){ const p=1-this.stT/3; ctx.strokeStyle='rgba(255,59,78,.85)'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(this.x,this.y,this.r+120*(1-p)+6,0,6.28); ctx.stroke(); ctx.textAlign='center'; ctx.font='bold 16px system-ui,"Microsoft YaHei"'; ctx.fillStyle='#ff3b4e'; ctx.fillText('蓄 力 中',this.x,this.y-this.r-18); }
     const bw=92,bx=this.x-bw/2,by=this.y+this.r+16;
     ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by,bw,8);ctx.fillStyle='#c9a0ff';ctx.fillRect(bx,by,bw*this.charge,8);
     const rc=this.rage>=100?'#ff2a3a':(this.rage>=50?'#ff7a4a':'#8a3a4a');
