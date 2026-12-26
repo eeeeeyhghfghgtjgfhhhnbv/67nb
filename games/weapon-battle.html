@@ -750,7 +750,7 @@ class GoldSword extends Weapon{
     if(this.invuln>0)return false;
     if(this.hp<500){
       let abs=0;
-      for(let i=frags.length-1;i>=0&&abs<dmg;i--){ const f=frags[i]; if(f.owner===this&&f.orbit){ abs+=2; frags.splice(i,1); this.returned++; } }
+      for(let i=frags.length-1;i>=0&&abs<dmg;i--){ const f=frags[i]; if(f.owner===this&&f.orbit){ abs+=2; frags.splice(i,1); this.returned++; if(attacker&&attacker.hp>0){ attacker.takeHit(0.5,this,'fragRet'); txt(attacker.x,attacker.y-30,'-0.5','#5ce1ff'); } } }
       goldDone(this);
       dmg=Math.max(0,dmg-abs);
       if(dmg<=0){ txt(this.x,this.y-60,'碎片格挡','#5ce1ff'); return 'guard'; }
