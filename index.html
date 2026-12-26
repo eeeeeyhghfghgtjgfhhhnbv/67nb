@@ -3057,7 +3057,38 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         d.innerHTML=esc(r.game_title||('#'+r.game_id))+' — '+(r.status==='approved'?t('已批准下载'):r.status==='rejected'?t('拒绝'):t('申请中')); pnl.appendChild(d); });
     }
   }
-  applyLang();
+  // ---- 游戏代码权限面板 ----
+  const origOpen=window.openDetail;
+  if(origOpen){ window.openDetail=function(g){ window.__curGame=g||null; return origOpen.apply(this,arguments); }; }
+  const btn=document.createElement('button');
+  btn.textContent='📄 代码'; btn.style.cssText='position:fixed;top:10px;right:232px;z-index:99999;padding:6px 10px;border-radius:8px;border:1px solid #456;background:#12202e;color:#cfe';
+  document.body.appendChild(btn);
+  btn.onclick=function(){ openCodePanel(); };
+  async function openCodePanel(){
+    const pnl=document.getElementById('__panel'); pnl.style.display='block'; const g=window.__curGame;
+    if(!g){ pnl.innerHTML='<div>请先打开一个游戏详情</div>'; return; }
+    const u=me(); const isBoss=(window.userRole==='owner'||window.userRole==='admin');
+    const isAuthor=u&&(u.username===g.author);
+    let html='<b>📄 '+esc(g.name||'')+'</b><div style="color:#89a">'+(g.author||'')+'</div>';
+    if(isBoss||isAuthor){ html+='<div style="margin-top:6px">👑 '+(isBoss?'站主':'作者')+'</div><button id="__dlSrc">'+t('下载源码')+'</button> <button id="__dlRun">'+t('下载运行版')+'</button>'; }
+    else if(!u){ html+='<div style="margin-top:6px">'+t('请先登录')+'</div>'; }
+    else {
+      const ac=await q('code_access?game_id=eq.'+g.id+'&user_id=eq.'+u.id);
+      const rq=await q('code_requests?game_id=eq.'+g.id+'&requester_id=eq.'+u.id+'&order=created_at.desc');
+      const pending=rq.find(function(r){return r.status==='pending';});
+      if(ac.length){ const a=ac[0]; if(a.mode==='once'&&a.viewed_at){ html+='<div>已使用（仅一次）</div>'; } else { html+='<div>✅ '+t('已批准下载')+'</div><button id="__dlSrc">'+t('下载源码')+'</button> <button id="__dlRun">'+t('下载运行版')+'</button>'; } }
+      else if(pending){ html+='<div>⏳ '+t('申请中')+'</div>'; }
+      else { html+='<div><button id="__reqBtn">'+t('发送查看申请')+'</button></div>'; }
+    }
+    pnl.innerHTML=html;
+    const rs=document.getElementById('__reqBtn'); if(rs) rs.onclick=async function(){ const why=prompt(t('理由')+':'); if(why===null)return;
+      await q('code_requests',{method:'POST',body:JSON.stringify({game_id:g.id,game_title:g.name,requester_id:u.id,requester_name:u.username,reason:why,status:'pending',mode:'always'})}); await openCodePanel(); };
+    async function dlSrc(){ const url=g.src_url||''; const m=url.match(/\/object\/public\/game-src\/(.+)$/); const path=m?m[1]:url;
+      const r=await fetch(SB+'/storage/v1/object/sign/game-src/'+path,{method:'POST',headers:H,body:JSON.stringify({expiresIn:60})}); const j=await r.json(); if(!j.signedURL){ alert('无法获取签名链接'); return; } window.open(SB+j.signedURL,'_blank');
+      if(u&&!isBoss&&!isAuthor){ await q('code_access?game_id=eq.'+g.id+'&user_id=eq.'+u.id,{method:'PATCH',body:JSON.stringify({viewed_at:new Date().toISOString()})}); } }
+    const b1=document.getElementById('__dlSrc'); if(b1)b1.onclick=dlSrc;
+    const b2=document.getElementById('__dlRun'); if(b2)b2.onclick=function(){ if(g.url) window.open(g.url,'_blank'); else alert('无运行版'); };
+  }  applyLang();
   window.__codeReq={t:t,q:q,render:render,applyLang:applyLang};
 })();
 </script>
@@ -3999,7 +4030,38 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         d.innerHTML=esc(r.game_title||('#'+r.game_id))+' — '+(r.status==='approved'?t('已批准下载'):r.status==='rejected'?t('拒绝'):t('申请中')); pnl.appendChild(d); });
     }
   }
-  applyLang();
+  // ---- 游戏代码权限面板 ----
+  const origOpen=window.openDetail;
+  if(origOpen){ window.openDetail=function(g){ window.__curGame=g||null; return origOpen.apply(this,arguments); }; }
+  const btn=document.createElement('button');
+  btn.textContent='📄 代码'; btn.style.cssText='position:fixed;top:10px;right:232px;z-index:99999;padding:6px 10px;border-radius:8px;border:1px solid #456;background:#12202e;color:#cfe';
+  document.body.appendChild(btn);
+  btn.onclick=function(){ openCodePanel(); };
+  async function openCodePanel(){
+    const pnl=document.getElementById('__panel'); pnl.style.display='block'; const g=window.__curGame;
+    if(!g){ pnl.innerHTML='<div>请先打开一个游戏详情</div>'; return; }
+    const u=me(); const isBoss=(window.userRole==='owner'||window.userRole==='admin');
+    const isAuthor=u&&(u.username===g.author);
+    let html='<b>📄 '+esc(g.name||'')+'</b><div style="color:#89a">'+(g.author||'')+'</div>';
+    if(isBoss||isAuthor){ html+='<div style="margin-top:6px">👑 '+(isBoss?'站主':'作者')+'</div><button id="__dlSrc">'+t('下载源码')+'</button> <button id="__dlRun">'+t('下载运行版')+'</button>'; }
+    else if(!u){ html+='<div style="margin-top:6px">'+t('请先登录')+'</div>'; }
+    else {
+      const ac=await q('code_access?game_id=eq.'+g.id+'&user_id=eq.'+u.id);
+      const rq=await q('code_requests?game_id=eq.'+g.id+'&requester_id=eq.'+u.id+'&order=created_at.desc');
+      const pending=rq.find(function(r){return r.status==='pending';});
+      if(ac.length){ const a=ac[0]; if(a.mode==='once'&&a.viewed_at){ html+='<div>已使用（仅一次）</div>'; } else { html+='<div>✅ '+t('已批准下载')+'</div><button id="__dlSrc">'+t('下载源码')+'</button> <button id="__dlRun">'+t('下载运行版')+'</button>'; } }
+      else if(pending){ html+='<div>⏳ '+t('申请中')+'</div>'; }
+      else { html+='<div><button id="__reqBtn">'+t('发送查看申请')+'</button></div>'; }
+    }
+    pnl.innerHTML=html;
+    const rs=document.getElementById('__reqBtn'); if(rs) rs.onclick=async function(){ const why=prompt(t('理由')+':'); if(why===null)return;
+      await q('code_requests',{method:'POST',body:JSON.stringify({game_id:g.id,game_title:g.name,requester_id:u.id,requester_name:u.username,reason:why,status:'pending',mode:'always'})}); await openCodePanel(); };
+    async function dlSrc(){ const url=g.src_url||''; const m=url.match(/\/object\/public\/game-src\/(.+)$/); const path=m?m[1]:url;
+      const r=await fetch(SB+'/storage/v1/object/sign/game-src/'+path,{method:'POST',headers:H,body:JSON.stringify({expiresIn:60})}); const j=await r.json(); if(!j.signedURL){ alert('无法获取签名链接'); return; } window.open(SB+j.signedURL,'_blank');
+      if(u&&!isBoss&&!isAuthor){ await q('code_access?game_id=eq.'+g.id+'&user_id=eq.'+u.id,{method:'PATCH',body:JSON.stringify({viewed_at:new Date().toISOString()})}); } }
+    const b1=document.getElementById('__dlSrc'); if(b1)b1.onclick=dlSrc;
+    const b2=document.getElementById('__dlRun'); if(b2)b2.onclick=function(){ if(g.url) window.open(g.url,'_blank'); else alert('无运行版'); };
+  }  applyLang();
   window.__codeReq={t:t,q:q,render:render,applyLang:applyLang};
 })();
 </script>
@@ -4374,7 +4436,38 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         d.innerHTML=esc(r.game_title||('#'+r.game_id))+' — '+(r.status==='approved'?t('已批准下载'):r.status==='rejected'?t('拒绝'):t('申请中')); pnl.appendChild(d); });
     }
   }
-  applyLang();
+  // ---- 游戏代码权限面板 ----
+  const origOpen=window.openDetail;
+  if(origOpen){ window.openDetail=function(g){ window.__curGame=g||null; return origOpen.apply(this,arguments); }; }
+  const btn=document.createElement('button');
+  btn.textContent='📄 代码'; btn.style.cssText='position:fixed;top:10px;right:232px;z-index:99999;padding:6px 10px;border-radius:8px;border:1px solid #456;background:#12202e;color:#cfe';
+  document.body.appendChild(btn);
+  btn.onclick=function(){ openCodePanel(); };
+  async function openCodePanel(){
+    const pnl=document.getElementById('__panel'); pnl.style.display='block'; const g=window.__curGame;
+    if(!g){ pnl.innerHTML='<div>请先打开一个游戏详情</div>'; return; }
+    const u=me(); const isBoss=(window.userRole==='owner'||window.userRole==='admin');
+    const isAuthor=u&&(u.username===g.author);
+    let html='<b>📄 '+esc(g.name||'')+'</b><div style="color:#89a">'+(g.author||'')+'</div>';
+    if(isBoss||isAuthor){ html+='<div style="margin-top:6px">👑 '+(isBoss?'站主':'作者')+'</div><button id="__dlSrc">'+t('下载源码')+'</button> <button id="__dlRun">'+t('下载运行版')+'</button>'; }
+    else if(!u){ html+='<div style="margin-top:6px">'+t('请先登录')+'</div>'; }
+    else {
+      const ac=await q('code_access?game_id=eq.'+g.id+'&user_id=eq.'+u.id);
+      const rq=await q('code_requests?game_id=eq.'+g.id+'&requester_id=eq.'+u.id+'&order=created_at.desc');
+      const pending=rq.find(function(r){return r.status==='pending';});
+      if(ac.length){ const a=ac[0]; if(a.mode==='once'&&a.viewed_at){ html+='<div>已使用（仅一次）</div>'; } else { html+='<div>✅ '+t('已批准下载')+'</div><button id="__dlSrc">'+t('下载源码')+'</button> <button id="__dlRun">'+t('下载运行版')+'</button>'; } }
+      else if(pending){ html+='<div>⏳ '+t('申请中')+'</div>'; }
+      else { html+='<div><button id="__reqBtn">'+t('发送查看申请')+'</button></div>'; }
+    }
+    pnl.innerHTML=html;
+    const rs=document.getElementById('__reqBtn'); if(rs) rs.onclick=async function(){ const why=prompt(t('理由')+':'); if(why===null)return;
+      await q('code_requests',{method:'POST',body:JSON.stringify({game_id:g.id,game_title:g.name,requester_id:u.id,requester_name:u.username,reason:why,status:'pending',mode:'always'})}); await openCodePanel(); };
+    async function dlSrc(){ const url=g.src_url||''; const m=url.match(/\/object\/public\/game-src\/(.+)$/); const path=m?m[1]:url;
+      const r=await fetch(SB+'/storage/v1/object/sign/game-src/'+path,{method:'POST',headers:H,body:JSON.stringify({expiresIn:60})}); const j=await r.json(); if(!j.signedURL){ alert('无法获取签名链接'); return; } window.open(SB+j.signedURL,'_blank');
+      if(u&&!isBoss&&!isAuthor){ await q('code_access?game_id=eq.'+g.id+'&user_id=eq.'+u.id,{method:'PATCH',body:JSON.stringify({viewed_at:new Date().toISOString()})}); } }
+    const b1=document.getElementById('__dlSrc'); if(b1)b1.onclick=dlSrc;
+    const b2=document.getElementById('__dlRun'); if(b2)b2.onclick=function(){ if(g.url) window.open(g.url,'_blank'); else alert('无运行版'); };
+  }  applyLang();
   window.__codeReq={t:t,q:q,render:render,applyLang:applyLang};
 })();
 </script>
