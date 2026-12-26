@@ -2,93 +2,62 @@
 <html lang="zh"><head><meta charset="utf-8"><title>代码权限中心</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-body{background:#08121b;color:#cfe3f2;font-family:system-ui,"Microsoft YaHei";max-width:900px;margin:0 auto;padding:16px}
+body{background:#08121b;color:#cfe3f2;font-family:system-ui,"Microsoft YaHei";max-width:920px;margin:0 auto;padding:16px}
 h1{font-size:20px;color:#8fe6ff}
 .card{background:#0e2130;border:1px solid #25455c;border-radius:10px;padding:10px 12px;margin:8px 0}
 button{padding:6px 10px;border-radius:8px;border:1px solid #2b5a78;background:#123248;color:#cfeaff;cursor:pointer;margin-right:6px}
 button:hover{background:#1a4a66}
 a{color:#8fe6ff}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .small{font-size:12px;color:#8aa6bd}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 </style></head><body>
 <h1>📄 代码权限中心 <select id="lang" style="float:right"><option value="zh">中文</option><option value="en">EN</option><option value="ja">日本語</option></select></h1>
-<div id="authBox" style="display:none" class="card">
-  <b>登录 / 注册</b>
-  <div style="margin:8px 0"><input id="auEmail" placeholder="邮箱" style="width:60%;padding:6px;border-radius:6px;border:1px solid #2b5a78;background:#0b1b29;color:#cfe"></div>
-  <div style="margin:8px 0"><input id="auPass" type="password" placeholder="密码" style="width:60%;padding:6px;border-radius:6px;border:1px solid #2b5a78;background:#0b1b29;color:#cfe"></div>
-  <button onclick="doLogin()">登录</button><button onclick="doSignup()">注册</button>
-  <div id="auMsg" class="small" style="margin-top:6px"></div>
-</div>
+<div id="content"></div>
 <script>
 (function(){
 const SB='https://ccnlbrhgobsvbubxzvhy.supabase.co', ANON='sb_publishable_WV5qqVimsI78WjnW0cmmtA_ImuOKMK0';
-const SKEY='sb-ccnlbrhgobsvbubxzvhy-auth-token';
-async function authCall(path,body){
-  const r=await fetch(SB+'/auth/v1/'+path,{method:'POST',headers:{'apikey':ANON,'Content-Type':'application/json'},body:JSON.stringify(body)});
+const T={zh:{login:'请先在网站登录（点下面按钮去登录）',goLogin:'去网站登录',mine:'我的申请',pending:'待审批（站主/作者）',approve:'批准·永久',approveOnce:'批准·仅一次',reject:'拒绝',dlSrc:'下载源码',dlRun:'下载运行版',none:'暂无',status:{pending:'待审批',approved:'已批准',rejected:'已拒绝'},srcFail:'签名失败'},
+en:{login:'Please sign in on the site first (use the button below)',goLogin:'Go to site login',mine:'My requests',pending:'Pending (owner/author)',approve:'Approve forever',approveOnce:'Approve once',reject:'Reject',dlSrc:'Download source',dlRun:'Download build',none:'None',status:{pending:'pending',approved:'approved',rejected:'rejected'},srcFail:'sign failed'},
+ja:{login:'先にサイトでログインしてください（下のボタン）',goLogin:'サイトのログインへ',mine:'自分の申請',pending:'承認待ち（所有者/作者）',approve:'承認（永久）',approveOnce:'承認（1回）',reject:'拒否',dlSrc:'ソースDL',dlRun:'実行版DL',none:'なし',status:{pending:'待ち',approved:'承認済',rejected:'却下'},srcFail:'署名失敗'}};
+let L=localStorage.getItem('cl_lang')||'zh'; const t=k=>T[L][k]||k;
+const ls=document.getElementById('lang'); ls.value=L; ls.onchange=()=>{L=ls.value;localStorage.setItem('cl_lang',L);main();};
+const esc=s=>String(s==null?'':s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+async function api(path,opt){
+  const h={'apikey':ANON,'Authorization':'Bearer '+ANON,'Content-Type':'application/json','Prefer':'return=representation'};
+  const r=await fetch(SB+'/rest/v1/'+path,Object.assign({headers:h},opt||{}));
   return await r.json();
 }
-async function doLogin(){
-  const e=document.getElementById('auEmail').value.trim(), p=document.getElementById('auPass').value;
-  if(!e||!p){ document.getElementById('auMsg').textContent='请填写邮箱和密码'; return; }
-  const j=await authCall('token?grant_type=password',{email:e,password:p});
-  if(j.access_token){ localStorage.setItem(SKEY,JSON.stringify({access_token:j.access_token,refresh_token:j.refresh_token,user:j.user,expires_at:j.expires_at})); location.reload(); }
-  else document.getElementById('auMsg').textContent='登录失败: '+(j.error_description||j.msg||j.error||JSON.stringify(j));
-}
-window.doLogin=doLogin; window.doSignup=doSignup;
-async function doSignup(){
-  const e=document.getElementById('auEmail').value.trim(), p=document.getElementById('auPass').value;
-  if(!e||!p){ document.getElementById('auMsg').textContent='请填写邮箱和密码'; return; }
-  const j=await authCall('signup',{email:e,password:p});
-  if(j.access_token){ localStorage.setItem(SKEY,JSON.stringify({access_token:j.access_token,refresh_token:j.refresh_token,user:j.user,expires_at:j.expires_at})); location.reload(); }
-  else document.getElementById('auMsg').textContent='注册结果: '+(j.msg||j.error_description||j.error||JSON.stringify(j));
-}
-})();
-</script>\n<div id="who" class="small"></div>
-<div id="list"></div>
-<script>
-const SB='https://ccnlbrhgobsvbubxzvhy.supabase.co', ANON='sb_publishable_WV5qqVimsI78WjnW0cmmtA_ImuOKMK0';
-const T={zh:{title:'代码权限中心',login:'未登录（请先在网站登录）',mine:'我的申请',pending:'待审批（站主/作者）',approve:'批准·永久',approveOnce:'批准·仅一次',reject:'拒绝',dlSrc:'下载源码',dlRun:'下载运行版',none:'暂无',req:'申请查看',reason:'理由',status:{pending:'待审批',approved:'已批准',rejected:'已拒绝'}},
-en:{title:'Code Access Center',login:'Not signed in (sign in on the site first)',mine:'My requests',pending:'Pending (owner/author)',approve:'Approve ∞',approveOnce:'Approve once',reject:'Reject',dlSrc:'Download source',dlRun:'Download build',none:'None',req:'Request access',reason:'Reason',status:{pending:'pending',approved:'approved',rejected:'rejected'}},
-ja:{title:'コード権限センター',login:'未ログイン（サイトでログインしてください）',mine:'自分の申請',pending:'承認待ち（所有者/作者）',approve:'承認（永久）',approveOnce:'承認（1回）',reject:'拒否',dlSrc:'ソースDL',dlRun:'実行版DL',none:'なし',req:'閲覧申請',reason:'理由',status:{pending:'待ち',approved:'承認済',rejected:'却下'}}};
-let L=localStorage.getItem('cl_lang')||'zh'; const t=k=>T[L][k]||k;
-const langSel=document.getElementById('lang'); langSel.value=L; langSel.onchange=()=>{L=langSel.value;localStorage.setItem('cl_lang',L);render();};
-function session(){ try{ const raw=localStorage.getItem('sb-ccnlbrhgobsvbubxzvhy-auth-token'); if(!raw)return null; const j=JSON.parse(raw); return j.access_token?j:(j.currentSession||null); }catch(e){return null;} }
-async function api(path,opt){ const s=session(); const H={'apikey':ANON,'Content-Type':'application/json','Prefer':'return=representation'}; if(s&&s.access_token)H.Authorization='Bearer '+s.access_token; else H.Authorization='Bearer '+ANON; const r=await fetch(SB+'/rest/v1/'+path,Object.assign({headers:H},opt||{})); return await r.json(); }
-(async function(){
-  const s=session(); const box=document.getElementById('list'), who=document.getElementById('who');
-  if(!s){ who.textContent=t('login'); document.getElementById('authBox').style.display='block'; return; }
-  const uid=s.user&&s.user.id;
-  let me=null; try{ me=(await api('app_users?select=*&id=eq.'+uid))[0]||null; }catch(e){}
-  const uname=me?me.username:(s.user&&s.user.email)||'';
-  const isBoss=me&&(me.role==='admin'||me.role==='owner');
-  who.textContent='👤 '+uname+(isBoss?' · 站主':'');
-  let html='';
-  // 我发出的申请
-  const mine=await api('code_requests?requester_id=eq.'+uid+'&order=created_at.desc');
+window.__state={uid:null,uname:'',isBoss:false};
+async function main(){
+  const box=document.getElementById('content');
+  const tk=localStorage.getItem('abyssSession')||'';
+  let uid=null,uname='',isBoss=false;
+  if(tk){ try{ const s=(await api('app_sessions?select=*&token=eq.'+tk))[0]; if(s){ uid=s.user_id; const u=(await api('app_users?select=*&id=eq.'+uid))[0]||{}; uname=u.username||''; isBoss=(u.role==='admin'||u.role==='owner'); } }catch(e){} }
+  window.__state={uid:uid,uname:uname,isBoss:isBoss};
+  if(!uid){ box.innerHTML='<div class="card">'+t('login')+'<div style="margin-top:8px"><a href="index.html"><button>'+t('goLogin')+'</button></a></div></div>'; return; }
+  let html='<div class="small">👤 '+esc(uname)+(isBoss?' · 站主':'')+'</div>';
+  const mine=await api('code_requests?select=*&requester_id=eq.'+uid+'&order=created_at.desc');
   html+='<h3>'+t('mine')+'</h3>'+(mine.length?'':'<div class="small">'+t('none')+'</div>');
-  for(const r of mine){ html+='<div class="card"><div class="row"><b>'+esc(r.game_title||('#'+r.game_id))+'</b><span class="small">'+t('status')[r.status]+'</span></div><div class="small">'+esc(r.reason||'')+'</div>'+(r.status==='approved'?'<div style="margin-top:6px"><button onclick="dl(\''+r.game_id+'\',\'src\')">'+t('dlSrc')+'</button><button onclick="dl(\''+r.game_id+'\',\'run\')">'+t('dlRun')+'</button></div>':'')+'</div>'; }
-  // 待审批（站主）
-  if(isBoss){ const pend=await api('code_requests?status=eq.pending&order=created_at.desc');
+  for(const r of mine){ html+='<div class="card"><div class="row"><b>'+esc(r.game_title||('#'+r.game_id))+'</b><span class="small">'+(T[L].status[r.status]||r.status)+'</span></div><div class="small">'+esc(r.reason||'')+'</div>'+(r.status==='approved'?'<div style="margin-top:6px"><button onclick="clDl('+r.game_id+',\'src\')">'+t('dlSrc')+'</button><button onclick="clDl('+r.game_id+',\'run\')">'+t('dlRun')+'</button></div>':'')+'</div>'; }
+  if(isBoss){ const pend=await api('code_requests?select=*&status=eq.pending&order=created_at.desc');
     html+='<h3>'+t('pending')+'</h3>'+(pend.length?'':'<div class="small">'+t('none')+'</div>');
-    for(const r of pend){ html+='<div class="card"><div class="row"><b>'+esc(r.requester_name)+' → '+esc(r.game_title||('#'+r.game_id))+'</b></div><div class="small">'+esc(r.reason||'')+'</div><div style="margin-top:6px"><button onclick="decide(\''+r.id+'\',\'always\')">'+t('approve')+'</button><button onclick="decide(\''+r.id+'\',\'once\')">'+t('approveOnce')+'</button><button onclick="decide(\''+r.id+'\',\'reject\')">'+t('reject')+'</button></div></div>'; } }
+    for(const r of pend){ html+='<div class="card"><div class="small">'+esc(r.requester_name)+' → '+esc(r.game_title||('#'+r.game_id))+'</div><div class="small">'+esc(r.reason||'')+'</div><div style="margin-top:6px"><button onclick="clDecide(\''+r.id+'\',\'always\')">'+t('approve')+'</button><button onclick="clDecide(\''+r.id+'\',\'once\')">'+t('approveOnce')+'</button><button onclick="clDecide(\''+r.id+'\',\'reject\')">'+t('reject')+'</button></div></div>'; } }
   box.innerHTML=html;
-  window.__me2={uid:uid,isBoss:isBoss};
-  window.render=render; window.t=t; window.esc=esc;
-})();
-function esc(s){ return String(s||'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c])); }
-async function decide(id,mode){
+}
+window.clDecide=async function(id,mode){
   if(mode==='reject'){ await api('code_requests?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'rejected',decided_at:new Date().toISOString()})}); }
-  else{ const r=(await api('code_requests?id=eq.'+id))[0]; await api('code_requests?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'approved',mode:mode,decided_at:new Date().toISOString()})}); await api('code_access',{method:'POST',body:JSON.stringify({game_id:r.game_id,user_id:r.requester_id,mode:mode})}); }
-  location.reload();
-}
-async function dl(gid,kind){
+  else { const r=(await api('code_requests?id=eq.'+id))[0]; await api('code_requests?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'approved',mode:mode,decided_at:new Date().toISOString()})}); await api('code_access',{method:'POST',body:JSON.stringify({game_id:r.game_id,user_id:r.requester_id,mode:mode})}); }
+  main();
+};
+window.clDl=async function(gid,kind){
   const g=(await api('games?select=*&id=eq.'+gid))[0]||{};
-  if(kind==='run'){ window.open(g.url||g.mobile_url,'_blank'); return; }
-  let url=g.src_url||''; const m=url.match(/game-src\/(.+)$/); const path=m?decodeURIComponent(m[1]):url;
-  const s=session(); const r=await fetch(SB+'/storage/v1/object/sign/game-src/'+path,{method:'POST',headers:{'apikey':ANON,'Authorization':'Bearer '+(s?s.access_token:ANON),'Content-Type':'application/json'},body:JSON.stringify({expiresIn:60})});
-  const j=await r.json(); if(j.signedURL) window.open(SB+j.signedURL,'_blank'); else alert('签名失败: '+JSON.stringify(j));
-  const uid=window.__me2&&window.__me2.uid; if(uid){ try{ await api('code_access?game_id=eq.'+gid+'&user_id=eq.'+uid,{method:'PATCH',body:JSON.stringify({viewed_at:new Date().toISOString()})}); }catch(e){} }
-}
-function render(){}
+  if(kind==='run'){ window.open(g.url||g.mobile_url||'','_blank'); return; }
+  const m=(g.src_url||'').match(/game-src\/(.+)$/); const path=m?decodeURIComponent(m[1]):(g.src_url||'');
+  const r=await fetch(SB+'/storage/v1/object/sign/game-src/'+path,{method:'POST',headers:{'apikey':ANON,'Authorization':'Bearer '+ANON,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:60})});
+  const j=await r.json(); if(j.signedURL) window.open(SB+j.signedURL,'_blank'); else alert(t('srcFail'));
+  const uid=window.__state.uid; if(uid) await api('code_access?game_id=eq.'+gid+'&user_id=eq.'+uid,{method:'PATCH',body:JSON.stringify({viewed_at:new Date().toISOString()})});
+};
+main();
+})();
 </script>
 </body></html>
