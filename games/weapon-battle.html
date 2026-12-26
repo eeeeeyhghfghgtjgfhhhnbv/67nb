@@ -567,15 +567,14 @@ class Trident extends Weapon{
     const pierce=Math.random()<0.5;
     const dmg=(pierce?70:50)*this.abyssMul();
     foe.takeHit(dmg,this,'rip'); txt(foe.x,foe.y-50,'激流 -'+Math.round(dmg),'#3fd0c0');
-    foe.silenceT=Math.max(foe.silenceT||0,3); txt(foe.x,foe.y-66,'沉默 3秒','#b06cff');
+    if(!pierce){ foe.silenceT=Math.max(foe.silenceT||0,3); txt(foe.x,foe.y-66,'沉默 3秒','#b06cff'); }
     if(Math.random()<0.5){ this.cdR=8; this.pushFoe=foe; this.pushDir=a; this.pushCd=0; txt(foe.x,foe.y-56,'顶 撞!','#3fd0c0'); }
   }
   thunderStrike(foe){
     this.cdL=15; trPlay('ret',1,0.7); this.boltT=0.7; trPlay('thu',1,0.9); this.boltX=foe.x; this.boltY=foe.y;
-    const dmg=200*this.abyssMul();
+    const dmg=150*this.abyssMul();
     foe.takeHit(dmg,this,'thunder'); foe.stagger=Math.max(foe.stagger||0,1);
     txt(foe.x,foe.y-50,'雷罚 -'+Math.round(dmg),'#ffe37a');
-    for(let k=0;k<2;k++){ for(let i=0;i<4;i++){ foe.takeHit(20*this.abyssMul(),this,'thunder'); } }
     this.addAbyss(40);
   }
   draw(){
