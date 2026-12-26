@@ -3004,8 +3004,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 'sc.loadProject(u8(B64)).then(function(){sc.start();var l=document.getElementById("loading");if(l)l.style.display="none";})\n' +
                 '.catch(function(e){var l=document.getElementById("loading");if(l)l.textContent="加载失败: "+e;});\n' +
                 '}catch(e){var l=document.getElementById("loading");if(l)l.textContent="启动失败: "+e;}\n' +
-                '})();\n</' + 'script>\n
-</body>\n</html>';
+                '})();\n</' + 'script>\n</body>\n</html>';
         }
 
         async function handleSb3Pick(file) {
@@ -3890,8 +3889,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                         'else if(d.action==="resume"){window.__abyssPaused=false;}' +
                         '}catch(err){}});' +
                         '})();</' + 'script>';
-                    var idx = h.lastIndexOf('
-</body>');
+                    var idx = h.lastIndexOf('</body>');
                     if (idx >= 0) h = h.slice(0, idx) + inject + h.slice(idx);
                     else h += inject;
                 }
