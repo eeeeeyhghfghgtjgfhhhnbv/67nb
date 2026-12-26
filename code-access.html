@@ -22,7 +22,8 @@ ja:{login:'先にサイトでログインしてください（下のボタン）
 let L=localStorage.getItem('cl_lang')||'zh'; const t=k=>T[L][k]||k;
 const ls=document.getElementById('lang'); ls.value=L; ls.onchange=()=>{L=ls.value;localStorage.setItem('cl_lang',L);main();};
 const esc=s=>String(s==null?'':s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
-async function rpc(name,body){ const r=await fetch(SB+'/rest/v1/rpc/'+name,{method:'POST',headers:{'apikey':ANON,'Authorization':'Bearer '+ANON,'Content-Type':'application/json'},body:JSON.stringify(body||{})}); return await r.json(); }\nasync function api(path,opt){
+async function rpc(name,body){ const r=await fetch(SB+'/rest/v1/rpc/'+name,{method:'POST',headers:{'apikey':ANON,'Authorization':'Bearer '+ANON,'Content-Type':'application/json'},body:JSON.stringify(body||{})}); return await r.json(); }
+async function api(path,opt){
   const h={'apikey':ANON,'Authorization':'Bearer '+ANON,'Content-Type':'application/json','Prefer':'return=representation'};
   const r=await fetch(SB+'/rest/v1/'+path,Object.assign({headers:h},opt||{}));
   return await r.json();
