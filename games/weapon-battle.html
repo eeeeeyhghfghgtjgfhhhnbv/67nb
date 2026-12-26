@@ -567,7 +567,6 @@ class Trident extends Weapon{
     const pierce=Math.random()<0.5;
     const dmg=(pierce?70:50)*this.abyssMul();
     foe.takeHit(dmg,this,'rip'); txt(foe.x,foe.y-50,'激流 -'+Math.round(dmg),'#3fd0c0');
-    if(!pierce){ foe.silenceT=Math.max(foe.silenceT||0,3); txt(foe.x,foe.y-66,'沉默 3秒','#b06cff'); }
     if(Math.random()<0.5){ this.cdR=8; this.pushFoe=foe; this.pushDir=a; this.pushCd=0; txt(foe.x,foe.y-56,'顶 撞!','#3fd0c0'); }
   }
   thunderStrike(foe){
