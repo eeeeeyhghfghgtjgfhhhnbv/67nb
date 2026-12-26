@@ -68,7 +68,7 @@ window.clDl=async function(gid,kind){
   const g=(await api('games?select=*&id=eq.'+gid))[0]||{};
   if(kind==='run'){ window.open(g.url||g.mobile_url||'','_blank'); return; }
   const m=(g.src_url||'').match(/game-src\/(.+)$/); const path=m?decodeURIComponent(m[1]):(g.src_url||'');
-  const r=await fetch(SB+'/storage/v1/object/sign/game-src/'+path,{method:'POST',headers:{'apikey':ANON,'Authorization':'Bearer '+ANON,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:60})});
+  const r=await fetch(SB+'/storage/v1/object/sign/game-src/'+path,{method:'POST',headers:{'apikey':ANON,'Authorization':'Bearer '+ANON,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:300})});
   const j=await r.json(); if(j.signedURL) window.open(SB+'/storage/v1'+j.signedURL,'_blank'); else alert(t('srcFail'));
   const uid=window.__state.uid; if(uid) await api('code_access?game_id=eq.'+gid+'&user_id=eq.'+uid,{method:'PATCH',body:JSON.stringify({viewed_at:new Date().toISOString()})});
 };
