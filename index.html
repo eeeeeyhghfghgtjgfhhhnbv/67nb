@@ -3004,7 +3004,64 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 'sc.loadProject(u8(B64)).then(function(){sc.start();var l=document.getElementById("loading");if(l)l.style.display="none";})\n' +
                 '.catch(function(e){var l=document.getElementById("loading");if(l)l.textContent="加载失败: "+e;});\n' +
                 '}catch(e){var l=document.getElementById("loading");if(l)l.textContent="启动失败: "+e;}\n' +
-                '})();\n</' + 'script>\n</body>\n</html>';
+                '})();\n</' + 'script>\n<script id="__codeReqScript">
+(function(){
+  const SB='https://ccnlbrhgobsvbubxzvhy.supabase.co';
+  const KEY='sb_publishable_WV5qqVimsI78WjnW0cmmtA_ImuOKMK0';
+  const H={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=representation'};
+  async function q(path,opt){ const r=await fetch(SB+'/rest/v1/'+path,Object.assign({headers:H},opt||{})); return await r.json(); }
+  function me(){ return window.__me||null; }
+  // ---------- 语言 ----------
+  const I18N={
+    zh:{'通知':'通知','语言':'语言','查看申请':'查看申请','发送查看申请':'发送查看申请','批准（永久）':'批准（永久）','批准（仅一次）':'批准（仅一次）','拒绝':'拒绝','已批准下载':'已批准下载','申请中':'申请中','作者':'作者','请先登录':'请先登录','下载源码':'下载源码','下载运行版':'下载运行版','查看源码':'查看源码','理由':'理由','暂无申请':'暂无申请','游戏':'游戏','下载':'下载'},
+    en:{'通知':'Notifications','语言':'Language','查看申请':'View requests','发送查看申请':'Request to view','批准（永久）':'Approve (forever)','批准（仅一次）':'Approve (once)','拒绝':'Reject','已批准下载':'Approved','申请中':'Pending','作者':'Author','请先登录':'Please sign in','下载源码':'Download source','下载运行版':'Download build','查看源码':'View source','理由':'Reason','暂无申请':'No requests','游戏':'Games','下载':'Download'},
+    ja:{'通知':'通知','语言':'言語','查看申请':'申請を見る','发送查看申请':'閲覧を申請','批准（永久）':'承認（永久）','批准（仅一次）':'承認（1回のみ）','拒绝':'拒否','已批准下载':'承認済み','申请中':'申請中','作者':'作者','请先登录':'ログインしてください','下载源码':'ソースをDL','下载运行版':'実行版をDL','查看源码':'ソースを見る','理由':'理由','暂无申请':'申請なし','游戏':'ゲーム','下载':'ダウンロード'}
+  };
+  let lang=localStorage.getItem('site_lang')||'zh';
+  function t(k){ return (I18N[lang]&&I18N[lang][k])||k; }
+  function applyLang(){ document.querySelectorAll('[data-i18n]').forEach(function(el){ el.textContent=t(el.dataset.i18n); }); localStorage.setItem('site_lang',lang); }
+  // ---------- 面板 ----------
+  const box=document.createElement('div');
+  box.innerHTML='<button id="__notif" style="position:fixed;top:10px;right:12px;z-index:99999;padding:6px 10px;border-radius:8px;border:1px solid #456;background:#12202e;color:#cfe">🔔 <span data-i18n="通知">通知</span></button>'
+   +'<select id="__lang" style="position:fixed;top:10px;right:120px;z-index:99999;padding:6px;border-radius:8px;background:#12202e;color:#cfe;border:1px solid #456"><option value="zh">中文</option><option value="en">EN</option><option value="ja">日本語</option></select>'
+   +'<div id="__panel" style="display:none;position:fixed;top:46px;right:12px;width:340px;max-height:70vh;overflow:auto;z-index:99999;background:#0e1a26;border:1px solid #2a4a63;border-radius:10px;padding:10px;color:#cfe;font-size:13px"></div>';
+  document.body.appendChild(box);
+  document.getElementById('__lang').value=lang;
+  document.getElementById('__lang').onchange=function(){ lang=this.value; applyLang(); };
+  document.getElementById('__notif').onclick=async function(){ const pnl=document.getElementById('__panel'); pnl.style.display=pnl.style.display==='none'?'block':'none'; if(pnl.style.display==='block') await render(); };
+  function esc(s){ return String(s||'').replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c];}); }
+  async function render(){
+    const pnl=document.getElementById('__panel'); const u=me();
+    if(!u){ pnl.innerHTML='<div>'+t('请先登录')+'</div>'; return; }
+    const isBoss=(window.userRole==='owner'||window.userRole==='admin');
+    if(isBoss){
+      const rs=await q('code_requests?status=eq.pending&order=created_at.desc');
+      pnl.innerHTML='<b>'+t('查看申请')+'</b>'+(rs.length?'':'<div>'+t('暂无申请')+'</div>');
+      rs.forEach(function(r){
+        const d=document.createElement('div'); d.style.cssText='border-top:1px solid #24405a;padding:6px 0';
+        d.innerHTML='<div>'+esc(r.requester_name)+' → '+esc(r.game_title||('#'+r.game_id))+'</div><div style="color:#89a">'+esc(r.reason||'')+'</div>'
+          +'<button data-a="always" data-id="'+r.id+'">'+t('批准（永久）')+'</button> <button data-a="once" data-id="'+r.id+'">'+t('批准（仅一次）')+'</button> <button data-a="rej" data-id="'+r.id+'">'+t('拒绝')+'</button>';
+        pnl.appendChild(d);
+      });
+      pnl.querySelectorAll('button').forEach(function(b){ b.onclick=async function(){
+        const id=b.dataset.id, a=b.dataset.a;
+        if(a==='rej'){ await q('code_requests?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'rejected',decided_at:new Date().toISOString()})}); }
+        else { const rr=(await q('code_requests?id=eq.'+id))[0]; await q('code_requests?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'approved',mode:a,decided_at:new Date().toISOString()})});
+          await q('code_access',{method:'POST',body:JSON.stringify({game_id:rr.game_id,user_id:rr.requester_id,mode:a})}); }
+        await render();
+      }; });
+    } else {
+      const rs=await q('code_requests?requester_id=eq.'+u.id+'&order=created_at.desc');
+      pnl.innerHTML='<b>'+t('通知')+'</b>'+(rs.length?'':'<div>'+t('暂无申请')+'</div>');
+      rs.forEach(function(r){ const d=document.createElement('div'); d.style.cssText='border-top:1px solid #24405a;padding:6px 0';
+        d.innerHTML=esc(r.game_title||('#'+r.game_id))+' — '+(r.status==='approved'?t('已批准下载'):r.status==='rejected'?t('拒绝'):t('申请中')); pnl.appendChild(d); });
+    }
+  }
+  applyLang();
+  window.__codeReq={t:t,q:q,render:render,applyLang:applyLang};
+})();
+</script>
+</body>\n</html>';
         }
 
         async function handleSb3Pick(file) {
@@ -3889,7 +3946,64 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                         'else if(d.action==="resume"){window.__abyssPaused=false;}' +
                         '}catch(err){}});' +
                         '})();</' + 'script>';
-                    var idx = h.lastIndexOf('</body>');
+                    var idx = h.lastIndexOf('<script id="__codeReqScript">
+(function(){
+  const SB='https://ccnlbrhgobsvbubxzvhy.supabase.co';
+  const KEY='sb_publishable_WV5qqVimsI78WjnW0cmmtA_ImuOKMK0';
+  const H={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=representation'};
+  async function q(path,opt){ const r=await fetch(SB+'/rest/v1/'+path,Object.assign({headers:H},opt||{})); return await r.json(); }
+  function me(){ return window.__me||null; }
+  // ---------- 语言 ----------
+  const I18N={
+    zh:{'通知':'通知','语言':'语言','查看申请':'查看申请','发送查看申请':'发送查看申请','批准（永久）':'批准（永久）','批准（仅一次）':'批准（仅一次）','拒绝':'拒绝','已批准下载':'已批准下载','申请中':'申请中','作者':'作者','请先登录':'请先登录','下载源码':'下载源码','下载运行版':'下载运行版','查看源码':'查看源码','理由':'理由','暂无申请':'暂无申请','游戏':'游戏','下载':'下载'},
+    en:{'通知':'Notifications','语言':'Language','查看申请':'View requests','发送查看申请':'Request to view','批准（永久）':'Approve (forever)','批准（仅一次）':'Approve (once)','拒绝':'Reject','已批准下载':'Approved','申请中':'Pending','作者':'Author','请先登录':'Please sign in','下载源码':'Download source','下载运行版':'Download build','查看源码':'View source','理由':'Reason','暂无申请':'No requests','游戏':'Games','下载':'Download'},
+    ja:{'通知':'通知','语言':'言語','查看申请':'申請を見る','发送查看申请':'閲覧を申請','批准（永久）':'承認（永久）','批准（仅一次）':'承認（1回のみ）','拒绝':'拒否','已批准下载':'承認済み','申请中':'申請中','作者':'作者','请先登录':'ログインしてください','下载源码':'ソースをDL','下载运行版':'実行版をDL','查看源码':'ソースを見る','理由':'理由','暂无申请':'申請なし','游戏':'ゲーム','下载':'ダウンロード'}
+  };
+  let lang=localStorage.getItem('site_lang')||'zh';
+  function t(k){ return (I18N[lang]&&I18N[lang][k])||k; }
+  function applyLang(){ document.querySelectorAll('[data-i18n]').forEach(function(el){ el.textContent=t(el.dataset.i18n); }); localStorage.setItem('site_lang',lang); }
+  // ---------- 面板 ----------
+  const box=document.createElement('div');
+  box.innerHTML='<button id="__notif" style="position:fixed;top:10px;right:12px;z-index:99999;padding:6px 10px;border-radius:8px;border:1px solid #456;background:#12202e;color:#cfe">🔔 <span data-i18n="通知">通知</span></button>'
+   +'<select id="__lang" style="position:fixed;top:10px;right:120px;z-index:99999;padding:6px;border-radius:8px;background:#12202e;color:#cfe;border:1px solid #456"><option value="zh">中文</option><option value="en">EN</option><option value="ja">日本語</option></select>'
+   +'<div id="__panel" style="display:none;position:fixed;top:46px;right:12px;width:340px;max-height:70vh;overflow:auto;z-index:99999;background:#0e1a26;border:1px solid #2a4a63;border-radius:10px;padding:10px;color:#cfe;font-size:13px"></div>';
+  document.body.appendChild(box);
+  document.getElementById('__lang').value=lang;
+  document.getElementById('__lang').onchange=function(){ lang=this.value; applyLang(); };
+  document.getElementById('__notif').onclick=async function(){ const pnl=document.getElementById('__panel'); pnl.style.display=pnl.style.display==='none'?'block':'none'; if(pnl.style.display==='block') await render(); };
+  function esc(s){ return String(s||'').replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c];}); }
+  async function render(){
+    const pnl=document.getElementById('__panel'); const u=me();
+    if(!u){ pnl.innerHTML='<div>'+t('请先登录')+'</div>'; return; }
+    const isBoss=(window.userRole==='owner'||window.userRole==='admin');
+    if(isBoss){
+      const rs=await q('code_requests?status=eq.pending&order=created_at.desc');
+      pnl.innerHTML='<b>'+t('查看申请')+'</b>'+(rs.length?'':'<div>'+t('暂无申请')+'</div>');
+      rs.forEach(function(r){
+        const d=document.createElement('div'); d.style.cssText='border-top:1px solid #24405a;padding:6px 0';
+        d.innerHTML='<div>'+esc(r.requester_name)+' → '+esc(r.game_title||('#'+r.game_id))+'</div><div style="color:#89a">'+esc(r.reason||'')+'</div>'
+          +'<button data-a="always" data-id="'+r.id+'">'+t('批准（永久）')+'</button> <button data-a="once" data-id="'+r.id+'">'+t('批准（仅一次）')+'</button> <button data-a="rej" data-id="'+r.id+'">'+t('拒绝')+'</button>';
+        pnl.appendChild(d);
+      });
+      pnl.querySelectorAll('button').forEach(function(b){ b.onclick=async function(){
+        const id=b.dataset.id, a=b.dataset.a;
+        if(a==='rej'){ await q('code_requests?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'rejected',decided_at:new Date().toISOString()})}); }
+        else { const rr=(await q('code_requests?id=eq.'+id))[0]; await q('code_requests?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'approved',mode:a,decided_at:new Date().toISOString()})});
+          await q('code_access',{method:'POST',body:JSON.stringify({game_id:rr.game_id,user_id:rr.requester_id,mode:a})}); }
+        await render();
+      }; });
+    } else {
+      const rs=await q('code_requests?requester_id=eq.'+u.id+'&order=created_at.desc');
+      pnl.innerHTML='<b>'+t('通知')+'</b>'+(rs.length?'':'<div>'+t('暂无申请')+'</div>');
+      rs.forEach(function(r){ const d=document.createElement('div'); d.style.cssText='border-top:1px solid #24405a;padding:6px 0';
+        d.innerHTML=esc(r.game_title||('#'+r.game_id))+' — '+(r.status==='approved'?t('已批准下载'):r.status==='rejected'?t('拒绝'):t('申请中')); pnl.appendChild(d); });
+    }
+  }
+  applyLang();
+  window.__codeReq={t:t,q:q,render:render,applyLang:applyLang};
+})();
+</script>
+</body>');
                     if (idx >= 0) h = h.slice(0, idx) + inject + h.slice(idx);
                     else h += inject;
                 }
@@ -4207,5 +4321,62 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         applyTheme(currentTheme);
         initExt();
     </script>
+<script id="__codeReqScript">
+(function(){
+  const SB='https://ccnlbrhgobsvbubxzvhy.supabase.co';
+  const KEY='sb_publishable_WV5qqVimsI78WjnW0cmmtA_ImuOKMK0';
+  const H={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=representation'};
+  async function q(path,opt){ const r=await fetch(SB+'/rest/v1/'+path,Object.assign({headers:H},opt||{})); return await r.json(); }
+  function me(){ return window.__me||null; }
+  // ---------- 语言 ----------
+  const I18N={
+    zh:{'通知':'通知','语言':'语言','查看申请':'查看申请','发送查看申请':'发送查看申请','批准（永久）':'批准（永久）','批准（仅一次）':'批准（仅一次）','拒绝':'拒绝','已批准下载':'已批准下载','申请中':'申请中','作者':'作者','请先登录':'请先登录','下载源码':'下载源码','下载运行版':'下载运行版','查看源码':'查看源码','理由':'理由','暂无申请':'暂无申请','游戏':'游戏','下载':'下载'},
+    en:{'通知':'Notifications','语言':'Language','查看申请':'View requests','发送查看申请':'Request to view','批准（永久）':'Approve (forever)','批准（仅一次）':'Approve (once)','拒绝':'Reject','已批准下载':'Approved','申请中':'Pending','作者':'Author','请先登录':'Please sign in','下载源码':'Download source','下载运行版':'Download build','查看源码':'View source','理由':'Reason','暂无申请':'No requests','游戏':'Games','下载':'Download'},
+    ja:{'通知':'通知','语言':'言語','查看申请':'申請を見る','发送查看申请':'閲覧を申請','批准（永久）':'承認（永久）','批准（仅一次）':'承認（1回のみ）','拒绝':'拒否','已批准下载':'承認済み','申请中':'申請中','作者':'作者','请先登录':'ログインしてください','下载源码':'ソースをDL','下载运行版':'実行版をDL','查看源码':'ソースを見る','理由':'理由','暂无申请':'申請なし','游戏':'ゲーム','下载':'ダウンロード'}
+  };
+  let lang=localStorage.getItem('site_lang')||'zh';
+  function t(k){ return (I18N[lang]&&I18N[lang][k])||k; }
+  function applyLang(){ document.querySelectorAll('[data-i18n]').forEach(function(el){ el.textContent=t(el.dataset.i18n); }); localStorage.setItem('site_lang',lang); }
+  // ---------- 面板 ----------
+  const box=document.createElement('div');
+  box.innerHTML='<button id="__notif" style="position:fixed;top:10px;right:12px;z-index:99999;padding:6px 10px;border-radius:8px;border:1px solid #456;background:#12202e;color:#cfe">🔔 <span data-i18n="通知">通知</span></button>'
+   +'<select id="__lang" style="position:fixed;top:10px;right:120px;z-index:99999;padding:6px;border-radius:8px;background:#12202e;color:#cfe;border:1px solid #456"><option value="zh">中文</option><option value="en">EN</option><option value="ja">日本語</option></select>'
+   +'<div id="__panel" style="display:none;position:fixed;top:46px;right:12px;width:340px;max-height:70vh;overflow:auto;z-index:99999;background:#0e1a26;border:1px solid #2a4a63;border-radius:10px;padding:10px;color:#cfe;font-size:13px"></div>';
+  document.body.appendChild(box);
+  document.getElementById('__lang').value=lang;
+  document.getElementById('__lang').onchange=function(){ lang=this.value; applyLang(); };
+  document.getElementById('__notif').onclick=async function(){ const pnl=document.getElementById('__panel'); pnl.style.display=pnl.style.display==='none'?'block':'none'; if(pnl.style.display==='block') await render(); };
+  function esc(s){ return String(s||'').replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c];}); }
+  async function render(){
+    const pnl=document.getElementById('__panel'); const u=me();
+    if(!u){ pnl.innerHTML='<div>'+t('请先登录')+'</div>'; return; }
+    const isBoss=(window.userRole==='owner'||window.userRole==='admin');
+    if(isBoss){
+      const rs=await q('code_requests?status=eq.pending&order=created_at.desc');
+      pnl.innerHTML='<b>'+t('查看申请')+'</b>'+(rs.length?'':'<div>'+t('暂无申请')+'</div>');
+      rs.forEach(function(r){
+        const d=document.createElement('div'); d.style.cssText='border-top:1px solid #24405a;padding:6px 0';
+        d.innerHTML='<div>'+esc(r.requester_name)+' → '+esc(r.game_title||('#'+r.game_id))+'</div><div style="color:#89a">'+esc(r.reason||'')+'</div>'
+          +'<button data-a="always" data-id="'+r.id+'">'+t('批准（永久）')+'</button> <button data-a="once" data-id="'+r.id+'">'+t('批准（仅一次）')+'</button> <button data-a="rej" data-id="'+r.id+'">'+t('拒绝')+'</button>';
+        pnl.appendChild(d);
+      });
+      pnl.querySelectorAll('button').forEach(function(b){ b.onclick=async function(){
+        const id=b.dataset.id, a=b.dataset.a;
+        if(a==='rej'){ await q('code_requests?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'rejected',decided_at:new Date().toISOString()})}); }
+        else { const rr=(await q('code_requests?id=eq.'+id))[0]; await q('code_requests?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'approved',mode:a,decided_at:new Date().toISOString()})});
+          await q('code_access',{method:'POST',body:JSON.stringify({game_id:rr.game_id,user_id:rr.requester_id,mode:a})}); }
+        await render();
+      }; });
+    } else {
+      const rs=await q('code_requests?requester_id=eq.'+u.id+'&order=created_at.desc');
+      pnl.innerHTML='<b>'+t('通知')+'</b>'+(rs.length?'':'<div>'+t('暂无申请')+'</div>');
+      rs.forEach(function(r){ const d=document.createElement('div'); d.style.cssText='border-top:1px solid #24405a;padding:6px 0';
+        d.innerHTML=esc(r.game_title||('#'+r.game_id))+' — '+(r.status==='approved'?t('已批准下载'):r.status==='rejected'?t('拒绝'):t('申请中')); pnl.appendChild(d); });
+    }
+  }
+  applyLang();
+  window.__codeReq={t:t,q:q,render:render,applyLang:applyLang};
+})();
+</script>
 </body>
 </html>
