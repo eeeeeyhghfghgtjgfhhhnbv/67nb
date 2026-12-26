@@ -3109,7 +3109,30 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const _al=applyLang;
   applyLang=function(){ _al(); try{ translateNodes(); }catch(e){} };
   window.__t=function(){ applyLang(); };
-  new MutationObserver(function(){ if(lang!=='zh') try{ translateNodes(); }catch(e){} }).observe(document.body,{childList:true,subtree:true});  applyLang();
+  new MutationObserver(function(){ if(lang!=='zh') try{ translateNodes(); }catch(e){} }).observe(document.body,{childList:true,subtree:true});  // ---- 游戏卡片徽标 ----
+  const __badgeCache={};
+  async function __decorate(){
+    const els=document.querySelectorAll('[data-id]:not([data-bd])');
+    for(const el of els){
+      el.setAttribute('data-bd','1');
+      const id=el.getAttribute('data-id'); if(!id||isNaN(+id))continue;
+      try{
+        let info=__badgeCache[id];
+        if(!info){ const g=(await q('games?select=id,author&id=eq.'+id))[0]||{}; info=__badgeCache[id]=g; }
+        const u=me(); let txt='',col='#456';
+        if(window.userRole==='owner'||window.userRole==='admin'){ txt='👑 站主'; col='#c9a227'; }
+        else if(u&&u.username===info.author){ txt='👑 作者'; col='#c9a227'; }
+        else if(u){
+          const ac=await q('code_access?game_id=eq.'+id+'&user_id=eq.'+u.id);
+          if(ac.length){ txt='✅ 已批准'; col='#3fa96b'; }
+          else { const rq=await q('code_requests?game_id=eq.'+id+'&requester_id=eq.'+u.id+'&status=eq.pending'); if(rq.length){ txt='⏳ 申请中'; col='#b8860b'; } }
+        }
+        if(txt){ const s=document.createElement('span'); s.textContent=' '+txt; s.style.cssText='font-size:11px;padding:1px 6px;border-radius:6px;background:'+col+';color:#fff;margin-left:6px'; el.appendChild(s); }
+      }catch(e){}
+    }
+  }
+  new MutationObserver(function(){ __decorate(); }).observe(document.body,{childList:true,subtree:true});
+  setTimeout(__decorate,800);  applyLang();
   window.__codeReq={t:t,q:q,render:render,applyLang:applyLang};
 })();
 </script>
@@ -4103,7 +4126,30 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const _al=applyLang;
   applyLang=function(){ _al(); try{ translateNodes(); }catch(e){} };
   window.__t=function(){ applyLang(); };
-  new MutationObserver(function(){ if(lang!=='zh') try{ translateNodes(); }catch(e){} }).observe(document.body,{childList:true,subtree:true});  applyLang();
+  new MutationObserver(function(){ if(lang!=='zh') try{ translateNodes(); }catch(e){} }).observe(document.body,{childList:true,subtree:true});  // ---- 游戏卡片徽标 ----
+  const __badgeCache={};
+  async function __decorate(){
+    const els=document.querySelectorAll('[data-id]:not([data-bd])');
+    for(const el of els){
+      el.setAttribute('data-bd','1');
+      const id=el.getAttribute('data-id'); if(!id||isNaN(+id))continue;
+      try{
+        let info=__badgeCache[id];
+        if(!info){ const g=(await q('games?select=id,author&id=eq.'+id))[0]||{}; info=__badgeCache[id]=g; }
+        const u=me(); let txt='',col='#456';
+        if(window.userRole==='owner'||window.userRole==='admin'){ txt='👑 站主'; col='#c9a227'; }
+        else if(u&&u.username===info.author){ txt='👑 作者'; col='#c9a227'; }
+        else if(u){
+          const ac=await q('code_access?game_id=eq.'+id+'&user_id=eq.'+u.id);
+          if(ac.length){ txt='✅ 已批准'; col='#3fa96b'; }
+          else { const rq=await q('code_requests?game_id=eq.'+id+'&requester_id=eq.'+u.id+'&status=eq.pending'); if(rq.length){ txt='⏳ 申请中'; col='#b8860b'; } }
+        }
+        if(txt){ const s=document.createElement('span'); s.textContent=' '+txt; s.style.cssText='font-size:11px;padding:1px 6px;border-radius:6px;background:'+col+';color:#fff;margin-left:6px'; el.appendChild(s); }
+      }catch(e){}
+    }
+  }
+  new MutationObserver(function(){ __decorate(); }).observe(document.body,{childList:true,subtree:true});
+  setTimeout(__decorate,800);  applyLang();
   window.__codeReq={t:t,q:q,render:render,applyLang:applyLang};
 })();
 </script>
@@ -4530,7 +4576,30 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const _al=applyLang;
   applyLang=function(){ _al(); try{ translateNodes(); }catch(e){} };
   window.__t=function(){ applyLang(); };
-  new MutationObserver(function(){ if(lang!=='zh') try{ translateNodes(); }catch(e){} }).observe(document.body,{childList:true,subtree:true});  applyLang();
+  new MutationObserver(function(){ if(lang!=='zh') try{ translateNodes(); }catch(e){} }).observe(document.body,{childList:true,subtree:true});  // ---- 游戏卡片徽标 ----
+  const __badgeCache={};
+  async function __decorate(){
+    const els=document.querySelectorAll('[data-id]:not([data-bd])');
+    for(const el of els){
+      el.setAttribute('data-bd','1');
+      const id=el.getAttribute('data-id'); if(!id||isNaN(+id))continue;
+      try{
+        let info=__badgeCache[id];
+        if(!info){ const g=(await q('games?select=id,author&id=eq.'+id))[0]||{}; info=__badgeCache[id]=g; }
+        const u=me(); let txt='',col='#456';
+        if(window.userRole==='owner'||window.userRole==='admin'){ txt='👑 站主'; col='#c9a227'; }
+        else if(u&&u.username===info.author){ txt='👑 作者'; col='#c9a227'; }
+        else if(u){
+          const ac=await q('code_access?game_id=eq.'+id+'&user_id=eq.'+u.id);
+          if(ac.length){ txt='✅ 已批准'; col='#3fa96b'; }
+          else { const rq=await q('code_requests?game_id=eq.'+id+'&requester_id=eq.'+u.id+'&status=eq.pending'); if(rq.length){ txt='⏳ 申请中'; col='#b8860b'; } }
+        }
+        if(txt){ const s=document.createElement('span'); s.textContent=' '+txt; s.style.cssText='font-size:11px;padding:1px 6px;border-radius:6px;background:'+col+';color:#fff;margin-left:6px'; el.appendChild(s); }
+      }catch(e){}
+    }
+  }
+  new MutationObserver(function(){ __decorate(); }).observe(document.body,{childList:true,subtree:true});
+  setTimeout(__decorate,800);  applyLang();
   window.__codeReq={t:t,q:q,render:render,applyLang:applyLang};
 })();
 </script>
