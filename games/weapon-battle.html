@@ -746,6 +746,11 @@ class Shield extends Weapon{
 
 // ================= 金剑 =================
 class GoldSword extends Weapon{
+  takeHit(dmg,attacker,kind){
+    if(this.invuln>0)return false;
+    if(this.hp<500){ let abs=0; for(let i=frags.length-1;i>=0&&abs<dmg;i--){ const f=frags[i]; if(f.owner===this&&f.orbit){ abs+=2; frags.splice(i,1); this.returned++; } } dmg=Math.max(0,dmg-abs); if(dmg<=0){ txt(this.x,this.y-60,'碎片格挡','#5ce1ff'); return 'guard'; } }
+    return super.takeHit(dmg,attacker,kind);
+  }
   constructor(x,y){
     super('金剑','#ffd84a',x,y);
     this.hp=this.maxHp=1000;
@@ -765,7 +770,7 @@ class GoldSword extends Weapon{
       if(ok){ txt(foe.x,foe.y-44,'-5','#ffd84a'); part(foe.x,foe.y,'#ffd84a',10); }
       sfxSweep();
       this.hitCount++;
-      if(this.hitCount>=50) this.shatter();
+      if(this.hitCount>=30) this.shatter();
     }
   }
   shatter(){
@@ -803,7 +808,7 @@ class GoldSword extends Weapon{
       if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,r+6,0,6.28);ctx.fill();}
       const bw=60,bh=6,bx=this.x-bw/2,by=this.y+r+16;
       ctx.fillStyle='#101010';ctx.fillRect(bx-1,by-1,bw+2,bh+2);
-      const rt=(50-this.hitCount)/50;
+      const rt=(30-this.hitCount)/30;
       ctx.fillStyle=rt>0.5?'#5dd35d':(rt>0.25?'#ffd166':'#ff3b4e');
       ctx.fillRect(bx,by,bw*Math.min(1,rt),bh);
     }
@@ -815,26 +820,36 @@ function updateFrags(dt){
   for(let i=frags.length-1;i>=0;i--){
     const f=frags[i],o=f.owner;
     if(!o||o.hp<=0){frags.splice(i,1);continue;}
+    if(f.orbit){ f.orbT+=dt; f.orbA+=dt*3.2; f.x=o.x+Math.cos(f.orbA)*f.orbR; f.y=o.y+Math.sin(f.orbA)*f.orbR;
+      if(f.orbT>=8){ f.orbit=false; const ra8=Math.atan2(o.y-f.y,o.x-f.x); f.vx=Math.cos(ra8)*1600; f.vy=Math.sin(ra8)*1600; }
+      for(let ai=arrows.length-1; ai>=0; ai--){ const a=arrows[ai]; if(Math.hypot(a.x-f.x,a.y-f.y)<18){
+        const near=frags.map(function(g){return g;}).filter(function(g){return g.owner===o;}).sort(function(p,q){return Math.hypot(p.x-f.x,p.y-f.y)-Math.hypot(q.x-f.x,q.y-f.y);}).slice(0,10);
+        for(const it of near){ const ix=frags.indexOf(it); if(ix>=0){ frags.splice(ix,1); o.returned++; } }
+        a.owner=o; const bk=Math.atan2(-a.vy,-a.vx); a.x=o.x+Math.cos(bk)*60; a.y=o.y+Math.sin(bk)*60; a.vx=-a.vx*1.2; a.vy=-a.vy*1.2; a.life=1.6; txt(o.x,o.y-70,'碎片反弹!','#ffd84a'); break; } }
+    } else {
     f.x+=f.vx*dt;f.y+=f.vy*dt;
     if(f.x<AR.x+8){f.x=AR.x+8;f.vx=Math.abs(f.vx);}
     if(f.x>AR.x+AR.w-8){f.x=AR.x+AR.w-8;f.vx=-Math.abs(f.vx);}
     if(f.y<AR.y+8){f.y=AR.y+8;f.vy=Math.abs(f.vy);}
     if(f.y>AR.y+AR.h-8){f.y=AR.y+AR.h-8;f.vy=-Math.abs(f.vy);}
+    }
     if(f.cd>0)f.cd-=dt;
     if(f.ret>0)f.ret-=dt;
     for(let k=0;k<F.length;k++){
       const e=F[k];
       if(e===o||e.team===o.team||e.hp<=0)continue;
-      if(f.cd<=0&&Math.hypot(e.x-f.x,e.y-f.y)<e.r+14){
+      if(!(o.hp<500&&f.orbit)&&f.cd<=0&&Math.hypot(e.x-f.x,e.y-f.y)<e.r+14){
         e.takeHit(2,o,'frag');txt(e.x,e.y-40,'碎片 -2','#ffd84a');part(f.x,f.y,'#ffd84a',8);f.cd=.25;
       }
     }
     if(o.retT>=8){ const ra=Math.atan2(o.y-f.y,o.x-f.x); f.vx=Math.cos(ra)*2600; f.vy=Math.sin(ra)*2600; f.ret=0; }
-    if(f.ret<=0&&Math.hypot(o.x-f.x,o.y-f.y)<o.r+14){
+    if(!f.orbit&&f.ret<=0&&Math.hypot(o.x-f.x,o.y-f.y)<o.r+14&&!f._orb){
+      f._orb=true; f.orbit=true; f.orbA=Math.random()*6.28; f.orbT=0; f.orbR=o.r+26+Math.random()*16; f.cd=0; continue; }
+    if(!f.orbit&&f.ret<=0&&Math.hypot(o.x-f.x,o.y-f.y)<o.r+14){
       frags.splice(i,1);o.returned++;
       part(o.x,o.y,'#ffd84a',6);snd(760,.06,'triangle',.08,1200);
       if(o.returned>=o.total){
-        o.broken=false;o.returned=0;o.hitCount=0;const __a=Math.random()*6.28;o.vx=Math.cos(__a)*o.speed;o.vy=Math.sin(__a)*o.speed;
+        o.broken=false;o.returned=0;o.hitCount=0; o.hp=Math.min(o.maxHp,o.hp+100); txt(o.x,o.y-92,'+100','#7dff9b');const __a=Math.random()*6.28;o.vx=Math.cos(__a)*o.speed;o.vy=Math.sin(__a)*o.speed;
         txt(o.x,o.y-70,'冲击波!','#ffd84a');part(o.x,o.y,'#ffd84a',40);shake=18;snd(180,.45,'sawtooth',.16,90);
         for(let k=0;k<F.length;k++){const e=F[k];if(e===o||e.team===o.team||e.hp<=0)continue;e.takeHit(20,o,'wave');txt(e.x,e.y-50,'-20','#ffd84a');}
       }
@@ -1566,7 +1581,7 @@ function draw(){
   if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   drawArena();
   F.forEach(function(f){ if(f&&f.hp>0)f.draw(); });
-  frags.forEach(function(f){ if(f.col){ ctx.fillStyle=f.col; ctx.fillRect(f.x-3,f.y-3,6,6); } else { blit(TEX.gold,f.x,f.y,Math.atan2(f.vy,f.vx)-TIP.gold,34); } });
+  frags.forEach(function(f){ if(f.col){ ctx.fillStyle=(f.orbit&&f.owner&&f.owner.hp<500)?'#5ce1ff':f.col; ctx.fillRect(f.x-3,f.y-3,6,6); } else { blit(TEX.gold,f.x,f.y,Math.atan2(f.vy,f.vx)-TIP.gold,34); } });
   arrows.forEach(function(a){ blit(TEX.arrow,a.x,a.y,Math.atan2(a.vy,a.vx)-TIP.arrow,44); });
   shockwaves.forEach(function(w){ ctx.globalAlpha=Math.max(0,1-w.r/640); ctx.strokeStyle=w.col||'#ff3b4e'; ctx.lineWidth=w.visual?12:8; ctx.beginPath(); ctx.arc(w.x,w.y,w.r,0,6.28); ctx.stroke(); ctx.globalAlpha=1; });
   skySwords.forEach(function(s){ ctx.save();ctx.globalAlpha=.9;ctx.fillStyle='#b06cff';ctx.beginPath();ctx.moveTo(s.x,s.y+30);ctx.lineTo(s.x+8,s.y-30);ctx.lineTo(s.x-8,s.y-30);ctx.closePath();ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.restore(); });
