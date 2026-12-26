@@ -22,7 +22,7 @@ ja:{login:'先にサイトでログインしてください（下のボタン）
 let L=localStorage.getItem('cl_lang')||'zh'; const t=k=>T[L][k]||k;
 const ls=document.getElementById('lang'); ls.value=L; ls.onchange=()=>{L=ls.value;localStorage.setItem('cl_lang',L);main();};
 const esc=s=>String(s==null?'':s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
-async function api(path,opt){
+async function rpc(name,body){ const r=await fetch(SB+'/rest/v1/rpc/'+name,{method:'POST',headers:{'apikey':ANON,'Authorization':'Bearer '+ANON,'Content-Type':'application/json'},body:JSON.stringify(body||{})}); return await r.json(); }\nasync function api(path,opt){
   const h={'apikey':ANON,'Authorization':'Bearer '+ANON,'Content-Type':'application/json','Prefer':'return=representation'};
   const r=await fetch(SB+'/rest/v1/'+path,Object.assign({headers:h},opt||{}));
   return await r.json();
@@ -32,9 +32,9 @@ async function main(){
   const box=document.getElementById('content');
   const tk=localStorage.getItem('abyssSession')||'';
   let uid=null,uname='',isBoss=false;
-  if(tk){ try{ const s=(await api('app_sessions?select=*&token=eq.'+tk))[0]; if(s){ uid=s.user_id; const u=(await api('app_users?select=*&id=eq.'+uid))[0]||{}; uname=u.username||''; isBoss=(u.role==='admin'||u.role==='owner'); } }catch(e){} }
+  if(tk){ try{ const r=await rpc('auth_me',{p_token:tk}); if(r&&r.ok&&r.user){ uid=r.user.id; uname=r.user.username||''; isBoss=(r.user.role==='admin'||r.user.role==='owner'); } }catch(e){} }
   window.__state={uid:uid,uname:uname,isBoss:isBoss};
-  if(!uid){ box.innerHTML='<div class="card">'+t('login')+'<div style="margin-top:8px"><a href="index.html"><button>'+t('goLogin')+'</button></a></div></div>'; return; }
+  if(!uid){ box.innerHTML='<div class="card"><b>登录 / 注册</b><div style="margin:8px 0"><input id="clU" placeholder="用户名" style="padding:6px;border-radius:6px;border:1px solid #2b5a78;background:#0b1b29;color:#cfe"></div><div style="margin:8px 0"><input id="clP" type="password" placeholder="密码" style="padding:6px;border-radius:6px;border:1px solid #2b5a78;background:#0b1b29;color:#cfe"></div><button onclick="clLogin()">登录</button><button onclick="clReg()">注册</button><div class="small" style="margin-top:6px">'+t('login')+'</div></div>'; return; }
   let html='<div class="small">👤 '+esc(uname)+(isBoss?' · 站主':'')+'</div>';
   // 游戏列表：站主/作者可下载；其他人可申请
   const games=await api('games?select=id,name,author,url,mobile_url,src_url&order=id.desc&limit=100');
@@ -54,7 +54,10 @@ async function main(){
     for(const r of pend){ html+='<div class="card"><div class="small">'+esc(r.requester_name)+' → '+esc(r.game_title||('#'+r.game_id))+'</div><div class="small">'+esc(r.reason||'')+'</div><div style="margin-top:6px"><button onclick="clDecide(\''+r.id+'\',\'always\')">'+t('approve')+'</button><button onclick="clDecide(\''+r.id+'\',\'once\')">'+t('approveOnce')+'</button><button onclick="clDecide(\''+r.id+'\',\'reject\')">'+t('reject')+'</button></div></div>'; } }
   box.innerHTML=html;
 }
-window.clReq=async function(gid){ const why=prompt(t('reason')||'reason'); if(why===null)return; const st=window.__state; await api('code_requests',{method:'POST',body:JSON.stringify({game_id:gid,game_title:'',requester_id:st.uid,requester_name:st.uname,reason:why,status:'pending',mode:'always'})}); alert('ok'); main(); };
+window.clLogin=async function(){ const u=document.getElementById('clU').value.trim(), p=document.getElementById('clP').value; if(!u||!p){alert('请输入用户名和密码');return;}
+  try{ const r=await rpc('auth_login',{p_username:u,p_password:p,p_device:'web'}); if(r&&r.token){ localStorage.setItem('abyssSession',r.token); location.reload(); } else alert('登录失败: '+JSON.stringify(r)); }catch(e){ alert('登录异常: '+e.message); } };
+window.clReg=async function(){ const u=document.getElementById('clU').value.trim(), p=document.getElementById('clP').value; if(!u||!p){alert('请输入用户名和密码');return;}
+  try{ const r=await rpc('auth_register',{p_username:u,p_password:p,p_role_pwd:'',p_device:'web'}); if(r&&r.token){ localStorage.setItem('abyssSession',r.token); location.reload(); } else alert('注册: '+JSON.stringify(r)); }catch(e){ alert('注册异常: '+e.message); } };window.clReq=async function(gid){ const why=prompt(t('reason')||'reason'); if(why===null)return; const st=window.__state; await api('code_requests',{method:'POST',body:JSON.stringify({game_id:gid,game_title:'',requester_id:st.uid,requester_name:st.uname,reason:why,status:'pending',mode:'always'})}); alert('ok'); main(); };
 window.clDecide=async function(id,mode){
   if(mode==='reject'){ await api('code_requests?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'rejected',decided_at:new Date().toISOString()})}); }
   else { const r=(await api('code_requests?id=eq.'+id))[0]; await api('code_requests?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'approved',mode:mode,decided_at:new Date().toISOString()})}); await api('code_access',{method:'POST',body:JSON.stringify({game_id:r.game_id,user_id:r.requester_id,mode:mode})}); }
