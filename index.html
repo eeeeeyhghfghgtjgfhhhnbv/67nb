@@ -3088,7 +3088,28 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       if(u&&!isBoss&&!isAuthor){ await q('code_access?game_id=eq.'+g.id+'&user_id=eq.'+u.id,{method:'PATCH',body:JSON.stringify({viewed_at:new Date().toISOString()})}); } }
     const b1=document.getElementById('__dlSrc'); if(b1)b1.onclick=dlSrc;
     const b2=document.getElementById('__dlRun'); if(b2)b2.onclick=function(){ if(g.url) window.open(g.url,'_blank'); else alert('无运行版'); };
-  }  applyLang();
+  }  // ---- 全站常见文案自动翻译 ----
+  const TXT={
+    '首页':{en:'Home',ja:'ホーム'},'游戏库':{en:'Games',ja:'ゲーム'},'搜索':{en:'Search',ja:'検索'},'登录':{en:'Sign in',ja:'ログイン'},
+    '注册':{en:'Sign up',ja:'登録'},'退出':{en:'Log out',ja:'ログアウト'},'添加游戏':{en:'Add game',ja:'ゲーム追加'},'管理':{en:'Manage',ja:'管理'},
+    '评论':{en:'Comments',ja:'コメント'},'评分':{en:'Rating',ja:'評価'},'下载':{en:'Download',ja:'ダウンロード'},'作者':{en:'Author',ja:'作者'},
+    '返回':{en:'Back',ja:'戻る'},'关闭':{en:'Close',ja:'閉じる'},'提交':{en:'Submit',ja:'送信'},'分类':{en:'Category',ja:'カテゴリ'},
+    '热门':{en:'Popular',ja:'人気'},'最新':{en:'New',ja:'新着'},'公告':{en:'Notice',ja:'お知らせ'},'排行榜':{en:'Ranking',ja:'ランキング'},
+    '我的':{en:'Mine',ja:'マイページ'},'设置':{en:'Settings',ja:'設定'},'开始游戏':{en:'Play',ja:'プレイ'},'详情':{en:'Details',ja:'詳細'}
+  };
+  const origApply=applyLang;
+  function translateNodes(){
+    if(lang==='zh')return;
+    const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null);
+    let n; while((n=w.nextNode())){
+      const s=(n.nodeValue||'').trim(); if(!s||s.length>12)continue;
+      const m=TXT[s]; if(m&&m[lang]) n.nodeValue=(n.nodeValue||'').replace(s,m[lang]);
+    }
+  }
+  const _al=applyLang;
+  applyLang=function(){ _al(); try{ translateNodes(); }catch(e){} };
+  window.__t=function(){ applyLang(); };
+  new MutationObserver(function(){ if(lang!=='zh') try{ translateNodes(); }catch(e){} }).observe(document.body,{childList:true,subtree:true});  applyLang();
   window.__codeReq={t:t,q:q,render:render,applyLang:applyLang};
 })();
 </script>
@@ -4061,7 +4082,28 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       if(u&&!isBoss&&!isAuthor){ await q('code_access?game_id=eq.'+g.id+'&user_id=eq.'+u.id,{method:'PATCH',body:JSON.stringify({viewed_at:new Date().toISOString()})}); } }
     const b1=document.getElementById('__dlSrc'); if(b1)b1.onclick=dlSrc;
     const b2=document.getElementById('__dlRun'); if(b2)b2.onclick=function(){ if(g.url) window.open(g.url,'_blank'); else alert('无运行版'); };
-  }  applyLang();
+  }  // ---- 全站常见文案自动翻译 ----
+  const TXT={
+    '首页':{en:'Home',ja:'ホーム'},'游戏库':{en:'Games',ja:'ゲーム'},'搜索':{en:'Search',ja:'検索'},'登录':{en:'Sign in',ja:'ログイン'},
+    '注册':{en:'Sign up',ja:'登録'},'退出':{en:'Log out',ja:'ログアウト'},'添加游戏':{en:'Add game',ja:'ゲーム追加'},'管理':{en:'Manage',ja:'管理'},
+    '评论':{en:'Comments',ja:'コメント'},'评分':{en:'Rating',ja:'評価'},'下载':{en:'Download',ja:'ダウンロード'},'作者':{en:'Author',ja:'作者'},
+    '返回':{en:'Back',ja:'戻る'},'关闭':{en:'Close',ja:'閉じる'},'提交':{en:'Submit',ja:'送信'},'分类':{en:'Category',ja:'カテゴリ'},
+    '热门':{en:'Popular',ja:'人気'},'最新':{en:'New',ja:'新着'},'公告':{en:'Notice',ja:'お知らせ'},'排行榜':{en:'Ranking',ja:'ランキング'},
+    '我的':{en:'Mine',ja:'マイページ'},'设置':{en:'Settings',ja:'設定'},'开始游戏':{en:'Play',ja:'プレイ'},'详情':{en:'Details',ja:'詳細'}
+  };
+  const origApply=applyLang;
+  function translateNodes(){
+    if(lang==='zh')return;
+    const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null);
+    let n; while((n=w.nextNode())){
+      const s=(n.nodeValue||'').trim(); if(!s||s.length>12)continue;
+      const m=TXT[s]; if(m&&m[lang]) n.nodeValue=(n.nodeValue||'').replace(s,m[lang]);
+    }
+  }
+  const _al=applyLang;
+  applyLang=function(){ _al(); try{ translateNodes(); }catch(e){} };
+  window.__t=function(){ applyLang(); };
+  new MutationObserver(function(){ if(lang!=='zh') try{ translateNodes(); }catch(e){} }).observe(document.body,{childList:true,subtree:true});  applyLang();
   window.__codeReq={t:t,q:q,render:render,applyLang:applyLang};
 })();
 </script>
@@ -4467,7 +4509,28 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       if(u&&!isBoss&&!isAuthor){ await q('code_access?game_id=eq.'+g.id+'&user_id=eq.'+u.id,{method:'PATCH',body:JSON.stringify({viewed_at:new Date().toISOString()})}); } }
     const b1=document.getElementById('__dlSrc'); if(b1)b1.onclick=dlSrc;
     const b2=document.getElementById('__dlRun'); if(b2)b2.onclick=function(){ if(g.url) window.open(g.url,'_blank'); else alert('无运行版'); };
-  }  applyLang();
+  }  // ---- 全站常见文案自动翻译 ----
+  const TXT={
+    '首页':{en:'Home',ja:'ホーム'},'游戏库':{en:'Games',ja:'ゲーム'},'搜索':{en:'Search',ja:'検索'},'登录':{en:'Sign in',ja:'ログイン'},
+    '注册':{en:'Sign up',ja:'登録'},'退出':{en:'Log out',ja:'ログアウト'},'添加游戏':{en:'Add game',ja:'ゲーム追加'},'管理':{en:'Manage',ja:'管理'},
+    '评论':{en:'Comments',ja:'コメント'},'评分':{en:'Rating',ja:'評価'},'下载':{en:'Download',ja:'ダウンロード'},'作者':{en:'Author',ja:'作者'},
+    '返回':{en:'Back',ja:'戻る'},'关闭':{en:'Close',ja:'閉じる'},'提交':{en:'Submit',ja:'送信'},'分类':{en:'Category',ja:'カテゴリ'},
+    '热门':{en:'Popular',ja:'人気'},'最新':{en:'New',ja:'新着'},'公告':{en:'Notice',ja:'お知らせ'},'排行榜':{en:'Ranking',ja:'ランキング'},
+    '我的':{en:'Mine',ja:'マイページ'},'设置':{en:'Settings',ja:'設定'},'开始游戏':{en:'Play',ja:'プレイ'},'详情':{en:'Details',ja:'詳細'}
+  };
+  const origApply=applyLang;
+  function translateNodes(){
+    if(lang==='zh')return;
+    const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null);
+    let n; while((n=w.nextNode())){
+      const s=(n.nodeValue||'').trim(); if(!s||s.length>12)continue;
+      const m=TXT[s]; if(m&&m[lang]) n.nodeValue=(n.nodeValue||'').replace(s,m[lang]);
+    }
+  }
+  const _al=applyLang;
+  applyLang=function(){ _al(); try{ translateNodes(); }catch(e){} };
+  window.__t=function(){ applyLang(); };
+  new MutationObserver(function(){ if(lang!=='zh') try{ translateNodes(); }catch(e){} }).observe(document.body,{childList:true,subtree:true});  applyLang();
   window.__codeReq={t:t,q:q,render:render,applyLang:applyLang};
 })();
 </script>
