@@ -20,6 +20,7 @@ a{color:#8fe6ff}
   <div id="auMsg" class="small" style="margin-top:6px"></div>
 </div>
 <script>
+(function(){
 const SB='https://ccnlbrhgobsvbubxzvhy.supabase.co', ANON='sb_publishable_WV5qqVimsI78WjnW0cmmtA_ImuOKMK0';
 const SKEY='sb-ccnlbrhgobsvbubxzvhy-auth-token';
 async function authCall(path,body){
@@ -33,6 +34,7 @@ async function doLogin(){
   if(j.access_token){ localStorage.setItem(SKEY,JSON.stringify({access_token:j.access_token,refresh_token:j.refresh_token,user:j.user,expires_at:j.expires_at})); location.reload(); }
   else document.getElementById('auMsg').textContent='登录失败: '+(j.error_description||j.msg||j.error||JSON.stringify(j));
 }
+window.doLogin=doLogin; window.doSignup=doSignup;
 async function doSignup(){
   const e=document.getElementById('auEmail').value.trim(), p=document.getElementById('auPass').value;
   if(!e||!p){ document.getElementById('auMsg').textContent='请填写邮箱和密码'; return; }
@@ -40,6 +42,7 @@ async function doSignup(){
   if(j.access_token){ localStorage.setItem(SKEY,JSON.stringify({access_token:j.access_token,refresh_token:j.refresh_token,user:j.user,expires_at:j.expires_at})); location.reload(); }
   else document.getElementById('auMsg').textContent='注册结果: '+(j.msg||j.error_description||j.error||JSON.stringify(j));
 }
+})();
 </script>\n<div id="who" class="small"></div>
 <div id="list"></div>
 <script>
