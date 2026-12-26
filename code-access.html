@@ -54,7 +54,8 @@ async function main(){
     for(const r of pend){ html+='<div class="card"><div class="small">'+esc(r.requester_name)+' → '+esc(r.game_title||('#'+r.game_id))+'</div><div class="small">'+esc(r.reason||'')+'</div><div style="margin-top:6px"><button onclick="clDecide(\''+r.id+'\',\'always\')">'+t('approve')+'</button><button onclick="clDecide(\''+r.id+'\',\'once\')">'+t('approveOnce')+'</button><button onclick="clDecide(\''+r.id+'\',\'reject\')">'+t('reject')+'</button></div></div>'; } }
   box.innerHTML=html;
 }
-window.clReq=async function(gid){ const why=prompt(t('reason')||'reason'); if(why===null)return; const st=window.__state; await api('code_requests',{method:'POST',body:JSON.stringify({game_id:gid,game_title:'',requester_id:st.uid,requester_name:st.uname,reason:why,status:'pending',mode:'always'})}); alert('ok'); main(); };\nwindow.clDecide=async function(id,mode){
+window.clReq=async function(gid){ const why=prompt(t('reason')||'reason'); if(why===null)return; const st=window.__state; await api('code_requests',{method:'POST',body:JSON.stringify({game_id:gid,game_title:'',requester_id:st.uid,requester_name:st.uname,reason:why,status:'pending',mode:'always'})}); alert('ok'); main(); };
+window.clDecide=async function(id,mode){
   if(mode==='reject'){ await api('code_requests?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'rejected',decided_at:new Date().toISOString()})}); }
   else { const r=(await api('code_requests?id=eq.'+id))[0]; await api('code_requests?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'approved',mode:mode,decided_at:new Date().toISOString()})}); await api('code_access',{method:'POST',body:JSON.stringify({game_id:r.game_id,user_id:r.requester_id,mode:mode})}); }
   main();
