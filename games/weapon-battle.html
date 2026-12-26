@@ -830,7 +830,7 @@ function goldDone(o){
 }
 function updateFrags(dt){
   for(let i=frags.length-1;i>=0;i--){
-    const f=frags[i],o=f.owner;
+    const f=frags[i]; if(!f)continue; const o=f.owner;
     if(!o||o.hp<=0){frags.splice(i,1);continue;}
     if(f.orbit){ f.orbT+=dt; f.orbA+=dt*3.2; f.x=o.x+Math.cos(f.orbA)*f.orbR; f.y=o.y+Math.sin(f.orbA)*f.orbR;
       if(f.orbT>=8){ f.orbit=false; const ra8=Math.atan2(o.y-f.y,o.x-f.x); f.vx=Math.cos(ra8)*1600; f.vy=Math.sin(ra8)*1600; }
