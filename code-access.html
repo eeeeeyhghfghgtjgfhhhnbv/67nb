@@ -16,9 +16,9 @@ a{color:#8fe6ff}
 <script>
 (function(){
 const SB='https://ccnlbrhgobsvbubxzvhy.supabase.co', ANON='sb_publishable_WV5qqVimsI78WjnW0cmmtA_ImuOKMK0';
-const T={zh:{login:'请先在网站登录（点下面按钮去登录）',goLogin:'去网站登录',mine:'我的申请',pending:'待审批（站主/作者）',approve:'批准·永久',approveOnce:'批准·仅一次',reject:'拒绝',dlSrc:'下载源码',dlRun:'下载运行版',none:'暂无',status:{pending:'待审批',approved:'已批准',rejected:'已拒绝'},srcFail:'签名失败'},
-en:{login:'Please sign in on the site first (use the button below)',goLogin:'Go to site login',mine:'My requests',pending:'Pending (owner/author)',approve:'Approve forever',approveOnce:'Approve once',reject:'Reject',dlSrc:'Download source',dlRun:'Download build',none:'None',status:{pending:'pending',approved:'approved',rejected:'rejected'},srcFail:'sign failed'},
-ja:{login:'先にサイトでログインしてください（下のボタン）',goLogin:'サイトのログインへ',mine:'自分の申請',pending:'承認待ち（所有者/作者）',approve:'承認（永久）',approveOnce:'承認（1回）',reject:'拒否',dlSrc:'ソースDL',dlRun:'実行版DL',none:'なし',status:{pending:'待ち',approved:'承認済',rejected:'却下'},srcFail:'署名失敗'}};
+const T={zh:{login:'请先在网站登录（点下面按钮去登录）',goLogin:'去网站登录',mine:'我的申请',pending:'待审批（站主/作者）',req:'申请查看',reason:'理由',approve:'批准·永久',approveOnce:'批准·仅一次',reject:'拒绝',dlSrc:'下载源码',dlRun:'下载运行版',none:'暂无',status:{pending:'待审批',approved:'已批准',rejected:'已拒绝'},srcFail:'签名失败'},
+en:{login:'Please sign in on the site first (use the button below)',goLogin:'Go to site login',mine:'My requests',pending:'Pending (owner/author)',req:'Request access',reason:'Reason',approve:'Approve forever',approveOnce:'Approve once',reject:'Reject',dlSrc:'Download source',dlRun:'Download build',none:'None',status:{pending:'pending',approved:'approved',rejected:'rejected'},srcFail:'sign failed'},
+ja:{login:'先にサイトでログインしてください（下のボタン）',goLogin:'サイトのログインへ',mine:'自分の申請',pending:'承認待ち（所有者/作者）',req:'閲覧申請',reason:'理由',approve:'承認（永久）',approveOnce:'承認（1回）',reject:'拒否',dlSrc:'ソースDL',dlRun:'実行版DL',none:'なし',status:{pending:'待ち',approved:'承認済',rejected:'却下'},srcFail:'署名失敗'}};
 let L=localStorage.getItem('cl_lang')||'zh'; const t=k=>T[L][k]||k;
 const ls=document.getElementById('lang'); ls.value=L; ls.onchange=()=>{L=ls.value;localStorage.setItem('cl_lang',L);main();};
 const esc=s=>String(s==null?'':s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
@@ -36,6 +36,16 @@ async function main(){
   window.__state={uid:uid,uname:uname,isBoss:isBoss};
   if(!uid){ box.innerHTML='<div class="card">'+t('login')+'<div style="margin-top:8px"><a href="index.html"><button>'+t('goLogin')+'</button></a></div></div>'; return; }
   let html='<div class="small">👤 '+esc(uname)+(isBoss?' · 站主':'')+'</div>';
+  // 游戏列表：站主/作者可下载；其他人可申请
+  const games=await api('games?select=id,name,author,url,mobile_url,src_url&order=id.desc&limit=100');
+  html+='<h3>🎮 游戏</h3>';
+  for(const g of games){
+    const isAuthor=(g.author===uname);
+    html+='<div class="card"><div class="row"><b>'+esc(g.name)+'</b><span class="small">'+esc(g.author||'')+'</span></div>';
+    if(isBoss||isAuthor){ html+='<div style="margin-top:6px"><button onclick="clDl('+g.id+',\'src\')">'+t('dlSrc')+'</button><button onclick="clDl('+g.id+',\'run\')">'+t('dlRun')+'</button></div>'; }
+    else { html+='<div style="margin-top:6px"><button onclick="clReq('+g.id+')">'+t('req')+'</button></div>'; }
+    html+='</div>';
+  }
   const mine=await api('code_requests?select=*&requester_id=eq.'+uid+'&order=created_at.desc');
   html+='<h3>'+t('mine')+'</h3>'+(mine.length?'':'<div class="small">'+t('none')+'</div>');
   for(const r of mine){ html+='<div class="card"><div class="row"><b>'+esc(r.game_title||('#'+r.game_id))+'</b><span class="small">'+(T[L].status[r.status]||r.status)+'</span></div><div class="small">'+esc(r.reason||'')+'</div>'+(r.status==='approved'?'<div style="margin-top:6px"><button onclick="clDl('+r.game_id+',\'src\')">'+t('dlSrc')+'</button><button onclick="clDl('+r.game_id+',\'run\')">'+t('dlRun')+'</button></div>':'')+'</div>'; }
@@ -44,7 +54,7 @@ async function main(){
     for(const r of pend){ html+='<div class="card"><div class="small">'+esc(r.requester_name)+' → '+esc(r.game_title||('#'+r.game_id))+'</div><div class="small">'+esc(r.reason||'')+'</div><div style="margin-top:6px"><button onclick="clDecide(\''+r.id+'\',\'always\')">'+t('approve')+'</button><button onclick="clDecide(\''+r.id+'\',\'once\')">'+t('approveOnce')+'</button><button onclick="clDecide(\''+r.id+'\',\'reject\')">'+t('reject')+'</button></div></div>'; } }
   box.innerHTML=html;
 }
-window.clDecide=async function(id,mode){
+window.clReq=async function(gid){ const why=prompt(t('reason')||'reason'); if(why===null)return; const st=window.__state; await api('code_requests',{method:'POST',body:JSON.stringify({game_id:gid,game_title:'',requester_id:st.uid,requester_name:st.uname,reason:why,status:'pending',mode:'always'})}); alert('ok'); main(); };\nwindow.clDecide=async function(id,mode){
   if(mode==='reject'){ await api('code_requests?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'rejected',decided_at:new Date().toISOString()})}); }
   else { const r=(await api('code_requests?id=eq.'+id))[0]; await api('code_requests?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'approved',mode:mode,decided_at:new Date().toISOString()})}); await api('code_access',{method:'POST',body:JSON.stringify({game_id:r.game_id,user_id:r.requester_id,mode:mode})}); }
   main();
