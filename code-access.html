@@ -12,7 +12,35 @@ a{color:#8fe6ff}
 .small{font-size:12px;color:#8aa6bd}
 </style></head><body>
 <h1>📄 代码权限中心 <select id="lang" style="float:right"><option value="zh">中文</option><option value="en">EN</option><option value="ja">日本語</option></select></h1>
-<div id="who" class="small"></div>
+<div id="authBox" style="display:none" class="card">
+  <b>登录 / 注册</b>
+  <div style="margin:8px 0"><input id="auEmail" placeholder="邮箱" style="width:60%;padding:6px;border-radius:6px;border:1px solid #2b5a78;background:#0b1b29;color:#cfe"></div>
+  <div style="margin:8px 0"><input id="auPass" type="password" placeholder="密码" style="width:60%;padding:6px;border-radius:6px;border:1px solid #2b5a78;background:#0b1b29;color:#cfe"></div>
+  <button onclick="doLogin()">登录</button><button onclick="doSignup()">注册</button>
+  <div id="auMsg" class="small" style="margin-top:6px"></div>
+</div>
+<script>
+const SB='https://ccnlbrhgobsvbubxzvhy.supabase.co', ANON='sb_publishable_WV5qqVimsI78WjnW0cmmtA_ImuOKMK0';
+const SKEY='sb-ccnlbrhgobsvbubxzvhy-auth-token';
+async function authCall(path,body){
+  const r=await fetch(SB+'/auth/v1/'+path,{method:'POST',headers:{'apikey':ANON,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  return await r.json();
+}
+async function doLogin(){
+  const e=document.getElementById('auEmail').value.trim(), p=document.getElementById('auPass').value;
+  if(!e||!p){ document.getElementById('auMsg').textContent='请填写邮箱和密码'; return; }
+  const j=await authCall('token?grant_type=password',{email:e,password:p});
+  if(j.access_token){ localStorage.setItem(SKEY,JSON.stringify({access_token:j.access_token,refresh_token:j.refresh_token,user:j.user,expires_at:j.expires_at})); location.reload(); }
+  else document.getElementById('auMsg').textContent='登录失败: '+(j.error_description||j.msg||j.error||JSON.stringify(j));
+}
+async function doSignup(){
+  const e=document.getElementById('auEmail').value.trim(), p=document.getElementById('auPass').value;
+  if(!e||!p){ document.getElementById('auMsg').textContent='请填写邮箱和密码'; return; }
+  const j=await authCall('signup',{email:e,password:p});
+  if(j.access_token){ localStorage.setItem(SKEY,JSON.stringify({access_token:j.access_token,refresh_token:j.refresh_token,user:j.user,expires_at:j.expires_at})); location.reload(); }
+  else document.getElementById('auMsg').textContent='注册结果: '+(j.msg||j.error_description||j.error||JSON.stringify(j));
+}
+</script>\n<div id="who" class="small"></div>
 <div id="list"></div>
 <script>
 const SB='https://ccnlbrhgobsvbubxzvhy.supabase.co', ANON='sb_publishable_WV5qqVimsI78WjnW0cmmtA_ImuOKMK0';
@@ -25,7 +53,7 @@ function session(){ try{ const raw=localStorage.getItem('sb-ccnlbrhgobsvbubxzvhy
 async function api(path,opt){ const s=session(); const H={'apikey':ANON,'Content-Type':'application/json','Prefer':'return=representation'}; if(s&&s.access_token)H.Authorization='Bearer '+s.access_token; else H.Authorization='Bearer '+ANON; const r=await fetch(SB+'/rest/v1/'+path,Object.assign({headers:H},opt||{})); return await r.json(); }
 (async function(){
   const s=session(); const box=document.getElementById('list'), who=document.getElementById('who');
-  if(!s){ who.textContent=t('login'); return; }
+  if(!s){ who.textContent=t('login'); document.getElementById('authBox').style.display='block'; return; }
   const uid=s.user&&s.user.id;
   let me=null; try{ me=(await api('app_users?select=*&id=eq.'+uid))[0]||null; }catch(e){}
   const uname=me?me.username:(s.user&&s.user.email)||'';
