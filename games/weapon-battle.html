@@ -759,13 +759,13 @@ class GoldSword extends Weapon{
     this.move(dt);
     this.atkCd-=dt;
     if(this.atkCd<=0&&this.dist(foe)-foe.r<16*U){
-      this.atkCd=0.30; this.swingAtk(foe);
+      this.atkCd=0.10; this.swingAtk(foe);
       this.swingAtk(foe);
-      const ok=foe.takeHit(10,this,'slash');
-      if(ok){ txt(foe.x,foe.y-44,'-10','#ffd84a'); part(foe.x,foe.y,'#ffd84a',10); }
+      const ok=foe.takeHit(5,this,'slash');
+      if(ok){ txt(foe.x,foe.y-44,'-5','#ffd84a'); part(foe.x,foe.y,'#ffd84a',10); }
       sfxSweep();
       this.hitCount++;
-      if(this.hitCount>=10) this.shatter();
+      if(this.hitCount>=50) this.shatter();
     }
   }
   shatter(){
@@ -803,7 +803,7 @@ class GoldSword extends Weapon{
       if(this.hitFlash>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(this.x,this.y,r+6,0,6.28);ctx.fill();}
       const bw=60,bh=6,bx=this.x-bw/2,by=this.y+r+16;
       ctx.fillStyle='#101010';ctx.fillRect(bx-1,by-1,bw+2,bh+2);
-      const rt=(10-this.hitCount)/10;
+      const rt=(50-this.hitCount)/50;
       ctx.fillStyle=rt>0.5?'#5dd35d':(rt>0.25?'#ffd166':'#ff3b4e');
       ctx.fillRect(bx,by,bw*Math.min(1,rt),bh);
     }
@@ -826,7 +826,7 @@ function updateFrags(dt){
       const e=F[k];
       if(e===o||e.team===o.team||e.hp<=0)continue;
       if(f.cd<=0&&Math.hypot(e.x-f.x,e.y-f.y)<e.r+14){
-        e.takeHit(1,o,'frag');txt(e.x,e.y-40,'碎片 -1','#ffd84a');part(f.x,f.y,'#ffd84a',8);f.cd=.25;
+        e.takeHit(2,o,'frag');txt(e.x,e.y-40,'碎片 -2','#ffd84a');part(f.x,f.y,'#ffd84a',8);f.cd=.25;
       }
     }
     if(o.retT>=8){ const ra=Math.atan2(o.y-f.y,o.x-f.x); f.vx=Math.cos(ra)*2600; f.vy=Math.sin(ra)*2600; f.ret=0; }
