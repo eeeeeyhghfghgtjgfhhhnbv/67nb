@@ -1,0 +1,70 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>坦克动荡</title>
+<style>html,body{margin:0;height:100%;background:#0b1218;color:#cfe;font-family:system-ui,"Microsoft YaHei";overflow:hidden}
+canvas{display:block;margin:0 auto;background:#16232b}
+#hud{position:fixed;top:8px;left:12px;font-size:14px;text-shadow:0 0 4px #000}
+button{padding:6px 12px;border-radius:8px;border:1px solid #2b5a78;background:#123248;color:#cfe;cursor:pointer}</style></head>
+<body><div id="hud">WASD 移动 · 鼠标瞄准 · 左键开火 · R 重开</div>
+<canvas id="cv" width="960" height="640"></canvas>
+<script>
+const cv=document.getElementById('cv'),g=cv.getContext('2d');
+const W=960,H=640;let keys={},mouse={x:W/2,y:H/2,down:false};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='r')init();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;});
+cv.addEventListener('mousedown',()=>mouse.down=true);addEventListener('mouseup',()=>mouse.down=false);
+let player,enemies,bullets,walls,score,over,spawnT;
+const WALLS=[[0,0,W,20],[0,H-20,W,20],[0,0,20,H],[W-20,0,20,H],[220,120,40,180],[500,80,180,40],[700,300,40,220],[300,420,260,40],[120,300,40,160],[600,480,200,40],[820,140,40,160]];
+function rect(x,y,w,h){return {x,y,w,h};}
+function hit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
+function init(){
+  player={x:80,y:H-120,r:18,hp:100,cd:0,ang:0,speed:2.8};
+  walls=WALLS.map(w=>rect(...w));
+  enemies=[];bullets=[];score=0;over=0;spawnT=0;
+  for(let i=0;i<5;i++)spawnEnemy();
+}
+function spawnEnemy(){
+  for(let t=0;t<50;t++){const x=100+Math.random()*(W-200),y=80+Math.random()*(H-260);
+    const e={x,y,r:18,hp:40,cd:1+Math.random(),ang:Math.random()*6.28,speed:0.9+Math.random()*0.6,ai:1};
+    if(!walls.some(w=>hit(rect(x-20,y-20,40,40),w))&&Math.hypot(x-player.x,y-player.y)>200){enemies.push(e);return;}}
+}
+function shoot(o,ang,owner){bullets.push({x:o.x+Math.cos(ang)*24,y:o.y+Math.sin(ang)*24,vx:Math.cos(ang)*7.5,vy:Math.sin(ang)*7.5,owner,life:120});}
+function step(dt){
+  if(over){ if(mouse.down){init();mouse.down=false;} return; }
+  let dx=0,dy=0;
+  if(keys['a'])dx--;if(keys['d'])dx++;if(keys['w'])dy--;if(keys['s'])dy++;
+  if(dx||dy){const L=Math.hypot(dx,dy);const nx=player.x+dx/L*player.speed,ny=player.y+dy/L*player.speed;
+    const t=rect(nx-player.r,ny-player.r,player.r*2,player.r*2);
+    if(!walls.some(w=>hit(t,w))){player.x=nx;player.y=ny;}}
+  player.ang=Math.atan2(mouse.y-player.y,mouse.x-player.x);
+  player.cd-=dt; if(mouse.down&&player.cd<=0){shoot(player,player.ang,'p');player.cd=0.22;}
+  // enemies AI: 追玩家 + 射击
+  for(const e of enemies){
+    const a=Math.atan2(player.y-e.y,player.x-e.x);e.ang=a;
+    const d=Math.hypot(player.x-e.x,player.y-e.y);
+    if(d>220){const nx=e.x+Math.cos(a)*e.speed,ny=e.y+Math.sin(a)*e.speed;const t=rect(nx-18,ny-18,36,36);
+      if(!walls.some(w=>hit(t,w))){e.x=nx;e.y=ny;}else{e.x+=Math.cos(a+1.57)*e.speed;e.y+=Math.sin(a+1.57)*e.speed;}}
+    e.cd-=dt; if(e.cd<=0&&d<520){shoot(e,a+ (Math.random()-.5)*.2,'e');e.cd=1.1+Math.random();}
+  }
+  for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.x+=b.vx;b.y+=b.vy;b.life--;
+    let dead=b.life<=0||b.x<0||b.y<0||b.x>W||b.y>H;
+    if(!dead&&walls.some(w=>b.x>w.x&&b.x<w.x+w.w&&b.y>w.y&&b.y<w.y+w.h))dead=true;
+    if(!dead&&b.owner==='p'){for(const e of enemies){if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+4){e.hp-=25;dead=true;if(e.hp<=0){enemies.splice(enemies.indexOf(e),1);score+=10;}break;}}}
+    else if(!dead){if(Math.hypot(player.x-b.x,player.y-b.y)<player.r+4){player.hp-=15;dead=true;if(player.hp<=0)over=1;}}
+    if(dead)bullets.splice(i,1);
+  }
+  spawnT+=dt; if(spawnT>3.5&&enemies.length<8){spawnT=0;spawnEnemy();}
+}
+function draw(){
+  g.clearRect(0,0,W,H);g.fillStyle='#16232b';g.fillRect(0,0,W,H);
+  g.fillStyle='#2e4a5e';for(const w of walls)g.fillRect(w.x,w.y,w.w,w.h);
+  const tank=(o,col)=>{g.save();g.translate(o.x,o.y);g.rotate(o.ang);g.fillStyle=col;g.fillRect(-18,-14,36,28);g.fillRect(4,-4,26,8);g.restore();
+    g.fillStyle='#e74c3c';g.fillRect(o.x-20,o.y-28,40*Math.max(0,o.hp)/100,4);};
+  tank(player,'#4fc3f7');
+  for(const e of enemies)tank(e,'#ff7043');
+  g.fillStyle='#ffe082';for(const b of bullets){g.beginPath();g.arc(b.x,b.y,4,0,6.28);g.fill();}
+  g.fillStyle='#cfe';g.font='16px system-ui';g.fillText('分数: '+score+'   敌人: '+enemies.length+'   HP: '+Math.max(0,player.hp),12,H-10);
+  if(over){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.font='bold 46px system-ui';g.textAlign='center';g.fillText('游戏结束  点击重开',W/2,H/2);g.textAlign='left';}
+}
+let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;step(dt);draw();requestAnimationFrame(loop);}
+init();requestAnimationFrame(loop);
+</script></body></html>
