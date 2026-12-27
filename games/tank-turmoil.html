@@ -20,7 +20,7 @@ cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect();mouse.x=e
 cv.addEventListener('mousedown',()=>mouse.down=true);addEventListener('mouseup',()=>mouse.down=false);
 
 addEventListener('keydown',e=>{ if(e.key==='1'){ p2 = p2 ? null : {x:W-70,y:H-110,ang:Math.PI,hp:100,cd:0,color:'#a5d6a7',speed:3.1}; } });
-let p1,p2,enemies,bullets,walls,over,spawnT,score;
+let p1,p2,enemies,bullets,walls,over,spawnT,score,items=[],itemT=0;
 function rect(x,y,w,h,steel,hp){return {x,y,w,h,steel:!!steel,hp:hp||1};}
 function hit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
 function tankBox(o){return rect(o.x-16,o.y-16,32,32);}
@@ -33,7 +33,7 @@ function init(){
     rect(300,420,230,30,0),rect(120,300,30,150,0),rect(600,470,200,30,0),
     rect(820,150,30,150,0),rect(430,250,90,90,1)
   ];
-  enemies=[];bullets=[];score=0;over=0;spawnT=0;
+  enemies=[];bullets=[];score=0;over=0;spawnT=0;items=[];itemT=0;
   for(let i=0;i<4;i++)spawnEnemy();
 }
 function spawnEnemy(){
@@ -50,10 +50,10 @@ function step(dt){
   if(over){ if(mouse.down){init();mouse.down=false;} return; }
   // P1
   let dx=(keys['d']?1:0)-(keys['a']?1:0), dy=(keys['s']?1:0)-(keys['w']?1:0);
-  if(dx||dy){const L=Math.hypot(dx,dy);const nx=p1.x+dx/L*p1.speed,ny=p1.y+dy/L*p1.speed;
+  if(dx||dy){const L=Math.hypot(dx,dy);const sp=(p1.buff==="speed"?p1.speed*1.5:p1.speed);const nx=p1.x+dx/L*sp,ny=p1.y+dy/L*sp;
     const b=tankBox({x:nx,y:ny}); if(!walls.some(w=>hit(b,w))){p1.x=nx;p1.y=ny;} }
   p1.ang=Math.atan2(mouse.y-p1.y,mouse.x-p1.x);
-  p1.cd-=dt; if(mouse.down&&p1.cd<=0){shoot(p1,p1.ang,'p1');p1.cd=0.28;}
+  p1.cd-=dt; if(mouse.down&&p1.cd<=0){shoot(p1,p1.ang,'p1');p1.cd=(p1.buff==='rapid'?0.12:0.28);}
   // P2 (本地双人：按 2 开启)
   if(p2){
     let dx2=(keys['arrowright']?1:0)-(keys['arrowleft']?1:0), dy2=(keys['arrowdown']?1:0)-(keys['arrowup']?1:0);
@@ -71,6 +71,10 @@ function step(dt){
     }
     e.cd-=dt; if(e.cd<=0&&d<560){ shoot(e,a+(Math.random()-.5)*0.25,'e'); e.cd=1.1+Math.random(); }
   }
+  // 道具
+  itemT+=dt; if(itemT>8&&items.length<3){ itemT=0; const ix=120+Math.random()*(W-240),iy=120+Math.random()*(H-240); if(!walls.some(w=>hit(rect(ix-12,iy-12,24,24),w))) items.push({x:ix,y:iy,type:["speed","rapid","shield"][Math.floor(Math.random()*3)]}); }
+  for(let i=items.length-1;i>=0;i--){ if(Math.hypot(p1.x-items[i].x,p1.y-items[i].y)<24){ p1.buff=items[i].type; p1.buffT=8; items.splice(i,1); } }
+  if(p1.buffT>0){ p1.buffT-=dt; if(p1.buffT<=0){p1.buff=null;} }
   // 子弹
   for(let i=bullets.length-1;i>=0;i--){
     const b=bullets[i]; b.x+=b.vx*dt*60; b.y+=b.vy*dt*60; b.life-=dt;
@@ -88,7 +92,7 @@ function step(dt){
         }
       }
     }
-    if(!dead&&b.owner!=='p1'){ if(Math.hypot(p1.x-b.x,p1.y-b.y)<20){ p1.hp-=25; dead=true; if(p1.hp<=0){over=1;} } }
+    if(!dead&&b.owner!=='p1'){ if(Math.hypot(p1.x-b.x,p1.y-b.y)<20){ if(p1.buff==='shield'){p1.buff=null;p1.buffT=0;} else { p1.hp-=25; if(p1.hp<=0){over=1;} } dead=true; } }
     if(!dead&&b.owner!=='p2'&&p2&&Math.hypot(p2.x-b.x,p2.y-b.y)<20){ p2.hp-=25; dead=true; if(p2.hp<=0){over=1;} }
     if(!dead&&b.owner!=='e'){ for(const e of enemies){ if(Math.hypot(e.x-b.x,e.y-b.y)<19){ e.hp-=25; dead=true; if(e.hp<=0){enemies.splice(enemies.indexOf(e),1);score+=10;} break; } } }
     if(dead) bullets.splice(i,1);
@@ -109,6 +113,7 @@ function draw(){
   for(const w of walls){ g.fillStyle=w.steel?'#93a7b5':'#b07a4a'; g.fillRect(w.x,w.y,w.w,w.h);
     if(!w.steel){ g.strokeStyle='rgba(0,0,0,.25)'; g.strokeRect(w.x+2,w.y+2,w.w-4,w.h-4); } }
   drawTank(p1); if(p2)drawTank(p2); for(const e of enemies)drawTank(e);
+  for(const it of items){ g.save(); g.fillStyle=it.type==="speed"?"#8fe6ff":it.type==="rapid"?"#ffd54f":"#a5d6a7"; g.beginPath(); g.arc(it.x,it.y,10,0,6.28); g.fill(); g.fillStyle="#08121b"; g.font="10px system-ui"; g.fillText(it.type[0].toUpperCase(),it.x-4,it.y+4); g.restore(); }
   g.fillStyle='#ffe082'; for(const b of bullets){ g.beginPath(); g.arc(b.x,b.y,4,0,6.28); g.fill(); }
   g.fillStyle='#cfe'; g.font='16px system-ui'; g.textAlign='left';
   g.fillText('分数: '+score+'   敌人: '+enemies.length+'   P1 HP: '+Math.max(0,p1.hp)+(p2?'   P2 HP: '+Math.max(0,p2.hp):''),12,H-10);
