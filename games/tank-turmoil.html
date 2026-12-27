@@ -71,13 +71,24 @@ function step(dt){
   }
   // AI
   for(const e of enemies){
-    const a=Math.atan2(p1.y-e.y,p1.x-e.x); e.ang=a;
+    // ===== 强 AI =====
     const d=Math.hypot(p1.x-e.x,p1.y-e.y);
-    if(d>230){ const nx=e.x+Math.cos(a)*e.speed, ny=e.y+Math.sin(a)*e.speed;
-      const b=tankBox({x:nx,y:ny});
-      if(!walls.some(w=>hit(b,w))){e.x=nx;e.y=ny;} else { e.x+=Math.cos(a+1.57)*e.speed; e.y+=Math.sin(a+1.57)*e.speed; }
-    }
-    e.cd-=dt; if(e.cd<=0&&d<560){ shoot(e,a+(Math.random()-.5)*0.25,'e'); e.cd=1.1+Math.random(); }
+    // 预判玩家走位
+    let pvx=0,pvy=0; if(keys['w']||keys['s']){ const s=(keys['w']?1:-1); pvx=Math.cos(p1.ang)*s*3; pvy=Math.sin(p1.ang)*s*3; }
+    const lead=Math.min(0.45,d/900);
+    const aim=Math.atan2(p1.y+pvy*lead-e.y, p1.x+pvx*lead-e.x); e.ang=aim;
+    // 躲子弹
+    let dodge=0;
+    for(const b of bullets){ const bd=Math.hypot(b.x-e.x,b.y-e.y); if(bd<170){ const dot=(b.vx*(e.x-b.x)+b.vy*(e.y-b.y)); if(dot>0){ dodge=((b.vx*(e.y-b.y)-b.vy*(e.x-b.x))>0?1:-1); } } }
+    let mvx=0,mvy=0;
+    if(dodge!==0){ mvx=Math.cos(aim+1.57)*dodge; mvy=Math.sin(aim+1.57)*dodge; }
+    else if(d>260){ mvx=Math.cos(aim); mvy=Math.sin(aim); }
+    else if(d<150){ mvx=-Math.cos(aim); mvy=-Math.sin(aim); }
+    else { mvx=Math.cos(aim+1.57)*e.aiDir; mvy=Math.sin(aim+1.57)*e.aiDir; }
+    if(e.aiDir===undefined)e.aiDir=Math.random()<.5?1:-1; if(Math.random()<0.01)e.aiDir=-e.aiDir;
+    const nx=e.x+mvx*e.speed*1.15, ny=e.y+mvy*e.speed*1.15;
+    { const b=tankBox({x:nx,y:ny}); if(!walls.some(w=>hit(b,w))){e.x=nx;e.y=ny;} }
+    e.cd-=dt; if(e.cd<=0&&d<620){ shoot(e,aim+(Math.random()-.5)*0.12,'e'); e.cd=0.55+Math.random()*0.5; }
   }
   // 道具
   itemT+=dt; if(itemT>8&&items.length<3){ itemT=0; const ix=120+Math.random()*(W-240),iy=120+Math.random()*(H-240); if(!walls.some(w=>hit(rect(ix-12,iy-12,24,24),w))) items.push({x:ix,y:iy,type:["speed","rapid","shield","shotgun","homing"][Math.floor(Math.random()*5)]}); }
@@ -100,9 +111,9 @@ function step(dt){
         }
       }
     }
-    if(!dead&&b.owner!=='p1'){ if(Math.hypot(p1.x-b.x,p1.y-b.y)<20){ if(p1.buff==='shield'){p1.buff=null;p1.buffT=0;} else { p1.hp-=25; if(p1.hp<=0){over=1;} } dead=true; } }
-    if(!dead&&b.owner!=='p2'&&p2&&Math.hypot(p2.x-b.x,p2.y-b.y)<20){ p2.hp-=25; dead=true; if(p2.hp<=0){over=1;} }
-    if(!dead&&b.owner!=='e'){ for(const e of enemies){ if(Math.hypot(e.x-b.x,e.y-b.y)<19){ e.hp-=25; dead=true; if(e.hp<=0){enemies.splice(enemies.indexOf(e),1);score+=10;} break; } } }
+    if(!dead&&Math.hypot(p1.x-b.x,p1.y-b.y)<20){ { if(p1.buff==='shield'){p1.buff=null;p1.buffT=0;} else { p1.hp-=25; if(p1.hp<=0){over=1;} } dead=true; } }
+    if(!dead&&p2&&Math.hypot(p2.x-b.x,p2.y-b.y)<20){ p2.hp-=25; dead=true; if(p2.hp<=0){over=1;} }
+    if(!dead){ for(const e of enemies){ if(Math.hypot(e.x-b.x,e.y-b.y)<19){ e.hp-=25; dead=true; if(e.hp<=0){enemies.splice(enemies.indexOf(e),1);score+=10;} break; } } }
     if(dead) bullets.splice(i,1);
   }
   // 无限敌人
