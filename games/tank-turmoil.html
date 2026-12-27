@@ -6,7 +6,7 @@ canvas{display:block;margin:0 auto;background:#1a2a33}
 button{padding:5px 10px;border-radius:8px;border:1px solid #2b5a78;background:#123248;color:#cfe;cursor:pointer}
 #netInfo{position:fixed;top:78px;left:12px;font-size:12px;color:#8fe6ff}
 </style></head><body>
-<div id="hud">P1: WASD 移动 · 鼠标瞄准 · 左键开火 &nbsp;|&nbsp; P2: 方向键移动 · 回车开火 &nbsp;|&nbsp; R 重开</div>
+<div id="hud">P1: W/S 前后 · A/D 转向 · 空格或鼠标开火 &nbsp;|&nbsp; P2: ↑↓前后 ←→转向 · 回车开火 &nbsp;|&nbsp; R 重开 · 按 1 双人</div>
 <button id="btnNet" style="position:fixed;top:8px;right:12px;z-index:9">🌐 联机</button>
 <div id="netInfo"></div>
 <canvas id="cv" width="960" height="640"></canvas>
@@ -27,14 +27,22 @@ function tankBox(o){return rect(o.x-16,o.y-16,32,32);}
 function init(){
   p1={x:90,y:H-110,ang:0,hp:100,cd:0,color:'#4fc3f7',speed:3.1};
   p2=null;
-  walls=[
-    rect(0,0,W,18,1),rect(0,H-18,W,18,1),rect(0,0,18,H,1),rect(W-18,0,18,H,1),
-    rect(240,130,34,170,0),rect(500,90,170,30,0),rect(720,320,34,200,0),
-    rect(300,420,230,30,0),rect(120,300,30,150,0),rect(600,470,200,30,0),
-    rect(820,150,30,150,0),rect(430,250,90,90,1)
-  ];
+  walls=genMaze();
   enemies=[];bullets=[];score=0;over=0;spawnT=0;items=[];itemT=0;
   for(let i=0;i<4;i++)spawnEnemy();
+}
+function genMaze(){
+  const C=15,R=10; // 15x10 个格子
+  const gd=Array.from({length:R*2+1},()=>Array(C*2+1).fill(1));
+  const stack=[[1,1]]; gd[1][1]=0;
+  while(stack.length){ const cur=stack[stack.length-1]; const y=cur[0],x=cur[1];
+    const dirs=[[0,2],[0,-2],[2,0],[-2,0]].sort(()=>Math.random()-0.5); let moved=false;
+    for(const d of dirs){ const ny=y+d[0],nx=x+d[1]; if(ny>0&&ny<R*2&&nx>0&&nx<C*2&&gd[ny][nx]===1){ gd[y+d[0]/2][x+d[1]/2]=0; gd[ny][nx]=0; stack.push([ny,nx]); moved=true; break; } }
+    if(!moved) stack.pop(); }
+  const cs=W/(C*2+1), rows=gd.length, cols=gd[0].length;
+  const out=[];
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){ if(gd[r][c]===1){ out.push(rect(c*cs, r*(H/(R*2+1)), cs+0.5, H/(R*2+1)+0.5, true)); } }
+  return out;
 }
 function spawnEnemy(){
   for(let t=0;t<60;t++){
@@ -49,16 +57,16 @@ function shoot(o,ang,owner){
 function step(dt){
   if(over){ if(mouse.down){init();mouse.down=false;} return; }
   // P1
-  let dx=(keys['d']?1:0)-(keys['a']?1:0), dy=(keys['s']?1:0)-(keys['w']?1:0);
-  if(dx||dy){const L=Math.hypot(dx,dy);const sp=(p1.buff==="speed"?p1.speed*1.5:p1.speed);const nx=p1.x+dx/L*sp,ny=p1.y+dy/L*sp;
+  const rot=(keys['d']?1:0)-(keys['a']?1:0); p1.ang+=rot*1.8*dt;
+  const fwd=(keys['w']?1:0)-(keys['s']?1:0);
+  if(fwd){const sp=(p1.buff==='speed'?p1.speed*1.5:p1.speed)*fwd; const nx=p1.x+Math.cos(p1.ang)*sp, ny=p1.y+Math.sin(p1.ang)*sp;
     const b=tankBox({x:nx,y:ny}); if(!walls.some(w=>hit(b,w))){p1.x=nx;p1.y=ny;} }
-  p1.ang=Math.atan2(mouse.y-p1.y,mouse.x-p1.x);
-  p1.cd-=dt; if(mouse.down&&p1.cd<=0){ if(p1.buff==='shotgun'){ for(let k=-1;k<=1;k++) shoot(p1,p1.ang+k*0.22,'p1'); p1.cd=0.45; } else { shoot(p1,p1.ang,'p1'); if(p1.buff==='homing'){ const nb=bullets[bullets.length-1]; nb.homing=true; } p1.cd=(p1.buff==='rapid'?0.12:0.28); } }
+  p1.cd-=dt; if((keys[' ']||mouse.down)&&p1.cd<=0){ if(p1.buff==='shotgun'){ for(let k=-1;k<=1;k++) shoot(p1,p1.ang+k*0.22,'p1'); p1.cd=0.45; } else { shoot(p1,p1.ang,'p1'); if(p1.buff==='homing'){ const nb=bullets[bullets.length-1]; nb.homing=true; } p1.cd=(p1.buff==='rapid'?0.12:0.28); } }
   // P2 (本地双人：按 2 开启)
   if(p2){
-    let dx2=(keys['arrowright']?1:0)-(keys['arrowleft']?1:0), dy2=(keys['arrowdown']?1:0)-(keys['arrowup']?1:0);
-    if(dx2||dy2){const L=Math.hypot(dx2,dy2);const nx=p2.x+dx2/L*p2.speed,ny=p2.y+dy2/L*p2.speed;
-      const b=tankBox({x:nx,y:ny}); if(!walls.some(w=>hit(b,w))){p2.x=nx;p2.y=ny;} p2.ang=Math.atan2(dy2,dx2);}
+    const rot2=(keys['arrowright']?1:0)-(keys['arrowleft']?1:0); p2.ang+=rot2*1.8*dt;
+    const fw2=(keys['arrowup']?1:0)-(keys['arrowdown']?1:0);
+    if(fw2){ const nx=p2.x+Math.cos(p2.ang)*p2.speed*fw2, ny=p2.y+Math.sin(p2.ang)*p2.speed*fw2; const b=tankBox({x:nx,y:ny}); if(!walls.some(w=>hit(b,w))){p2.x=nx;p2.y=ny;} }
     p2.cd-=dt; if(keys['enter']&&p2.cd<=0){shoot(p2,p2.ang,'p2');p2.cd=0.28;}
   }
   // AI
