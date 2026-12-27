@@ -51,6 +51,10 @@ function spawnEnemy(){
     if(!walls.some(w=>hit(tankBox(e),w))&&Math.hypot(x-p1.x,y-p1.y)>220){enemies.push(e);return;}
   }
 }
+function segHit(x1,y1,x2,y2,w){
+  for(let t=0;t<=1;t+=0.03){ const x=x1+(x2-x1)*t, y=y1+(y2-y1)*t; if(x>w.x&&x<w.x+w.w&&y>w.y&&y<w.y+w.h) return true; }
+  return false;
+}
 function shoot(o,ang,owner){
   bullets.push({x:o.x+Math.cos(ang)*22,y:o.y+Math.sin(ang)*22,vx:Math.cos(ang)*8,vy:Math.sin(ang)*8,owner,life:5,bounce:3});
 }
@@ -76,7 +80,22 @@ function step(dt){
     // 预判玩家走位
     let pvx=0,pvy=0; if(keys['w']||keys['s']){ const s=(keys['w']?1:-1); pvx=Math.cos(p1.ang)*s*3; pvy=Math.sin(p1.ang)*s*3; }
     const lead=Math.min(0.45,d/900);
-    const aim=Math.atan2(p1.y+pvy*lead-e.y, p1.x+pvx*lead-e.x); e.ang=aim;
+    let tx=p1.x+pvx*lead, ty=p1.y+pvy*lead;
+    let aim=Math.atan2(ty-e.y, tx-e.x);
+    // 若被钢墙挡住 → 尝试反弹瞄准
+    const blocked=walls.some(w=>w.steel&&segHit(e.x,e.y,tx,ty,w));
+    if(blocked){
+      for(const w of walls){ if(!w.steel)continue;
+        const cx=w.x+w.w/2, cy=w.y+w.h/2;
+        let rx,ry;
+        if(w.h>w.w){ rx=2*cx-tx; ry=ty; } else { rx=tx; ry=2*cy-ty; }
+        let ok=true; for(const w2 of walls){ if(w2!==w&&segHit(e.x,e.y,rx,ry,w2)){ok=false;break;} }
+        if(ok){ aim=Math.atan2(ry-e.y, rx-e.x); break; }
+      }
+    }
+    const ei=enemies.indexOf(e);
+    aim += Math.sin((ei+1)*1.7)*0.18; // 包抄/分散
+    e.ang=aim;
     // 躲子弹
     let dodge=0;
     for(const b of bullets){ const bd=Math.hypot(b.x-e.x,b.y-e.y); if(bd<170){ const dot=(b.vx*(e.x-b.x)+b.vy*(e.y-b.y)); if(dot>0){ dodge=((b.vx*(e.y-b.y)-b.vy*(e.x-b.x))>0?1:-1); } } }
