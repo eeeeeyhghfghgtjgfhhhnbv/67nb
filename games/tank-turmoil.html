@@ -53,7 +53,7 @@ function step(dt){
   if(dx||dy){const L=Math.hypot(dx,dy);const sp=(p1.buff==="speed"?p1.speed*1.5:p1.speed);const nx=p1.x+dx/L*sp,ny=p1.y+dy/L*sp;
     const b=tankBox({x:nx,y:ny}); if(!walls.some(w=>hit(b,w))){p1.x=nx;p1.y=ny;} }
   p1.ang=Math.atan2(mouse.y-p1.y,mouse.x-p1.x);
-  p1.cd-=dt; if(mouse.down&&p1.cd<=0){shoot(p1,p1.ang,'p1');p1.cd=(p1.buff==='rapid'?0.12:0.28);}
+  p1.cd-=dt; if(mouse.down&&p1.cd<=0){ if(p1.buff==='shotgun'){ for(let k=-1;k<=1;k++) shoot(p1,p1.ang+k*0.22,'p1'); p1.cd=0.45; } else { shoot(p1,p1.ang,'p1'); if(p1.buff==='homing'){ const nb=bullets[bullets.length-1]; nb.homing=true; } p1.cd=(p1.buff==='rapid'?0.12:0.28); } }
   // P2 (本地双人：按 2 开启)
   if(p2){
     let dx2=(keys['arrowright']?1:0)-(keys['arrowleft']?1:0), dy2=(keys['arrowdown']?1:0)-(keys['arrowup']?1:0);
@@ -72,12 +72,12 @@ function step(dt){
     e.cd-=dt; if(e.cd<=0&&d<560){ shoot(e,a+(Math.random()-.5)*0.25,'e'); e.cd=1.1+Math.random(); }
   }
   // 道具
-  itemT+=dt; if(itemT>8&&items.length<3){ itemT=0; const ix=120+Math.random()*(W-240),iy=120+Math.random()*(H-240); if(!walls.some(w=>hit(rect(ix-12,iy-12,24,24),w))) items.push({x:ix,y:iy,type:["speed","rapid","shield"][Math.floor(Math.random()*3)]}); }
+  itemT+=dt; if(itemT>8&&items.length<3){ itemT=0; const ix=120+Math.random()*(W-240),iy=120+Math.random()*(H-240); if(!walls.some(w=>hit(rect(ix-12,iy-12,24,24),w))) items.push({x:ix,y:iy,type:["speed","rapid","shield","shotgun","homing"][Math.floor(Math.random()*5)]}); }
   for(let i=items.length-1;i>=0;i--){ if(Math.hypot(p1.x-items[i].x,p1.y-items[i].y)<24){ p1.buff=items[i].type; p1.buffT=8; items.splice(i,1); } }
   if(p1.buffT>0){ p1.buffT-=dt; if(p1.buffT<=0){p1.buff=null;} }
   // 子弹
   for(let i=bullets.length-1;i>=0;i--){
-    const b=bullets[i]; b.x+=b.vx*dt*60; b.y+=b.vy*dt*60; b.life-=dt;
+    const b=bullets[i]; if(b.homing && enemies.length){ let tgt=enemies[0],best=1e9; for(const e of enemies){ const d=Math.hypot(e.x-b.x,e.y-b.y); if(d<best){best=d;tgt=e;} } const ta=Math.atan2(tgt.y-b.y,tgt.x-b.x); const sp=Math.hypot(b.vx,b.vy); const ca=Math.atan2(b.vy,b.vx); let na=ca+Math.max(-3*dt,Math.min(3*dt,((ta-ca+Math.PI*3)%(Math.PI*2))-Math.PI)); b.vx=Math.cos(na)*sp; b.vy=Math.sin(na)*sp; } b.x+=b.vx*dt*60; b.y+=b.vy*dt*60; b.life-=dt;
     let dead=b.life<=0||b.x<-30||b.y<-30||b.x>W+30||b.y>H+30;
     if(!dead){
       for(let wi=walls.length-1;wi>=0;wi--){
@@ -113,7 +113,7 @@ function draw(){
   for(const w of walls){ g.fillStyle=w.steel?'#93a7b5':'#b07a4a'; g.fillRect(w.x,w.y,w.w,w.h);
     if(!w.steel){ g.strokeStyle='rgba(0,0,0,.25)'; g.strokeRect(w.x+2,w.y+2,w.w-4,w.h-4); } }
   drawTank(p1); if(p2)drawTank(p2); for(const e of enemies)drawTank(e);
-  for(const it of items){ g.save(); g.fillStyle=it.type==="speed"?"#8fe6ff":it.type==="rapid"?"#ffd54f":"#a5d6a7"; g.beginPath(); g.arc(it.x,it.y,10,0,6.28); g.fill(); g.fillStyle="#08121b"; g.font="10px system-ui"; g.fillText(it.type[0].toUpperCase(),it.x-4,it.y+4); g.restore(); }
+  for(const it of items){ g.save(); g.fillStyle=it.type==="speed"?"#8fe6ff":it.type==="rapid"?"#ffd54f":it.type==="shotgun"?"#ff8a65":it.type==="homing"?"#ce93d8":"#a5d6a7"; g.beginPath(); g.arc(it.x,it.y,10,0,6.28); g.fill(); g.fillStyle="#08121b"; g.font="10px system-ui"; g.fillText(it.type[0].toUpperCase(),it.x-4,it.y+4); g.restore(); }
   g.fillStyle='#ffe082'; for(const b of bullets){ g.beginPath(); g.arc(b.x,b.y,4,0,6.28); g.fill(); }
   g.fillStyle='#cfe'; g.font='16px system-ui'; g.textAlign='left';
   g.fillText('分数: '+score+'   敌人: '+enemies.length+'   P1 HP: '+Math.max(0,p1.hp)+(p2?'   P2 HP: '+Math.max(0,p2.hp):''),12,H-10);
