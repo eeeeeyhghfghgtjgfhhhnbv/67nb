@@ -131,6 +131,8 @@ function draw(){
   g.fillStyle='#1a2a33'; g.fillRect(0,0,W,H);
   for(const w of walls){ g.fillStyle=w.steel?'#93a7b5':'#b07a4a'; g.fillRect(w.x,w.y,w.w,w.h);
     if(!w.steel){ g.strokeStyle='rgba(0,0,0,.25)'; g.strokeRect(w.x+2,w.y+2,w.w-4,w.h-4); } }
+  let warn=false; for(const b of bullets){ const dx=p1.x-b.x, dy=p1.y-b.y; const d=Math.hypot(dx,dy); if(d<260 && (b.vx*dx+b.vy*dy)>0){ warn=true; break; } }
+  if(warn){ g.save(); g.strokeStyle='rgba(255,60,60,'+(0.45+0.35*Math.sin(performance.now()/90))+')'; g.lineWidth=3; g.beginPath(); g.arc(p1.x,p1.y,26,0,6.28); g.stroke(); g.restore(); }
   drawTank(p1); if(p2)drawTank(p2); for(const e of enemies)drawTank(e);
   for(const it of items){ g.save(); g.fillStyle=it.type==="speed"?"#8fe6ff":it.type==="rapid"?"#ffd54f":it.type==="shotgun"?"#ff8a65":it.type==="homing"?"#ce93d8":"#a5d6a7"; g.beginPath(); g.arc(it.x,it.y,10,0,6.28); g.fill(); g.fillStyle="#08121b"; g.font="10px system-ui"; g.fillText(it.type[0].toUpperCase(),it.x-4,it.y+4); g.restore(); }
   g.fillStyle='#ffe082'; for(const b of bullets){ g.beginPath(); g.arc(b.x,b.y,4,0,6.28); g.fill(); }
