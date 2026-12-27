@@ -121,12 +121,12 @@ async function rest(p,o){const H={'apikey':ANON,'Authorization':'Bearer '+ANON,'
 document.getElementById('btnNet').onclick=()=>{ if(!net){ const code=prompt('创建房间:直接确定（会自动生成房间码）\n加入房间:输入 4 位房间码'); if(code===null)return; net={code:code.trim()||String(Math.floor(1000+Math.random()*9000))}; document.getElementById('netInfo').textContent='房间码: '+net.code; } else { net=null; peer=null; document.getElementById('netInfo').textContent='已断开联机'; } };
 async function netTick(t){
   if(!net)return;
-  if(t-lastSend>80){ lastSend=t; rest('tank_state?on_conflict=code,pid',{method:'POST',body:JSON.stringify({code:net.code,pid:pid,x:p1.x,y:p1.y,ang:p1.ang,hp:p1.hp,score:score,updated_at:new Date().toISOString()})}); }
+  if(t-lastSend>80){ lastSend=t; rest('tank_state?on_conflict=code,pid',{method:'POST',body:JSON.stringify({code:net.code,pid:pid,x:p1.x,y:p1.y,ang:p1.ang,hp:p1.hp,score:score,bullets:JSON.stringify(bullets.filter(b=>b.owner!=='e').slice(0,24)),updated_at:new Date().toISOString()})}); }
   if(t-lastPoll>100){ lastPoll=t; const rows=await rest('tank_state?select=*&code=eq.'+net.code); if(rows&&rows.length){ peer=rows.find(r=>r.pid!==pid)||null; } }
 }
 let last=0;
 function loop(t){ const dt=Math.min(.05,(t-last)/1000); last=t; step(dt); draw(); netTick(t);
-  if(net&&peer){ g.save(); g.fillStyle='#a5d6a7'; g.fillRect(peer.x-16,peer.y-14,32,28); g.fillStyle='#8fe6ff'; g.font='12px system-ui'; g.fillText('对方',peer.x-12,peer.y-22); g.restore(); }
+  if(net&&peer){ g.save(); g.fillStyle='#a5d6a7'; g.fillRect(peer.x-16,peer.y-14,32,28); g.fillStyle='#8fe6ff'; g.font='12px system-ui'; g.fillText('对方',peer.x-12,peer.y-22); g.restore(); try{ const pb=JSON.parse(peer.bullets||'[]'); g.fillStyle='#ffd54f'; for(const b of pb){ g.beginPath(); g.arc(b.x,b.y,4,0,6.28); g.fill(); } }catch(e){} }
   requestAnimationFrame(loop); }
 init(); requestAnimationFrame(loop);
 </script></body></html>
