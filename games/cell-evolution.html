@@ -1,0 +1,210 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>细胞进化 · 原始汤</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#04101a;color:#cfe;font-family:system-ui,"Microsoft YaHei";overflow:hidden;user-select:none}
+canvas{display:block}
+#hud{position:fixed;top:8px;left:12px;font-size:13px;line-height:1.6;text-shadow:0 0 4px #000;pointer-events:none}
+#bar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
+button{padding:7px 14px;border-radius:8px;border:1px solid #2b6a8a;background:#0f2c3f;color:#cfeaff;cursor:pointer;font-size:13px}
+button:hover{background:#1a4a66}
+#evo{position:fixed;inset:0;background:rgba(2,10,18,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:20}
+#evo h2{font-weight:600;letter-spacing:2px}
+.branch{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.node{width:200px;padding:14px;border-radius:14px;border:1px solid #2b6a8a;background:#0d2433;text-align:center;cursor:pointer}
+.node:hover{border-color:#5ce1f0;box-shadow:0 0 18px rgba(92,225,240,.35)}
+.node b{display:block;font-size:16px;margin-bottom:6px;color:#8fe6ff}
+.node small{color:#8aa6bd}
+.node.on{border-color:#5ce1f0;background:#123a4f}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="hud"></div>
+<div id="bar">
+  <button id="btnEvo">🧬 进化方向图</button>
+  <button id="btnSplit">✂ 分裂 (空格)</button>
+  <button id="btnPause">⏸ 暂停</button>
+</div>
+<div id="evo">
+  <h2>🧬 进化方向图</h2>
+  <div class="branch" id="branch"></div>
+  <div style="font-size:12px;color:#6f8ea6">选择一个方向即可进化（可多次选择叠加）</div>
+  <button id="evoClose">返回地图</button>
+</div>
+<script>
+const cv=document.getElementById('cv'),g=cv.getContext('2d');
+let W=innerWidth,H=innerHeight;
+addEventListener('resize',()=>{W=innerWidth;H=innerHeight;cv.width=W;cv.height=H;});
+cv.width=W;cv.height=H;
+
+// ============ 世界 ============
+const COLS=64,ROWS=44,TILE=64;          // 世界 4096 x 2816
+const WX=COLS*TILE, WY=ROWS*TILE;
+const clim=[]; // 每格：温度 0..1 湿度 0..1
+for(let y=0;y<ROWS;y++){ clim[y]=[]; for(let x=0;x<COLS;x++){
+  const t=0.5+0.32*Math.sin(x*0.13+y*0.07)+0.12*Math.sin(y*0.31);
+  const m=0.5+0.3*Math.sin(x*0.09-y*0.11+1.7)+0.15*Math.cos(x*0.27);
+  clim[y][x]={t:Math.max(0,Math.min(1,t)),m:Math.max(0,Math.min(1,m))};
+}}
+const owner=new Int8Array(COLS*ROWS); // 0=无 1=玩家 2..=敌对
+// ============ 阵营 ============
+function mkFaction(id,name,color,x,y){
+  return {id,name,color,x,y,cells:[],traits:{speed:1,atk:1,def:1,rep:1},terr:0,ai:!!id};
+}
+let factions=[], player;
+function spawnCells(f,n){ for(let i=0;i<n;i++) f.cells.push({x:f.x+(Math.random()-.5)*90,y:f.y+(Math.random()-.5)*90,vx:0,vy:0,hp:10,ang:0}); }
+function init(){
+  factions=[]; owner.fill(0);
+  player=mkFaction(0,'你的细胞群','#5ce1f0',WX/2,WY/2); factions.push(player); spawnCells(player,14);
+  const cols=['#ff7043','#a5d6a7','#ce93d8'];
+  for(let i=0;i<4;i++){ const f=mkFaction(i+1,'敌对种群 '+(i+1),cols[i%3],300+Math.random()*(WX-600),300+Math.random()*(WY-600)); f.traits={speed:0.9+Math.random()*0.4,atk:0.9+Math.random()*0.4,def:1,rep:1}; factions.push(f); spawnCells(f,10); }
+}
+// ============ 输入 ============
+const keys={}; let paused=false;
+addEventListener('keydown',e=>{ keys[e.key.toLowerCase()]=true; if(e.code==='Space'){ split(); e.preventDefault(); } });
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.getElementById('btnSplit').onclick=split;
+document.getElementById('btnPause').onclick=()=>{paused=!paused;document.getElementById('btnPause').textContent=paused?'▶ 继续':'⏸ 暂停';};
+let evoOverlay=document.getElementById('evo');
+document.getElementById('btnEvo').onclick=()=>evoOverlay.style.display='flex';
+document.getElementById('evoClose').onclick=()=>evoOverlay.style.display='none';
+const BRANCH=[
+ {k:'speed',n:'鞭毛加速',d:'速度 +18%',c:'#5ce1f0',tier:1},
+ {k:'atk',n:'伪足掠食',d:'攻击 +20%',c:'#ff8a65',tier:1},
+ {k:'def',n:'细胞壁',d:'防御 +20%',c:'#a5d6a7',tier:1},
+ {k:'rep',n:'分裂繁殖',d:'分裂数量 +1',c:'#ffd54f',tier:1},
+ {k:'speed',n:'② 群体迁徙',d:'速度再 +25%（需 鞭毛）',c:'#5ce1f0',tier:2,req:'speed'},
+ {k:'atk',n:'② 吞噬溶酶',d:'攻击再 +30%（需 伪足）',c:'#ff8a65',tier:2,req:'atk'},
+ {k:'def',n:'② 甲壳素壁',d:'防御再 +30%（需 细胞壁）',c:'#a5d6a7',tier:2,req:'def'},
+ {k:'rep',n:'② 孢子生殖',d:'分裂再 +1（需 分裂繁殖）',c:'#ffd54f',tier:2,req:'rep'}
+];
+const picked={};
+(function buildEvo(){ const box=document.getElementById('branch'); box.innerHTML='';
+  BRANCH.forEach((b,bi)=>{
+    const d=document.createElement('div'); d.className='node'+(picked[bi]?' on':''); d.dataset.k=b.k;
+    const lock=(b.req&&!picked['1']);
+    d.innerHTML='<b style="color:'+b.c+'">'+b.n+'</b><small>'+b.d+'</small>';
+    d.onclick=()=>{
+      if(b.req){ const ok=BRANCH.some((x,i)=>picked[i]&&x.k===b.req); if(!ok){ alert('需要先解锁：'+b.req+' 分支的 ① 节点'); return; } }
+      picked[bi]=true; player.traits[b.k]+=0.18; buildEvo();
+    };
+    box.appendChild(d); });
+})();
+function split(){ if(paused)return; const n=Math.round(2*player.traits.rep); for(let i=0;i<n;i++){ const c=player.cells[Math.floor(Math.random()*player.cells.length)]; if(c){ player.cells.push({x:c.x+(Math.random()-.5)*30,y:c.y+(Math.random()-.5)*30,vx:0,vy:0,hp:10,ang:0}); } } }
+
+// ============ 模拟 ============
+let cam={x:WX/2,y:WY/2,zoom:1}, simT=0, climEvoT=0;
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function step(dt){
+  simT+=dt;
+  // 玩家指挥中心跟随 WASD
+  let dx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);
+  let dy=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);
+  if(dx||dy){ const L=Math.hypot(dx,dy); player.x+=dx/L*260*dt; player.y+=dy/L*260*dt; }
+  player.x=Math.max(0,Math.min(WX,player.x)); player.y=Math.max(0,Math.min(WY,player.y));
+  for(const f of factions){
+    // 敌对 AI：向最近的玩家细胞群靠近
+    if(f!==player){ const a=Math.atan2(player.y-f.y,player.x-f.x); f.x+=Math.cos(a)*46*dt*f.traits.speed; f.y+=Math.sin(a)*46*dt*f.traits.speed; }
+    // 细胞：朝指挥中心 boids + 分离
+    for(let i=f.cells.length-1;i>=0;i--){
+      const c=f.cells[i];
+      const tx=f.x+(f===player?0:Math.cos(i*1.7)*70), ty=f.y+(f===player?0:Math.sin(i*1.7)*70);
+      let ax=tx-c.x, ay=ty-c.y; const d=Math.hypot(ax,ay)||1;
+      const sp=(f===player?120:70)*f.traits.speed;
+      c.vx+=(ax/d*sp-c.vx)*Math.min(1,dt*3); c.vy+=(ay/d*sp-c.vy)*Math.min(1,dt*3);
+      for(const o of f.cells){ if(o===c)continue; const dd=Math.hypot(c.x-o.x,c.y-o.y); if(dd<18&&dd>0.01){ c.vx-= (o.x-c.x)/dd*60*dt; c.vy-=(o.y-c.y)/dd*60*dt; } }
+      c.x+=c.vx*dt; c.y+=c.vy*dt; c.ang=Math.atan2(c.vy,c.vx);
+      c.x=Math.max(6,Math.min(WX-6,c.x)); c.y=Math.max(6,Math.min(WY-6,c.y));
+      const ci=Math.floor(c.y/TILE)*COLS+Math.floor(c.x/TILE);
+      if(ci>=0&&ci<owner.length&&owner[ci]===0&&f!==player){ /* 敌对占格仅显示 */ }
+    }
+    // 占格：玩家细胞覆盖的格子归玩家（敌对同理）
+    for(const c of f.cells){ const ci=Math.floor(c.y/TILE)*COLS+Math.floor(c.x/TILE); if(ci>=0&&ci<owner.length){ if(f===player&&owner[ci]!==0 ) { if(owner[ci]!==0) owner[ci]=owner[ci]; } } }
+    for(const c of f.cells){ const ci=Math.floor(c.y/TILE)*COLS+Math.floor(c.x/TILE); if(ci>=0&&ci<owner.length){ if(owner[ci]===0||owner[ci]===f.id+1) owner[ci]=f.id+1; } }
+  }
+  // ===== 气候驱动的进化 =====
+  climEvoT+=dt;
+  if(climEvoT>6){ climEvoT=0;
+    for(const f of factions){ if(f===player)continue; const tx=Math.floor(f.x/TILE), ty=Math.floor(f.y/TILE); if(tx<0||ty<0||tx>=COLS||ty>=ROWS)continue; const c=clim[ty][tx];
+      if(c.t>0.58){ f.traits.atk+=0.04; f.evo='耐热→掠食'; }
+      else if(c.m>0.58){ f.traits.speed+=0.05; f.evo='湿润→游动'; }
+      else if(c.t<0.35){ f.traits.def+=0.05; f.evo='寒冷→厚壁'; }
+      else { f.traits.rep+=0.04; f.evo='温和→繁殖'; }
+    }
+  }
+  // 战斗：敌对细胞 vs 玩家细胞
+  for(const f of factions){ if(f===player)continue;
+    for(let i=f.cells.length-1;i>=0;i--){ const e=f.cells[i];
+      for(let j=player.cells.length-1;j>=0;j--){ const p=player.cells[j];
+        if(dist(e,p)<16){
+          const dealt=2.2*player.traits.atk/player.traits.def*dt, taken=2.2*f.traits.atk/player.traits.def*dt;
+          p.hp-=taken; e.hp-=dealt;
+          if(e.hp<=0){ f.cells.splice(i,1); break; }
+          if(p.hp<=0){ player.cells.splice(j,1); }
+        }
+      }
+    }
+    // 敌对细胞再生
+    if(f.cells.length<8&&Math.random()<dt*0.3){ const c=f.cells[0]||f; f.cells.push({x:f.x+(Math.random()-.5)*60,y:f.y+(Math.random()-.5)*60,vx:0,vy:0,hp:10,ang:0}); }
+  }
+  if(player.cells.length===0){ player.cells.push({x:player.x,y:player.y,vx:0,vy:0,hp:10,ang:0}); }
+  // 领地统计
+  for(const f of factions) f.terr=0;
+  for(let i=0;i<owner.length;i++){ const o=owner[i]; if(o>0&&factions[o-1]) factions[o-1].terr++; }
+  const terr=player.terr;
+  const targetZoom=Math.max(0.12, 1.25/Math.pow(1+terr/8,0.55));
+  cam.zoom+=(targetZoom-cam.zoom)*Math.min(1,dt*0.8);
+  cam.x+=(player.x-cam.x)*Math.min(1,dt*2); cam.y+=(player.y-cam.y)*Math.min(1,dt*2);
+}
+// ============ 绘制 ============
+function drawCell(c,f,t){
+  const r=6+Math.sin(t*2+c.x*0.05)*0.8;
+  g.save(); g.translate(c.x,c.y);
+  // 膜
+  g.beginPath(); g.fillStyle=f.color; g.globalAlpha=0.85;
+  g.arc(0,0,r,0,6.28); g.fill(); g.globalAlpha=1;
+  // 核
+  g.beginPath(); g.fillStyle='rgba(255,255,255,.55)'; g.arc(-1.2,-1.2,r*0.36,0,6.28); g.fill();
+  // 鞭毛（速度基因高时）
+  if(f.traits.speed>1.12){ g.strokeStyle=f.color; g.lineWidth=1.4; g.beginPath(); const a=c.ang+Math.PI; g.moveTo(Math.cos(a)*r,Math.sin(a)*r); g.lineTo(Math.cos(a+0.4)*(r+7+Math.sin(t*9)*2),Math.sin(a+0.4)*(r+7)); g.stroke(); }
+  // 刺突（攻击基因高时）
+  if(f.traits.atk>1.12){ g.fillStyle='#ffb3a0'; for(let k=0;k<5;k++){ const a=k*1.256+c.ang; g.beginPath(); g.arc(Math.cos(a)*r,Math.sin(a)*r,1.5,0,6.28); g.fill(); } }
+  // 厚壁（防御高时）
+  if(f.traits.def>1.12){ g.strokeStyle='rgba(255,255,255,.5)'; g.lineWidth=1.6; g.beginPath(); g.arc(0,0,r+1.6,0,6.28); g.stroke(); }
+  g.restore();
+}
+function draw(){
+  g.fillStyle='#04101a'; g.fillRect(0,0,W,H);
+  g.save();
+  g.translate(W/2,H/2); g.scale(cam.zoom,cam.zoom); g.translate(-cam.x,-cam.y);
+  // 气候格
+  const step=Math.max(1,Math.floor(1/cam.zoom));
+  const x0=Math.max(0,Math.floor((cam.x-W/2/cam.zoom)/TILE)), x1=Math.min(COLS-1,Math.ceil((cam.x+W/2/cam.zoom)/TILE));
+  const y0=Math.max(0,Math.floor((cam.y-H/2/cam.zoom)/TILE)), y1=Math.min(ROWS-1,Math.ceil((cam.y+H/2/cam.zoom)/TILE));
+  for(let y=y0;y<=y1;y+=step) for(let x=x0;x<=x1;x+=step){
+    const c=clim[y][x];
+    const r=Math.round(20+ c.t*70), gg=Math.round(60+ c.m*80), b=Math.round(90+ (1-c.t)*70);
+    g.fillStyle='rgb('+r+','+gg+','+b+')';
+    g.fillRect(x*TILE,y*TILE,TILE*step+1,TILE*step+1);
+    const o=owner[y*COLS+x];
+    if(o>0){ const f2=factions[o-1]; if(f2){ g.fillStyle=f2===player?'rgba(92,225,240,.30)':'rgba(255,110,90,.22)'; g.fillRect(x*TILE,y*TILE,TILE*step+1,TILE*step+1); } }
+  }
+  // 细胞
+  for(const f of factions){
+    for(const c of f.cells) drawCell(c,f,simT);
+    // 敌对中心
+    if(f!==player){ g.fillStyle='rgba(255,90,90,.5)'; g.beginPath(); g.arc(f.x,f.y,10,0,6.28); g.fill(); }
+  }
+  g.restore();
+  // HUD
+  const kmPerScreen = (W/cam.zoom)*(1/64)*0.06; // 假想换算：1 tile=60m
+  document.getElementById('hud').innerHTML=
+    '🦠 你的细胞: '+player.cells.length+' &nbsp; 领地: '+player.terr+' 格<br>'+
+    '🧬 速度 '+player.traits.speed.toFixed(2)+' · 攻击 '+player.traits.atk.toFixed(2)+' · 防御 '+player.traits.def.toFixed(2)+' · 繁殖 '+player.traits.rep.toFixed(2)+'<br>'+
+    '⚔ 敌方: '+factions.filter(f=>f!==player).map(f=>f.evo||'—').join(' / ')+'<br>'+'🗺 视野尺度: '+(kmPerScreen<1?Math.round(kmPerScreen*1000)+' 米':kmPerScreen.toFixed(1)+' 千米')+'（缩放 ×'+cam.zoom.toFixed(2)+'）';
+}
+// ============ 主循环 ============
+let last=performance.now();
+function loop(t){ const dt=Math.min(0.05,(t-last)/1000); last=t; if(!paused) step(dt); draw(); requestAnimationFrame(loop); }
+setInterval(()=>{ try{ localStorage.setItem('cell_evo_save', JSON.stringify({x:player.x,y:player.y,n:player.cells.length,tr:player.traits,terr:player.terr,t:Date.now()})); }catch(e){} }, 3000);
+try{ const sv=JSON.parse(localStorage.getItem('cell_evo_save')||'null'); if(sv&&sv.tr){ player.x=sv.x; player.y=sv.y; player.traits=sv.tr; } }catch(e){}
+init(); requestAnimationFrame(loop);
+</script></body></html>
