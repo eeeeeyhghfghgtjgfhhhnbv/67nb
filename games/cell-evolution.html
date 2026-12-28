@@ -206,5 +206,22 @@ let last=performance.now();
 function loop(t){ const dt=Math.min(0.05,(t-last)/1000); last=t; if(!paused) step(dt); draw(); requestAnimationFrame(loop); }
 setInterval(()=>{ try{ localStorage.setItem('cell_evo_save', JSON.stringify({x:player.x,y:player.y,n:player.cells.length,tr:player.traits,terr:player.terr,t:Date.now()})); }catch(e){} }, 3000);
 try{ const sv=JSON.parse(localStorage.getItem('cell_evo_save')||'null'); if(sv&&sv.tr){ player.x=sv.x; player.y=sv.y; player.traits=sv.tr; } }catch(e){}
+
+// ===== 在线排行榜 =====
+const SBR='https://ccnlbrhgobsvbubxzvhy.supabase.co', AK='sb_publishable_WV5qqVimsI78WjnW0cmmtA_ImuOKMK0';
+function sbH(extra){ return Object.assign({'apikey':AK,'Authorization':'Bearer '+AK,'Content-Type':'application/json'}, extra||{}); }
+(async function(){
+  const b=document.createElement('button'); b.textContent='🏆 排行榜'; b.onclick=openBoard;
+  document.getElementById('bar').appendChild(b);
+})();
+async function openBoard(){
+  let name=prompt('输入你的名字（提交本局分数）',''); if(name===null) return;
+  name=(name||'匿名').slice(0,20);
+  try{ await fetch(SBR+'/rest/v1/cell_scores',{method:'POST',headers:sbH({'Prefer':'return=minimal'}),body:JSON.stringify({name:name,terr:player.terr|0,cells:player.cells.length,traits:player.traits})}); }catch(e){}
+  try{ const r=await fetch(SBR+'/rest/v1/cell_scores?select=name,terr,cells&order=terr.desc&limit=10',{headers:sbH()}); const rows=await r.json();
+    alert('🏆 领地排行榜\n'+rows.map((x,i)=>(i+1)+'. '+x.name+'  领地 '+x.terr+'  细胞 '+x.cells).join('\n'));
+  }catch(e){ alert('排行榜读取失败'); }
+}
+
 init(); requestAnimationFrame(loop);
 </script></body></html>
