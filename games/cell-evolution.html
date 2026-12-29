@@ -52,6 +52,7 @@ const SKILLS=[
 let picked={};
 const DIRS={plant:{n:'植物',c:'#7ddc9a',stages:['微型藻类','绿藻群落','海带林'],eff:t=>{t.def+=0.15;t.rep+=0.10;}},animal:{n:'动物',c:'#ffb74d',stages:['草履虫','水蚤','鱼群'],eff:t=>{t.speed+=0.2;t.atk+=0.15;}},virus:{n:'病毒',c:'#ce93d8',stages:['噬菌体','包膜病毒','巨型病毒'],eff:t=>{t.atk+=0.3;t.rep+=0.05;}},microbe:{n:'微生物',c:'#8fe6ff',stages:['细菌','放线菌','真菌群'],eff:t=>{t.rep+=0.15;t.def+=0.1;}}};
 let playerDir=null, fusion=0, stage=0, stageName='阿米巴原虫';
+const fuseAt=[40,80,150]; let fuseFlash=0;
 function mkFaction(id,name,color,x,y,isPlayer){ return {id,name,color,x,y,cells:[],traits:{speed:1,atk:1,def:1,rep:1},terr:0,isPlayer:!!isPlayer,dir:null,splitT:0,aiDir:Math.random()<.5?1:-1}; }
 function spawnCells(f,n){ for(let i=0;i<n;i++) f.cells.push({x:f.x+(Math.random()-.5)*90,y:f.y+(Math.random()-.5)*90,vx:0,vy:0,hp:1,ang:0}); }
 function init(){ factions=[]; player=mkFaction(0,'你','#5ce1f0',0,0,true); factions.push(player); spawnCells(player,14);
@@ -128,10 +129,17 @@ function step(dt){
       if(dead){ f.cells.splice(i,1); if(kills%3===0){ skillPts++; } }
     }
   }
+  // ===== 融合进化 =====
+  if(playerDir && stage<DIRS[playerDir].stages.length && player.cells.length>=fuseAt[stage]){
+    stageName=DIRS[playerDir].stages[stage]; stage++; DIRS[playerDir].eff(player.traits);
+    const cx=player.x, cy=player.y; player.cells=[{x:cx,y:cy,vx:0,vy:0,hp:1,ang:0}];
+    fuseFlash=1.2; skillPts+=1;
+  }
+  if(fuseFlash>0)fuseFlash-=dt;
   // 冷却 UI
   document.getElementById('hud').innerHTML='🦠 细胞 '+player.cells.length+' &nbsp; 击杀 '+kills+' &nbsp; 💠 技能点 '+skillPts+'<br>'+
     '🧬 速度 '+player.traits.speed.toFixed(2)+' · 攻击 '+player.traits.atk.toFixed(2)+' · 防御 '+player.traits.def.toFixed(2)+' · 繁殖 '+player.traits.rep.toFixed(2)+(player.dir?' · 进化方向: '+player.dir:'')+'<br>'+
-    '🧫 形态: '+stageName+(playerDir?'（'+DIRS[playerDir].n+' 线 · 融合 '+Math.round(fusion*100)+'%）':'（未选方向）')+'<br>'+'⏱ 时间流速 ×'+timeScale+' &nbsp; 缩放 ×'+cam.zoom.toFixed(2);
+    '🧫 形态: '+stageName+(playerDir?'（'+DIRS[playerDir].n+' 线 · 融合 '+Math.round(fusion*100)+'%）':'（未选方向）')+'<br>'+'⏳ 自动分裂 '+(player.splitT).toFixed(1)+'s · 融合门槛 '+((stage<3&&playerDir)?fuseAt[stage]+' 细胞':'—')+'<br>'+'⏱ 时间流速 ×'+timeScale+' &nbsp; 缩放 ×'+cam.zoom.toFixed(2);
   // 相机 zoom 随领地半径变化
   const terr=Math.round(player.cells.length*1.2);
   const tz=Math.max(0.06, 1.2/Math.pow(1+terr/10,0.5)); cam.zoom+=(tz-cam.zoom)*Math.min(1,dt*0.6);
