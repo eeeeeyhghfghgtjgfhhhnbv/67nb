@@ -50,7 +50,7 @@ const SKILLS=[
  {id:'wet',n:'嗜湿细胞',x:-410,y:0,req:'rep2',cost:1,d:'高湿加成',eff:t=>t.wet=(t.wet||0)+1}
 ];
 let picked={};
-const DIRS={plant:{n:'植物',c:'#7ddc9a',stages:['微型藻类','绿藻群落','海带林'],eff:t=>{t.def+=0.15;t.rep+=0.10;}},animal:{n:'动物',c:'#ffb74d',stages:['草履虫','水蚤','鱼群'],eff:t=>{t.speed+=0.2;t.atk+=0.15;}},virus:{n:'病毒',c:'#ce93d8',stages:['噬菌体','包膜病毒','巨型病毒'],eff:t=>{t.atk+=0.3;t.rep+=0.05;}}};
+const DIRS={plant:{n:'植物',c:'#7ddc9a',stages:['微型藻类','绿藻群落','海带林'],eff:t=>{t.def+=0.15;t.rep+=0.10;}},animal:{n:'动物',c:'#ffb74d',stages:['草履虫','水蚤','鱼群'],eff:t=>{t.speed+=0.2;t.atk+=0.15;}},virus:{n:'病毒',c:'#ce93d8',stages:['噬菌体','包膜病毒','巨型病毒'],eff:t=>{t.atk+=0.3;t.rep+=0.05;}},microbe:{n:'微生物',c:'#8fe6ff',stages:['细菌','放线菌','真菌群'],eff:t=>{t.rep+=0.15;t.def+=0.1;}}};
 let playerDir=null, fusion=0, stage=0, stageName='阿米巴原虫';
 function mkFaction(id,name,color,x,y,isPlayer){ return {id,name,color,x,y,cells:[],traits:{speed:1,atk:1,def:1,rep:1},terr:0,isPlayer:!!isPlayer,dir:null,splitT:0,aiDir:Math.random()<.5?1:-1}; }
 function spawnCells(f,n){ for(let i=0;i<n;i++) f.cells.push({x:f.x+(Math.random()-.5)*90,y:f.y+(Math.random()-.5)*90,vx:0,vy:0,hp:1,ang:0}); }
@@ -68,9 +68,18 @@ document.getElementById('btnSpeed').onclick=()=>{ const S=[0.25,0.5,1,2,4,10,50]
 let evoOpen=false,evoCv=document.getElementById('evoc'),eg=evoCv.getContext('2d');
 document.getElementById('btnEvo').onclick=()=>{ evoOpen=true; document.getElementById('evo').style.display='block'; drawEvo(); };
 document.getElementById('evoClose').onclick=()=>{ evoOpen=false; document.getElementById('evo').style.display='none'; };
-(function(){ const box=document.createElement('div'); box.id='dirBox'; box.style.cssText='position:absolute;top:52px;left:0;width:100%;display:flex;justify-content:center;gap:10px;';
-  Object.keys(DIRS).forEach(k=>{ const b=document.createElement('button'); b.textContent='→ '+DIRS[k].n; b.style.borderColor=DIRS[k].c; b.onclick=()=>{ if(playerDir&&playerDir!==k){ if(!confirm('已选择 '+DIRS[playerDir].n+'，要改为 '+DIRS[k].n+' 吗？'))return; } playerDir=k; fusion=0; stage=0; stageName='阿米巴原虫'; drawEvo(); }; box.appendChild(b); });
-  document.getElementById('evo').appendChild(box); })();
+(function(){ // dirCross
+  const wrap=document.createElement('div'); wrap.id='dirCross';
+  wrap.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;height:360px;';
+  const c=document.createElement('div'); c.textContent='原始细胞';
+  c.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 18px;border-radius:50%;border:2px solid #5ce1f0;background:#0f2c3f;color:#cfeaff;font-size:14px;white-space:nowrap;';
+  wrap.appendChild(c);
+  const pos={animal:[260,40],plant:[40,180],virus:[480,180],microbe:[260,320]};
+  Object.keys(DIRS).forEach(k=>{ const p=pos[k]; if(!p) return;
+    const b=document.createElement('button'); b.textContent=DIRS[k].n; b.style.cssText='position:absolute;left:'+p[0]+'px;top:'+p[1]+'px;transform:translate(-50%,-50%);border-color:'+DIRS[k].c+';color:'+DIRS[k].c+';';
+    b.onclick=()=>{ if(playerDir&&playerDir!==k){ if(!confirm('已选择 '+DIRS[playerDir].n+'，要改为 '+DIRS[k].n+' 吗？'))return; } playerDir=k; fusion=0; stage=0; stageName='阿米巴原虫'; drawEvo(); };
+    wrap.appendChild(b); });
+  document.getElementById('evo').appendChild(wrap); })();
 function drawEvo(){
   const r=document.getElementById('evo').getBoundingClientRect(); evoCv.width=r.width; evoCv.height=r.height;
   eg.clearRect(0,0,evoCv.width,evoCv.height);
