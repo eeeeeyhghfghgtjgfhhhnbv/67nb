@@ -36,19 +36,22 @@ addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 
 // ===== 技能树（中心放射） =====
 const SKILLS=[
- {id:'speed',n:'鞭毛加速',x:0,y:-110,cost:0,d:'速度+15%',eff:t=>t.speed+=0.15},
- {id:'speed2',n:'群体迁徙',x:0,y:-200,req:'speed',cost:1,d:'速度+20%',eff:t=>t.speed+=0.2},
- {id:'speed3',n:'超速游动',x:0,y:-290,req:'speed2',cost:2,d:'速度+30%',eff:t=>t.speed+=0.3},
- {id:'heat',n:'耐热细胞',x:0,y:-380,req:'speed3',cost:1,d:'高温加成',eff:t=>t.heat=(t.heat||0)+1},
- {id:'atk',n:'伪足掠食',x:150,y:0,cost:0,d:'攻击+20%',eff:t=>t.atk+=0.2},
- {id:'atk2',n:'吞噬溶酶',x:280,y:0,req:'atk',cost:1,d:'攻击+25%',eff:t=>t.atk+=0.25},
- {id:'atk3',n:'群体掠食',x:410,y:0,req:'atk2',cost:2,d:'攻击+30%',eff:t=>t.atk+=0.3},
- {id:'def',n:'细胞壁',x:0,y:110,cost:0,d:'防御+20%',eff:t=>t.def+=0.2},
- {id:'def2',n:'甲壳素壁',x:0,y:200,req:'def',cost:1,d:'防御+25%',eff:t=>t.def+=0.25},
- {id:'cold',n:'耐寒细胞',x:0,y:290,req:'def2',cost:1,d:'低温加成',eff:t=>t.cold=(t.cold||0)+1},
- {id:'rep',n:'分裂繁殖',x:-150,y:0,cost:0,d:'繁殖+20%',eff:t=>t.rep+=0.2},
- {id:'rep2',n:'孢子生殖',x:-280,y:0,req:'rep',cost:1,d:'繁殖+25%',eff:t=>t.rep+=0.25},
- {id:'wet',n:'嗜湿细胞',x:-410,y:0,req:'rep2',cost:1,d:'高湿加成',eff:t=>t.wet=(t.wet||0)+1}
+ {id:'an_feed',n:'异养摄食',dir:'animal',x:0,y:-120,cost:0,d:'攻击+20%',eff:t=>t.atk+=0.2},
+ {id:'an_flag',n:'鞭毛运动',dir:'animal',x:120,y:-60,req:'an_feed',cost:1,d:'速度+25%',eff:t=>t.speed+=0.25},
+ {id:'an_mito',n:'共生线粒体',dir:'animal',x:180,y:20,req:'an_flag',cost:2,d:'速度/攻击+15%',eff:t=>{t.speed+=0.15;t.atk+=0.15;}},
+ {id:'an_multi',n:'多细胞化',dir:'animal',x:120,y:100,req:'an_mito',cost:2,d:'繁殖+25%',eff:t=>t.rep+=0.25},
+ {id:'pl_photo',n:'光合自养',dir:'plant',x:0,y:-120,cost:0,d:'繁殖+20%',eff:t=>t.rep+=0.2},
+ {id:'pl_chloro',n:'叶绿体共生',dir:'plant',x:-120,y:-60,req:'pl_photo',cost:1,d:'防御+20%',eff:t=>t.def+=0.2},
+ {id:'pl_wall',n:'细胞壁',dir:'plant',x:-180,y:20,req:'pl_chloro',cost:2,d:'防御+25%',eff:t=>t.def+=0.25},
+ {id:'pl_multi',n:'多细胞藻体',dir:'plant',x:-120,y:100,req:'pl_wall',cost:2,d:'繁殖+25%',eff:t=>t.rep+=0.25},
+ {id:'vi_para',n:'寄生复制',dir:'virus',x:0,y:-120,cost:0,d:'繁殖+20%',eff:t=>t.rep+=0.2},
+ {id:'vi_phage',n:'噬菌体',dir:'virus',x:120,y:-60,req:'vi_para',cost:1,d:'攻击+25%',eff:t=>t.atk+=0.25},
+ {id:'vi_env',n:'包膜',dir:'virus',x:180,y:20,req:'vi_phage',cost:2,d:'防御+25%',eff:t=>t.def+=0.25},
+ {id:'vi_giant',n:'巨型病毒',dir:'virus',x:120,y:100,req:'vi_env',cost:2,d:'攻击+30%',eff:t=>t.atk+=0.3},
+ {id:'mi_pro',n:'原核细胞',dir:'microbe',x:0,y:-120,cost:0,d:'繁殖+20%',eff:t=>t.rep+=0.2},
+ {id:'mi_oxy',n:'耐氧',dir:'microbe',x:-120,y:-60,req:'mi_pro',cost:1,d:'防御+20%',eff:t=>t.def+=0.2},
+ {id:'mi_spore',n:'芽孢',dir:'microbe',x:-180,y:20,req:'mi_oxy',cost:2,d:'防御+25%',eff:t=>t.def+=0.25},
+ {id:'mi_colony',n:'菌落',dir:'microbe',x:-120,y:100,req:'mi_spore',cost:2,d:'繁殖+25%',eff:t=>t.rep+=0.25}
 ];
 let picked={};
 const DIRS={plant:{n:'植物',c:'#7ddc9a',stages:['微型藻类','绿藻群落','海带林'],eff:t=>{t.def+=0.15;t.rep+=0.10;}},animal:{n:'动物',c:'#ffb74d',stages:['草履虫','水蚤','鱼群'],eff:t=>{t.speed+=0.2;t.atk+=0.15;}},virus:{n:'病毒',c:'#ce93d8',stages:['噬菌体','包膜病毒','巨型病毒'],eff:t=>{t.atk+=0.3;t.rep+=0.05;}},microbe:{n:'微生物',c:'#8fe6ff',stages:['细菌','放线菌','真菌群'],eff:t=>{t.rep+=0.15;t.def+=0.1;}}};
@@ -82,7 +85,7 @@ document.getElementById('evoClose').onclick=()=>{ evoOpen=false; document.getEle
     b.onclick=()=>{ if(playerDir&&playerDir!==k){ if(!confirm('已选择 '+DIRS[playerDir].n+'，要改为 '+DIRS[k].n+' 吗？'))return; } playerDir=k; fusion=0; stage=0; stageName='阿米巴原虫'; drawEvo(); };
     wrap.appendChild(b); });
   document.getElementById('evo').appendChild(wrap); })();
-const DIRMAP={speed:'animal',speed2:'animal',speed3:'animal',heat:'animal',atk:'virus',atk2:'virus',atk3:'virus',def:'plant',def2:'plant',cold:'plant',rep:'microbe',rep2:'microbe',wet:'microbe'};
+const DIRMAP={}; SKILLS.forEach(s=>DIRMAP[s.id]=s.dir);
 function drawEvo(){
   const r=document.getElementById('evo').getBoundingClientRect(); evoCv.width=r.width; evoCv.height=r.height;
   eg.clearRect(0,0,evoCv.width,evoCv.height);
