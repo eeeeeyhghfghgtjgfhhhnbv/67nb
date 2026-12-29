@@ -89,8 +89,10 @@ function drawEvo(){
   });
 }
 // ===== 主模拟 =====
+let climT=0;
 function step(dt){
   simT+=dt;
+  climT+=dt; if(climT>6){ climT=0; for(const f of factions){ if(f.isPlayer)continue; const c=climateAt(Math.floor(f.x/TILE),Math.floor(f.y/TILE)); if(c.t>0.58)f.traits.atk+=0.03; else if(c.m>0.58)f.traits.speed+=0.04; else if(c.t<0.35)f.traits.def+=0.04; else f.traits.rep+=0.03; } }
   let dx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0), dy=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);
   if(dx||dy){ const L=Math.hypot(dx,dy); player.x+=dx/L*260*dt; player.y+=dy/L*260*dt; }
   for(const f of factions){
@@ -135,5 +137,16 @@ function draw(){
 }
 let last=performance.now();
 function loop(t){ const dt=Math.min(0.05,(t-last)/1000); last=t; if(!paused){ for(let k=0;k<Math.min(60,Math.ceil(timeScale));k++) step(dt*Math.min(1,timeScale/Math.ceil(timeScale))); } draw(); requestAnimationFrame(loop); }
-init(); requestAnimationFrame(loop);
+try{ const sv=JSON.parse(localStorage.getItem('cell_evo_v2_save')||'null'); if(sv){ window.__save=sv; } }catch(e){}
+init();
+try{ const sv=window.__save; if(sv){ player.x=sv.x; player.y=sv.y; player.traits=sv.traits; skillPts=sv.skillPts||0; kills=sv.kills||0; picked=sv.picked||{}; } }catch(e){}
+setInterval(()=>{ try{ localStorage.setItem('cell_evo_v2_save', JSON.stringify({x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked})); }catch(e){} },3000);
+// 3) 排行榜按钮
+(async function(){ const b=document.createElement('button'); b.textContent='🏆 排行榜'; b.onclick=async ()=>{
+  const nm=prompt('输入名字提交分数',''); if(nm===null)return;
+  const AK='sb_publishable_WV5qqVimsI78WjnW0cmmtA_ImuOKMK0', SB='https://ccnlbrhgobsvbubxzvhy.supabase.co', H={'apikey':AK,'Authorization':'Bearer '+AK,'Content-Type':'application/json'};
+  try{ await fetch(SB+'/rest/v1/cell_scores',{method:'POST',headers:H,body:JSON.stringify({name:(nm||'匿名').slice(0,20),terr:Math.round(player.cells.length*1.2),cells:player.cells.length,traits:player.traits})}); }catch(e){}
+  try{ const r=await fetch(SB+'/rest/v1/cell_scores?select=name,terr,cells&order=terr.desc&limit=10',{headers:H}); const rows=await r.json(); alert('🏆 排行\n'+rows.map((x,i)=>(i+1)+'. '+x.name+'  领地 '+x.terr+'  细胞 '+x.cells).join('\n')); }catch(e){ alert('读取失败'); }
+}; document.getElementById('bar').appendChild(b); })();
+requestAnimationFrame(loop);
 </script></body></html>
