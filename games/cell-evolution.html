@@ -81,12 +81,13 @@ document.getElementById('evoClose').onclick=()=>{ evoOpen=false; document.getEle
     b.onclick=()=>{ if(playerDir&&playerDir!==k){ if(!confirm('已选择 '+DIRS[playerDir].n+'，要改为 '+DIRS[k].n+' 吗？'))return; } playerDir=k; fusion=0; stage=0; stageName='阿米巴原虫'; drawEvo(); };
     wrap.appendChild(b); });
   document.getElementById('evo').appendChild(wrap); })();
+const DIRMAP={speed:'animal',speed2:'animal',speed3:'animal',heat:'animal',atk:'virus',atk2:'virus',atk3:'virus',def:'plant',def2:'plant',cold:'plant',rep:'microbe',rep2:'microbe',wet:'microbe'};
 function drawEvo(){
   const r=document.getElementById('evo').getBoundingClientRect(); evoCv.width=r.width; evoCv.height=r.height;
   eg.clearRect(0,0,evoCv.width,evoCv.height);
   const cx=evoCv.width/2, cy=evoCv.height/2;
   // 连线
-  SKILLS.forEach(s=>{ const px=s.req?SKILLS.find(x=>x.id===s.req):null; const x1=px?cx+px.x:cx, y1=px?cy+px.y:cy, x2=cx+s.x, y2=cy+s.y;
+  SKILLS.forEach(s=>{ if(playerDir&&DIRMAP[s.id]!==playerDir)return; const px=s.req?SKILLS.find(x=>x.id===s.req):null; const x1=px?cx+px.x:cx, y1=px?cy+px.y:cy, x2=cx+s.x, y2=cy+s.y;
     eg.strokeStyle=(picked[s.id]||picked[s.req]||!s.req)?'#4fc3f7':'#1d3a4d'; eg.lineWidth=picked[s.id]?3:1.5; eg.beginPath(); eg.moveTo(x1,y1); eg.lineTo(x2,y2); eg.stroke(); });
   // 中心
   eg.fillStyle='#12405a'; eg.beginPath(); eg.arc(cx,cy,34,0,6.28); eg.fill(); eg.strokeStyle='#5ce1f0'; eg.lineWidth=2; eg.stroke();
@@ -94,7 +95,8 @@ function drawEvo(){
   // 节点 UI 用 DOM
   let box=document.getElementById('evoNodes'); if(box)box.remove();
   box=document.createElement('div'); box.id='evoNodes'; document.getElementById('evo').appendChild(box);
-  SKILLS.forEach(s=>{
+  if(!playerDir){ const tip=document.createElement('div'); tip.textContent='请先在上方选择一个大方向（动物/植物/病毒/微生物），再查看对应的小分支'; tip.style.cssText='position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);color:#8aa6bd'; document.getElementById('evo').appendChild(tip); return; }
+  SKILLS.forEach(s=>{ if(DIRMAP[s.id]!==playerDir)return;
     const locked=s.req&&!picked[s.req]; const afford=skillPts>=s.cost;
     const d=document.createElement('div'); d.className='node'+(picked[s.id]?' on':'')+((locked||!afford)?' lock':'');
     d.style.left=(cx+s.x)+'px'; d.style.top=(cy+s.y)+'px';
