@@ -50,6 +50,8 @@ const SKILLS=[
  {id:'wet',n:'嗜湿细胞',x:-410,y:0,req:'rep2',cost:1,d:'高湿加成',eff:t=>t.wet=(t.wet||0)+1}
 ];
 let picked={};
+const DIRS={plant:{n:'植物',c:'#7ddc9a',stages:['微型藻类','绿藻群落','海带林'],eff:t=>{t.def+=0.15;t.rep+=0.10;}},animal:{n:'动物',c:'#ffb74d',stages:['草履虫','水蚤','鱼群'],eff:t=>{t.speed+=0.2;t.atk+=0.15;}},virus:{n:'病毒',c:'#ce93d8',stages:['噬菌体','包膜病毒','巨型病毒'],eff:t=>{t.atk+=0.3;t.rep+=0.05;}}};
+let playerDir=null, fusion=0, stage=0, stageName='阿米巴原虫';
 function mkFaction(id,name,color,x,y,isPlayer){ return {id,name,color,x,y,cells:[],traits:{speed:1,atk:1,def:1,rep:1},terr:0,isPlayer:!!isPlayer,dir:null,splitT:0,aiDir:Math.random()<.5?1:-1}; }
 function spawnCells(f,n){ for(let i=0;i<n;i++) f.cells.push({x:f.x+(Math.random()-.5)*90,y:f.y+(Math.random()-.5)*90,vx:0,vy:0,hp:1,ang:0}); }
 function init(){ factions=[]; player=mkFaction(0,'你','#5ce1f0',0,0,true); factions.push(player); spawnCells(player,14);
@@ -57,7 +59,7 @@ function init(){ factions=[]; player=mkFaction(0,'你','#5ce1f0',0,0,true); fact
  for(let i=0;i<5;i++){ const f=mkFaction(i+1,'敌对'+(i+1),cols[i],(Math.random()-.5)*4000,(Math.random()-.5)*4000,false); f.dir=['speed','atk','def','rep'][i%4]; f.traits[f.dir]+=0.2; factions.push(f); spawnCells(f,10); }
 }
 // ===== 分裂（自动 CD + 手动） =====
-function doSplit(f,n){ for(let i=0;i<n;i++){ const c=f.cells[Math.floor(Math.random()*f.cells.length)]; if(c) f.cells.push({x:c.x+(Math.random()-.5)*30,y:c.y+(Math.random()-.5)*30,vx:0,vy:0,hp:1,ang:0}); } }
+function doSplit(f,n){ if(f.isPlayer&&playerDir){ fusion=Math.min(1,fusion+0.02*n); if(fusion>=1&&stage<DIRS[playerDir].stages.length){ stage++; stageName=DIRS[playerDir].stages[stage-1]; DIRS[playerDir].eff(f.traits); fusion=0; } } for(let i=0;i<n;i++){ const c=f.cells[Math.floor(Math.random()*f.cells.length)]; if(c) f.cells.push({x:c.x+(Math.random()-.5)*30,y:c.y+(Math.random()-.5)*30,vx:0,vy:0,hp:1,ang:0}); } }
 function manualSplit(){ if(paused)return; doSplit(player,Math.max(1,Math.round(2*player.traits.rep))); }
 document.getElementById('btnSplit').onclick=manualSplit;
 document.getElementById('btnPause').onclick=()=>{paused=!paused;};
@@ -66,6 +68,9 @@ document.getElementById('btnSpeed').onclick=()=>{ const S=[0.25,0.5,1,2,4,10,50]
 let evoOpen=false,evoCv=document.getElementById('evoc'),eg=evoCv.getContext('2d');
 document.getElementById('btnEvo').onclick=()=>{ evoOpen=true; document.getElementById('evo').style.display='block'; drawEvo(); };
 document.getElementById('evoClose').onclick=()=>{ evoOpen=false; document.getElementById('evo').style.display='none'; };
+(function(){ const box=document.createElement('div'); box.id='dirBox'; box.style.cssText='position:absolute;top:52px;left:0;width:100%;display:flex;justify-content:center;gap:10px;';
+  Object.keys(DIRS).forEach(k=>{ const b=document.createElement('button'); b.textContent='→ '+DIRS[k].n; b.style.borderColor=DIRS[k].c; b.onclick=()=>{ if(playerDir&&playerDir!==k){ if(!confirm('已选择 '+DIRS[playerDir].n+'，要改为 '+DIRS[k].n+' 吗？'))return; } playerDir=k; fusion=0; stage=0; stageName='阿米巴原虫'; drawEvo(); }; box.appendChild(b); });
+  document.getElementById('evo').appendChild(box); })();
 function drawEvo(){
   const r=document.getElementById('evo').getBoundingClientRect(); evoCv.width=r.width; evoCv.height=r.height;
   eg.clearRect(0,0,evoCv.width,evoCv.height);
@@ -117,7 +122,7 @@ function step(dt){
   // 冷却 UI
   document.getElementById('hud').innerHTML='🦠 细胞 '+player.cells.length+' &nbsp; 击杀 '+kills+' &nbsp; 💠 技能点 '+skillPts+'<br>'+
     '🧬 速度 '+player.traits.speed.toFixed(2)+' · 攻击 '+player.traits.atk.toFixed(2)+' · 防御 '+player.traits.def.toFixed(2)+' · 繁殖 '+player.traits.rep.toFixed(2)+(player.dir?' · 进化方向: '+player.dir:'')+'<br>'+
-    '⏱ 时间流速 ×'+timeScale+' &nbsp; 缩放 ×'+cam.zoom.toFixed(2);
+    '🧫 形态: '+stageName+(playerDir?'（'+DIRS[playerDir].n+' 线 · 融合 '+Math.round(fusion*100)+'%）':'（未选方向）')+'<br>'+'⏱ 时间流速 ×'+timeScale+' &nbsp; 缩放 ×'+cam.zoom.toFixed(2);
   // 相机 zoom 随领地半径变化
   const terr=Math.round(player.cells.length*1.2);
   const tz=Math.max(0.06, 1.2/Math.pow(1+terr/10,0.5)); cam.zoom+=(tz-cam.zoom)*Math.min(1,dt*0.6);
