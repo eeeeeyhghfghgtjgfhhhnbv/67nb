@@ -28,9 +28,10 @@ cv.width=W;cv.height=H;
 const TILE=64;
 function hash2(x,y){ let n=Math.sin(x*127.1+y*311.7)*43758.5453; return n-Math.floor(n); }
 function climateAt(tx,ty){ return {t:hash2(tx*0.37,ty*0.41), m:hash2(tx*0.53+11,ty*0.47-7)}; }
+let EXTINCT=false;
 let factions=[],player,cam={x:0,y:0,zoom:1},paused=false,timeScale=1,simT=0,kills=0,skillPts=0;
 const keys={};
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true; if(e.code==='Space'){manualSplit();e.preventDefault();} });
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true; if(e.code==='Space'){manualSplit();e.preventDefault();} if(e.key.toLowerCase()==='r'&&EXTINCT){ EXTINCT=false; init(); } });
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 
 // ===== 技能树（中心放射） =====
@@ -108,6 +109,7 @@ function drawEvo(){
 // ===== 主模拟 =====
 let climT=0;
 function step(dt){
+  if(EXTINCT) return;
   simT+=dt;
   climT+=dt; if(climT>6){ climT=0; for(const f of factions){ if(f.isPlayer)continue; const c=climateAt(Math.floor(f.x/TILE),Math.floor(f.y/TILE)); if(c.t>0.58)f.traits.atk+=0.03; else if(c.m>0.58)f.traits.speed+=0.04; else if(c.t<0.35)f.traits.def+=0.04; else f.traits.rep+=0.03; } }
   let dx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0), dy=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);
@@ -131,6 +133,7 @@ function step(dt){
       if(dead){ f.cells.splice(i,1); if(kills%3===0){ skillPts++; } }
     }
   }
+  if(player.cells.length===0 && !EXTINCT){ EXTINCT=true; }
   // ===== 融合进化 =====
   if(playerDir && stage<DIRS[playerDir].stages.length && player.cells.length>=fuseAt[stage]){
     stageName=DIRS[playerDir].stages[stage]; stage++; DIRS[playerDir].eff(player.traits);
@@ -148,7 +151,7 @@ function step(dt){
   cam.x+=(player.x-cam.x)*Math.min(1,dt*2); cam.y+=(player.y-cam.y)*Math.min(1,dt*2);
 }
 function draw(){
-  g.fillStyle='#04101a'; g.fillRect(0,0,W,H);
+  { const gr=g.createRadialGradient(W/2,H/2,60,W/2,H/2,Math.max(W,H)*0.75); gr.addColorStop(0,'#0d2f3d'); gr.addColorStop(0.55,'#071a24'); gr.addColorStop(1,'#020a10'); g.fillStyle=gr; g.fillRect(0,0,W,H); }
   g.save(); g.translate(W/2,H/2); g.scale(cam.zoom,cam.zoom); g.translate(-cam.x,-cam.y);
   const tx0=Math.floor((cam.x-W/2/cam.zoom)/TILE)-1, tx1=Math.ceil((cam.x+W/2/cam.zoom)/TILE)+1;
   const ty0=Math.floor((cam.y-H/2/cam.zoom)/TILE)-1, ty1=Math.ceil((cam.y+H/2/cam.zoom)/TILE)+1;
@@ -158,6 +161,7 @@ function draw(){
   }
   for(const f of factions) for(const c of f.cells){ g.beginPath(); g.fillStyle=f.color; g.arc(c.x,c.y,6,0,6.28); g.fill(); g.fillStyle='rgba(255,255,255,.4)'; g.beginPath(); g.arc(c.x-1.5,c.y-1.5,2,0,6.28); g.fill(); }
   g.restore();
+  if(EXTINCT){ g.fillStyle='rgba(0,0,0,.72)'; g.fillRect(0,0,W,H); g.fillStyle='#ff6b6b'; g.font='bold 54px system-ui'; g.textAlign='center'; g.fillText('种群灭绝',W/2,H/2-20); g.fillStyle='#cfe'; g.font='18px system-ui'; g.fillText('你的原始细胞群已全部消失…… 按 R 重新开始',W/2,H/2+30); g.textAlign='left'; }
 }
 let last=performance.now();
 function loop(t){ const dt=Math.min(0.05,(t-last)/1000); last=t; if(!paused){ for(let k=0;k<Math.min(60,Math.ceil(timeScale));k++) step(dt*Math.min(1,timeScale/Math.ceil(timeScale))); } draw(); requestAnimationFrame(loop); }
