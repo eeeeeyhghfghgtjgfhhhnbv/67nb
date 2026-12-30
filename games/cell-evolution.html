@@ -29,6 +29,8 @@ const TILE=64;
 function makeCellTex(color){
   const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d');
   x.clearRect(0,0,64,64);
+  if(stage>=2){ x.save(); x.translate(32,32); x.fillStyle=color; for(let i=0;i<7;i++){ x.rotate(6.28/7); x.beginPath(); x.ellipse(18,0,12,4,0,0,6.28); x.fill(); } x.beginPath(); x.arc(0,0,14,0,6.28); x.fill(); x.restore(); return c; }
+  if(stage===1){ x.beginPath(); x.ellipse(32,32,20,12,0,0,6.28); x.fillStyle=color; x.fill(); x.strokeStyle='rgba(255,255,255,.7)'; x.lineWidth=2; x.stroke(); x.beginPath(); x.fillStyle='rgba(255,255,255,.75)'; x.arc(28,30,6,0,6.28); x.fill(); x.strokeStyle=color; x.lineWidth=2; x.beginPath(); x.moveTo(14,32); x.quadraticCurveTo(4,26,2,34); x.stroke(); return c; }
   x.beginPath();
   for(let i=0;i<=40;i++){ const a=i/40*Math.PI*2; const r=26+Math.sin(a*3)*3+Math.cos(a*5)*2; const px=32+Math.cos(a)*r, py=32+Math.sin(a)*r; i?x.lineTo(px,py):x.moveTo(px,py); }
   x.closePath();
@@ -185,6 +187,8 @@ function draw(){
   }
   for(const f of factions) for(const c of f.cells){ if(f.isPlayer){ const k=f.color+stage; if(!cellTex||cellTexKey!==k){ cellTex=makeCellTex(f.color); cellTexKey=k; } g.drawImage(cellTex,c.x-11,c.y-11,22,22); } else { g.beginPath(); g.fillStyle=f.color; g.arc(c.x,c.y,6,0,6.28); g.fill(); } }
   g.restore();
+  if(!window.__specks2){ window.__specks2=[]; for(let i=0;i<80;i++) window.__specks2.push([Math.random(),Math.random(),Math.random()*1.8+0.5,Math.random()*0.00008+0.00002]); }
+  for(const s of window.__specks2){ s[0]+=s[3]; if(s[0]>1)s[0]=0; g.fillStyle='rgba(180,230,255,'+(0.05+0.12*s[2]/2.3)+')'; g.beginPath(); g.arc(s[0]*W,s[1]*H,s[2],0,6.28); g.fill(); }
   if(EXTINCT){ g.fillStyle='rgba(0,0,0,.72)'; g.fillRect(0,0,W,H); g.fillStyle='#ff6b6b'; g.font='bold 54px system-ui'; g.textAlign='center'; g.fillText('种群灭绝',W/2,H/2-20); g.fillStyle='#cfe'; g.font='18px system-ui'; g.fillText('你的原始细胞群已全部消失…… 按 R 重新开始',W/2,H/2+30); g.textAlign='left'; }
 }
 let last=performance.now();
