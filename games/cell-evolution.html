@@ -170,7 +170,7 @@ function draw(){
     g.fillStyle=gr2; g.beginPath(); g.arc(cx0,cy0,TILE*0.8,0,6.28); g.fill();
   }
   if(!window.__amoebaImg){ window.__amoebaImg=new Image(); window.__amoebaImg.src=IMG_AMOEBA; }
-  for(const f of factions) for(const c of f.cells){ if(f.isPlayer&&window.__amoebaImg.complete&&window.__amoebaImg.naturalWidth){ g.drawImage(window.__amoebaImg,c.x-10,c.y-10,20,20); } else { g.beginPath(); g.fillStyle=f.color; g.arc(c.x,c.y,6,0,6.28); g.fill(); } }
+  for(const f of factions) for(const c of f.cells){ if(f.isPlayer&&window.__amoebaImg.complete&&window.__amoebaImg.naturalWidth){ const iw=window.__amoebaImg.naturalWidth,ih=window.__amoebaImg.naturalHeight; const s=20/Math.max(iw,ih); const dw=iw*s,dh=ih*s; g.drawImage(window.__amoebaImg,c.x-dw/2,c.y-dh/2,dw,dh); } else { g.beginPath(); g.fillStyle=f.color; g.arc(c.x,c.y,6,0,6.28); g.fill(); } }
   g.restore();
   if(EXTINCT){ g.fillStyle='rgba(0,0,0,.72)'; g.fillRect(0,0,W,H); g.fillStyle='#ff6b6b'; g.font='bold 54px system-ui'; g.textAlign='center'; g.fillText('种群灭绝',W/2,H/2-20); g.fillStyle='#cfe'; g.font='18px system-ui'; g.fillText('你的原始细胞群已全部消失…… 按 R 重新开始',W/2,H/2+30); g.textAlign='left'; }
 }
