@@ -72,7 +72,7 @@ document.getElementById('btnPause').onclick=()=>{paused=!paused;};
 document.getElementById('btnSpeed').onclick=()=>{ const S=[0.25,0.5,1,2,4,10,50]; timeScale=S[(S.indexOf(timeScale)+1)%S.length]; document.getElementById('btnSpeed').textContent='⏩ 时间 ×'+timeScale; };
 // ===== 技能树绘制 =====
 let evoOpen=false,evoCv=document.getElementById('evoc'),eg=evoCv.getContext('2d');
-document.getElementById('btnEvo').onclick=()=>{ evoOpen=true; document.getElementById('evo').style.display='block'; drawEvo(); };
+document.getElementById('btnEvo').onclick=()=>{ evoOpen=true; document.getElementById('evo').style.display='block'; var dc=document.getElementById('dirCross'); if(dc)dc.style.display=playerDir?'none':'block'; drawEvo(); };
 document.getElementById('evoClose').onclick=()=>{ evoOpen=false; document.getElementById('evo').style.display='none'; };
 (function(){ // dirCross
   const wrap=document.createElement('div'); wrap.id='dirCross';
@@ -83,7 +83,7 @@ document.getElementById('evoClose').onclick=()=>{ evoOpen=false; document.getEle
   const pos={animal:[260,40],plant:[40,180],virus:[480,180],microbe:[260,320]};
   Object.keys(DIRS).forEach(k=>{ const p=pos[k]; if(!p) return;
     const b=document.createElement('button'); b.textContent=DIRS[k].n; b.style.cssText='position:absolute;left:'+p[0]+'px;top:'+p[1]+'px;transform:translate(-50%,-50%);border-color:'+DIRS[k].c+';color:'+DIRS[k].c+';';
-    b.onclick=()=>{ if(playerDir&&playerDir!==k){ if(!confirm('已选择 '+DIRS[playerDir].n+'，要改为 '+DIRS[k].n+' 吗？'))return; } playerDir=k; fusion=0; stage=0; stageName='阿米巴原虫'; drawEvo(); };
+    b.onclick=()=>{ if(playerDir&&playerDir!==k){ if(!confirm('已选择 '+DIRS[playerDir].n+'，要改为 '+DIRS[k].n+' 吗？'))return; } playerDir=k; fusion=0; stage=0; stageName='阿米巴原虫'; var dc2=document.getElementById('dirCross'); if(dc2)dc2.style.display='none'; hideCross=true; drawEvo(); };
     wrap.appendChild(b); });
   document.getElementById('evo').appendChild(wrap); })();
 const DIRMAP={}; SKILLS.forEach(s=>DIRMAP[s.id]=s.dir);
@@ -96,7 +96,7 @@ function drawEvo(){
     eg.strokeStyle=(picked[s.id]||picked[s.req]||!s.req)?'#4fc3f7':'#1d3a4d'; eg.lineWidth=picked[s.id]?3:1.5; eg.beginPath(); eg.moveTo(x1,y1); eg.lineTo(x2,y2); eg.stroke(); });
   // 中心
   eg.fillStyle='#12405a'; eg.beginPath(); eg.arc(cx,cy,34,0,6.28); eg.fill(); eg.strokeStyle='#5ce1f0'; eg.lineWidth=2; eg.stroke();
-  eg.fillStyle='#cfe'; eg.font='13px system-ui'; eg.textAlign='center'; eg.fillText('原始细胞',cx,cy+4);
+  eg.fillStyle='#cfe'; eg.font='13px system-ui'; eg.textAlign='center'; eg.fillText(playerDir?'阿米巴原虫':'原始细胞',cx,cy+4);
   // 节点 UI 用 DOM
   let box=document.getElementById('evoNodes'); if(box)box.remove();
   box=document.createElement('div'); box.id='evoNodes'; document.getElementById('evo').appendChild(box);
