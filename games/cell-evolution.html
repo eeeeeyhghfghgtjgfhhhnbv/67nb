@@ -37,22 +37,22 @@ addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 
 // ===== 技能树（中心放射） =====
 const SKILLS=[
- {id:'an_feed',n:'异养摄食',dir:'animal',x:0,y:-120,cost:0,d:'攻击+20%',eff:t=>t.atk+=0.2},
- {id:'an_flag',n:'鞭毛运动',dir:'animal',x:120,y:-60,req:'an_feed',cost:1,d:'速度+25%',eff:t=>t.speed+=0.25},
- {id:'an_mito',n:'共生线粒体',dir:'animal',x:180,y:20,req:'an_flag',cost:2,d:'速度/攻击+15%',eff:t=>{t.speed+=0.15;t.atk+=0.15;}},
- {id:'an_multi',n:'多细胞化',dir:'animal',x:120,y:100,req:'an_mito',cost:2,d:'繁殖+25%',eff:t=>t.rep+=0.25},
- {id:'pl_photo',n:'光合自养',dir:'plant',x:0,y:-120,cost:0,d:'繁殖+20%',eff:t=>t.rep+=0.2},
- {id:'pl_chloro',n:'叶绿体共生',dir:'plant',x:-120,y:-60,req:'pl_photo',cost:1,d:'防御+20%',eff:t=>t.def+=0.2},
- {id:'pl_wall',n:'细胞壁',dir:'plant',x:-180,y:20,req:'pl_chloro',cost:2,d:'防御+25%',eff:t=>t.def+=0.25},
- {id:'pl_multi',n:'多细胞藻体',dir:'plant',x:-120,y:100,req:'pl_wall',cost:2,d:'繁殖+25%',eff:t=>t.rep+=0.25},
- {id:'vi_para',n:'寄生复制',dir:'virus',x:0,y:-120,cost:0,d:'繁殖+20%',eff:t=>t.rep+=0.2},
- {id:'vi_phage',n:'噬菌体',dir:'virus',x:120,y:-60,req:'vi_para',cost:1,d:'攻击+25%',eff:t=>t.atk+=0.25},
- {id:'vi_env',n:'包膜',dir:'virus',x:180,y:20,req:'vi_phage',cost:2,d:'防御+25%',eff:t=>t.def+=0.25},
- {id:'vi_giant',n:'巨型病毒',dir:'virus',x:120,y:100,req:'vi_env',cost:2,d:'攻击+30%',eff:t=>t.atk+=0.3},
- {id:'mi_pro',n:'原核细胞',dir:'microbe',x:0,y:-120,cost:0,d:'繁殖+20%',eff:t=>t.rep+=0.2},
- {id:'mi_oxy',n:'耐氧',dir:'microbe',x:-120,y:-60,req:'mi_pro',cost:1,d:'防御+20%',eff:t=>t.def+=0.2},
- {id:'mi_spore',n:'芽孢',dir:'microbe',x:-180,y:20,req:'mi_oxy',cost:2,d:'防御+25%',eff:t=>t.def+=0.25},
- {id:'mi_colony',n:'菌落',dir:'microbe',x:-120,y:100,req:'mi_spore',cost:2,d:'繁殖+25%',eff:t=>t.rep+=0.25}
+ {id:'animal_speed',n:'鞭毛·速度',dir:'animal',x:0,y:-130,cost:0,d:'速度+25%',eff:t=>{t.speed+=0.25}},
+ {id:'animal_atk',n:'伪足·攻击',dir:'animal',x:130,y:0,cost:0,d:'攻击+25%',eff:t=>{t.atk+=0.25}},
+ {id:'animal_def',n:'表膜·防御',dir:'animal',x:0,y:130,cost:0,d:'防御+25%',eff:t=>{t.def+=0.25}},
+ {id:'animal_rep',n:'出芽·复制',dir:'animal',x:-130,y:0,cost:0,d:'复制+25%',eff:t=>{t.rep+=0.25}},
+ {id:'plant_speed',n:'趋光·速度',dir:'plant',x:0,y:-130,cost:0,d:'速度+25%',eff:t=>{t.speed+=0.25}},
+ {id:'plant_atk',n:'叶绿·攻击',dir:'plant',x:130,y:0,cost:0,d:'攻击+25%',eff:t=>{t.atk+=0.25}},
+ {id:'plant_def',n:'细胞壁·防御',dir:'plant',x:0,y:130,cost:0,d:'防御+25%',eff:t=>{t.def+=0.25}},
+ {id:'plant_rep',n:'孢子·复制',dir:'plant',x:-130,y:0,cost:0,d:'复制+25%',eff:t=>{t.rep+=0.25}},
+ {id:'virus_speed',n:'穿入·速度',dir:'virus',x:0,y:-130,cost:0,d:'速度+25%',eff:t=>{t.speed+=0.25}},
+ {id:'virus_atk',n:'溶酶·攻击',dir:'virus',x:130,y:0,cost:0,d:'攻击+25%',eff:t=>{t.atk+=0.25}},
+ {id:'virus_def',n:'包膜·防御',dir:'virus',x:0,y:130,cost:0,d:'防御+25%',eff:t=>{t.def+=0.25}},
+ {id:'virus_rep',n:'复制·复制',dir:'virus',x:-130,y:0,cost:0,d:'复制+25%',eff:t=>{t.rep+=0.25}},
+ {id:'microbe_speed',n:'游动·速度',dir:'microbe',x:0,y:-130,cost:0,d:'速度+25%',eff:t=>{t.speed+=0.25}},
+ {id:'microbe_atk',n:'毒素·攻击',dir:'microbe',x:130,y:0,cost:0,d:'攻击+25%',eff:t=>{t.atk+=0.25}},
+ {id:'microbe_def',n:'荚膜·防御',dir:'microbe',x:0,y:130,cost:0,d:'防御+25%',eff:t=>{t.def+=0.25}},
+ {id:'microbe_rep',n:'分裂·复制',dir:'microbe',x:-130,y:0,cost:0,d:'复制+25%',eff:t=>{t.rep+=0.25}},
 ];
 let picked={};
 const DIRS={plant:{n:'植物',c:'#7ddc9a',stages:['微型藻类','绿藻群落','海带林'],eff:t=>{t.def+=0.15;t.rep+=0.10;}},animal:{n:'动物',c:'#ffb74d',stages:['草履虫','水蚤','鱼群'],eff:t=>{t.speed+=0.2;t.atk+=0.15;}},virus:{n:'病毒',c:'#ce93d8',stages:['噬菌体','包膜病毒','巨型病毒'],eff:t=>{t.atk+=0.3;t.rep+=0.05;}},microbe:{n:'微生物',c:'#8fe6ff',stages:['细菌','放线菌','真菌群'],eff:t=>{t.rep+=0.15;t.def+=0.1;}}};
@@ -138,11 +138,14 @@ function step(dt){
     }
   }
   if(player.cells.length===0 && !EXTINCT){ EXTINCT=true; }
-  // ===== 融合进化 =====
-  if(playerDir && stage<DIRS[playerDir].stages.length && player.cells.length>=fuseAt[stage]){
-    stageName=DIRS[playerDir].stages[stage]; stage++; DIRS[playerDir].eff(player.traits);
-    const cx=player.x, cy=player.y; player.cells=[{x:cx,y:cy,vx:0,vy:0,hp:1,ang:0}];
-    fuseFlash=1.2; skillPts+=1;
+  // ===== 技能点满 → 进化 =====
+  if(playerDir){
+    const need=SKILLS.filter(x=>x.dir===playerDir);
+    if(need.every(x=>picked[x.id]) && stage<DIRS[playerDir].stages.length){
+      stageName=DIRS[playerDir].stages[stage]; stage++; DIRS[playerDir].eff(player.traits); skillPts+=1;
+      need.forEach(x=>{ picked[x.id]=0; });
+      fuseFlash=1.2;
+    }
   }
   if(fuseFlash>0)fuseFlash-=dt;
   // 冷却 UI
