@@ -153,8 +153,8 @@ function step(dt){
     '🧬 速度 '+player.traits.speed.toFixed(2)+' · 攻击 '+player.traits.atk.toFixed(2)+' · 防御 '+player.traits.def.toFixed(2)+' · 繁殖 '+player.traits.rep.toFixed(2)+(player.dir?' · 进化方向: '+player.dir:'')+'<br>'+
     '🧫 形态: '+stageName+(playerDir?'（'+DIRS[playerDir].n+' 线 · 融合 '+Math.round(fusion*100)+'%）':'（未选方向）')+'<br>'+'⏳ 自动分裂 '+(player.splitT).toFixed(1)+'s · 融合门槛 '+((stage<3&&playerDir)?fuseAt[stage]+' 细胞':'—')+'<br>'+'⏱ 时间流速 ×'+timeScale+' &nbsp; 缩放 ×'+cam.zoom.toFixed(2);
   // 相机 zoom 随领地半径变化
-  const terr=Math.round(player.cells.length*1.2);
-  const tz=Math.max(0.06, 1.2/Math.pow(1+terr/10,0.5)); cam.zoom+=(tz-cam.zoom)*Math.min(1,dt*0.6);
+  // tenCells: 视野宽 = 10 个细胞（细胞直径 24）
+  const tz=Math.max(0.06, Math.min(8, W/(10*24))); cam.zoom+=(tz-cam.zoom)*Math.min(1,dt*0.6);
   cam.x+=(player.x-cam.x)*Math.min(1,dt*2); cam.y+=(player.y-cam.y)*Math.min(1,dt*2);
 }
 function draw(){
@@ -163,8 +163,11 @@ function draw(){
   const tx0=Math.floor((cam.x-W/2/cam.zoom)/TILE)-1, tx1=Math.ceil((cam.x+W/2/cam.zoom)/TILE)+1;
   const ty0=Math.floor((cam.y-H/2/cam.zoom)/TILE)-1, ty1=Math.ceil((cam.y+H/2/cam.zoom)/TILE)+1;
   for(let ty=ty0;ty<=ty1;ty++) for(let tx=tx0;tx<=tx1;tx++){
-    const c=climateAt(tx,ty); g.fillStyle='rgb('+Math.round(20+c.t*70)+','+Math.round(60+c.m*80)+','+Math.round(90+(1-c.t)*70)+')';
-    g.fillRect(tx*TILE,ty*TILE,TILE+1,TILE+1);
+    const c=climateAt(tx,ty); const cx0=tx*TILE+TILE/2, cy0=ty*TILE+TILE/2;
+    const gr2=g.createRadialGradient(cx0,cy0,4,cx0,cy0,TILE*0.8);
+    gr2.addColorStop(0,'rgba('+Math.round(20+c.t*70)+','+Math.round(60+c.m*80)+','+Math.round(90+(1-c.t)*70)+',0.95)');
+    gr2.addColorStop(1,'rgba(10,30,40,0)');
+    g.fillStyle=gr2; g.beginPath(); g.arc(cx0,cy0,TILE*0.8,0,6.28); g.fill();
   }
   if(!window.__amoebaImg){ window.__amoebaImg=new Image(); window.__amoebaImg.src=IMG_AMOEBA; }
   for(const f of factions) for(const c of f.cells){ if(f.isPlayer&&window.__amoebaImg.complete&&window.__amoebaImg.naturalWidth){ g.drawImage(window.__amoebaImg,c.x-10,c.y-10,20,20); } else { g.beginPath(); g.fillStyle=f.color; g.arc(c.x,c.y,6,0,6.28); g.fill(); } }
