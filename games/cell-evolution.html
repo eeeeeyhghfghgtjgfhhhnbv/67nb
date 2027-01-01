@@ -269,7 +269,7 @@ let W=innerWidth,H=innerHeight;
 function fitCanvas(){ W=innerWidth; H=innerHeight; cv.width=W; cv.height=H; }
 addEventListener("resize",fitCanvas); fitCanvas();
 const TAU=Math.PI*2, TEX=128, TC=64, TILE=64;
-const IS_TOUCH=(typeof matchMedia==="function" && matchMedia("(pointer: coarse)").matches)||("ontouchstart" in window);
+const IS_TOUCH=(typeof matchMedia==="function" && matchMedia("(pointer: coarse)").matches)||("ontouchstart" in window)||(navigator.maxTouchPoints>0)||innerWidth<=820;
 
 // ===== 颜色工具（十六进制 / rgb / rgba 通用） =====
 function toRgb(c){
