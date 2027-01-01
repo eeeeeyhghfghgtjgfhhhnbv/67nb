@@ -25,6 +25,8 @@ button:hover{background:#164058;border-color:#4fc3f7}
 #evo .node.lock{opacity:.35}
 #evo .node b{display:block;font-size:13px;color:#8fe6ff}
 #evoClose{position:absolute;bottom:18px;left:50%;transform:translateX(-50%)}
+#btnInfect{display:none;background:#2a153a;border-color:#ce93d8;color:#f2dcff}
+#btnInfect:hover{background:#3a1d50;border-color:#e5b6ff}
 #btnMutate{background:#2b1b4a;border-color:#8f6bff;color:#e7dcff}
 #btnMutate:hover{background:#3a2563;border-color:#b59cff}
 #btnSfx.muted{opacity:.62;border-color:#4d6577;color:#8aa6bd}
@@ -215,6 +217,7 @@ button:hover{background:#164058;border-color:#4fc3f7}
 <div id="bar">
  <button id="btnEvo">🧬 生命之树</button>
  <button id="btnSplit">✂ 分裂</button>
+ <button id="btnInfect" title="病毒路线：按 E 寄生或转移宿主">🦠 寄生 / 转移</button>
  <button id="btnSpeed">⏩ 时间 ×1</button>
  <button id="btnPause">⏸ 暂停</button>
  <button id="btnRestart">🔄 重开</button>
@@ -237,7 +240,7 @@ button:hover{background:#164058;border-color:#4fc3f7}
   <button id="treeEvolveBtn" disabled>✦ 进化</button>
   <div id="treeTools"><button id="treeZoomIn">＋</button><button id="treeZoomOut">－</button><button id="treeFit">全览</button><button id="treeRootBtn">起点</button><button id="btnCodex">📖 图鉴</button><button id="btnUni">🌐 万能图</button></div>
  </div>
- <div id="treeInfo"><div id="tiTitle">选择一个方向开始演化</div><div id="tiSub">真实物种数据 · iNaturalist / NCBI</div><div id="tiCompat"></div><div id="tiImgWrap"><img id="tiImg" alt=""></div><div id="tiCredit"></div><div id="tiBody">点击节点会消耗 💠 技能点、增加右上角进化值，并在点击「进化」时根据你所点的分支决定物种。</div><div id="tiSpecies"></div><div id="tiHistory"></div></div>
+ <div id="treeInfo"><div id="tiTitle">选择一个方向开始演化</div><div id="tiSub">真实物种数据 · iNaturalist / NCBI</div><div id="tiCompat"></div><div id="tiCost" style="font-size:11px;color:#ffd54f;margin:5px 0 0;line-height:1.4"></div><div id="tiImgWrap"><img id="tiImg" alt=""></div><div id="tiCredit"></div><div id="tiBody">点击节点会消耗 💠 技能点、增加右上角进化值，并在点击「进化」时根据你所点的分支决定物种。</div><div id="tiSpecies"></div><div id="tiHistory"></div></div>
  <div id="uniPanel">
   <div id="uniHead"><b>🌐 万能进化图</b><span id="uniProg">0 / 53</span><button id="uniClose" aria-label="收起万能进化图">×</button></div>
   <div id="uniHint">不受任何演化方向限制：无论选了哪条主支线，这里的节点始终可以点亮。每点亮 5 个节点还会提升 1 级万能共鸣（全属性 +2%）。</div>
@@ -634,8 +637,8 @@ function spawnBoss(){
   const ang=Math.random()*TAU, dist=420+Math.random()*240;
   const id=nextFactionId++;
   const f=mkFaction(id,"顶级掠食者·"+r.name,"#ff5c5c",player.x+Math.cos(ang)*dist,player.y+Math.sin(ang)*dist,false);
-  f.isBoss=true; f.bossName=r.name; f.bossSci=r.sci; f.bossIcon=r.icon; f.evoDir="animal"; f.stage=2; f.dir="atk"; f.sizeM=r.sizeM||3;
-  f.traits.atk=1.45+epochIndex*0.12; f.traits.def=1.35+epochIndex*0.10; f.traits.speed=1.12+epochIndex*0.03; f.traits.rep=0.8;
+  f.isBoss=true; f.bossName=r.name; f.bossSci=r.sci; f.bossIcon=r.icon; f.evoDir="animal"; f.stage=2; f.dir="atk"; f.sizeM=r.sizeM||3; f.immune=Math.min(0.97,0.72+(epochIndex||0)*0.025);
+  f.traits.atk=1.55+epochIndex*0.14; f.traits.def=1.45+epochIndex*0.12; f.traits.speed=1.16+epochIndex*0.04; f.traits.rep=0.8;
   f.mutations=["thick_membrane","vampire"]; f.mutT=9999; f.climate=climateAtWorld(f.x,f.y);
   factions.push(f); spawnCells(f,10+epochIndex*2);
   for(const c of f.cells){ c.maxHp=cellMaxHp(f); c.hp=c.maxHp; }
@@ -853,10 +856,10 @@ function skillPointGain(){ return 1+Math.round(uni("skillBonus",0)); }
 let picked={};
 function pickedSpecial(tag){ let n=0; for(const s of EVO_NODES){ if(s.special===tag&&picked[s.id]) n++; } return n; }
 const DIRS={
- plant:{n:"植物",c:"#7ddc9a",stages:["微型藻类","绿藻群落","海带林"],eff:t=>{t.def+=0.15;t.rep+=0.10;}},
- animal:{n:"动物",c:"#ffb74d",stages:["草履虫","水蚤","鱼群"],eff:t=>{t.speed+=0.2;t.atk+=0.15;}},
- virus:{n:"病毒",c:"#ce93d8",stages:["噬菌体","包膜病毒","巨型病毒"],eff:t=>{t.atk+=0.3;t.rep+=0.05;}},
- microbe:{n:"微生物",c:"#8fe6ff",stages:["细菌","放线菌","真菌群"],eff:t=>{t.rep+=0.15;t.def+=0.1;}}
+ plant:{n:"植物",c:"#7ddc9a",stages:["微型藻类","绿藻群落","海带林"],eff:t=>{t.def+=0.22;t.rep+=0.14;}},
+ animal:{n:"动物",c:"#ffb74d",stages:["草履虫","水蚤","鱼群"],eff:t=>{t.atk+=0.20;t.def+=0.12;t.speed+=0.20;}},
+ virus:{n:"病毒",c:"#ce93d8",stages:["噬菌体","包膜病毒","巨型病毒"],eff:t=>{t.atk+=0.10;t.rep+=0.12;t.speed+=0.04;}},
+ microbe:{n:"微生物",c:"#8fe6ff",stages:["细菌","放线菌","真菌群"],eff:t=>{t.rep+=0.25;t.def+=0.08;t.speed+=0.06;}}
 };
 let playerDir=null, stage=0, stageName="阿米巴原虫", evoFlash=0;
 let evolutionValue=0, evolutionCount=0, playerSpecies=null, evolutionHistory=[], discoveredSpecies={};
@@ -941,7 +944,176 @@ function lineageMods(){ return (playerSpecies&&LINEAGE_TRAITS[playerSpecies.clad
 function lin(key,def){ const m=lineageMods(); return (m&&m.mods&&m.mods[key]!=null)?m.mods[key]:def; }
 function speciesDiscoveryKey(big,cladeKey,idx){ return big+"|"+cladeKey+"|"+idx; }
 function discoverSpecies(big,cladeKey,idx){ if(big&&cladeKey&&idx!=null) discoveredSpecies[speciesDiscoveryKey(big,cladeKey,idx)]=1; }
-const EVO_ENEMY_AT=[35,70,120];
+const EVO_ENEMY_AT=[16,30,50];
+
+// ===== 四路线玩法：动物正面搏杀 / 植物光合与倒刺反击 / 病毒寄生 / 微生物数量压制 =====
+let plantEnergy=0, plantEnergyRate=0;
+let virusHosts=[], virusCurrentHost=null, virusFreeT=0, virusAutoT=0;
+let microbeEscapeT=0, playerNeuroT=0, playerVirusT=0;
+const ROUTE_DESC={
+ animal:"🦁 动物路线：正面硬碰硬。攻击、防御与移速全面提升，猎杀敌人获得技能点和进化值。",
+ plant:"🌿 植物路线：移速极慢且不能主动攻击，但被动光合能量会转化为技能点；受到接触攻击时触发倒刺反伤与神经毒素麻痹。",
+ virus:"🦠 病毒路线：体型极小、不能正面搏杀，但可寄生并同时感染多个宿主，持续削弱直到宿主死亡；离开宿主过久会裂解，强免疫宿主会反击。",
+ microbe:"🧫 微生物路线：攻击很弱，但繁殖极快、受击可爆发逃逸；依靠庞大数量一点点磨死对手。"
+};
+const ROUTE_MODS={
+ animal:{dmg:1.35,def:1.30,speed:1.22,hp:1.12,rep:1.00,regen:0.02,lifesteal:0.06},
+ plant:{dmg:0,def:1.45,speed:0.34,hp:1.18,rep:1.12,regen:0.10,lifesteal:0},
+ virus:{dmg:0,def:0.88,speed:0.92,hp:0.82,rep:1.00,regen:0,lifesteal:0},
+ microbe:{dmg:0.38,def:0.95,speed:1.28,hp:0.94,rep:2.00,regen:0.03,lifesteal:0}
+};
+function playerMode(){ if(playerDir) return playerDir; if(committedGroup&&typeof COMPAT_GROUPS!=="undefined"&&COMPAT_GROUPS[committedGroup]) return COMPAT_GROUPS[committedGroup].big; return null; }
+function routeStat(key,def){ const mode=playerMode(); return (mode&&ROUTE_MODS[mode]&&ROUTE_MODS[mode][key]!=null)?ROUTE_MODS[mode][key]:def; }
+function hostInfectionLoad(f){ return f&&f.virusInfected?Math.max(0,Math.min(1,(f.virusLoad||0)/100)):0; }
+function enemyMoveSpeed(f){
+ let mult=1;
+ if(f.evoDir==="animal")mult*=1.32;
+ else if(f.evoDir==="plant")mult*=0.26;
+ else if(f.evoDir==="virus")mult*=1.28;
+ else if(f.evoDir==="microbe")mult*=(f.cells.length<14?1.38:1.05);
+ mult*=1-hostInfectionLoad(f)*0.62;
+ return 40*f.traits.speed*climMul(f,"spdMul")*mult;
+}
+function playerSpeedFactor(){
+ let m=1; const mode=playerMode();
+ if(mode==="animal")m*=1.22; else if(mode==="plant")m*=0.34; else if(mode==="microbe"){m*=1.28; if(microbeEscapeT>0)m*=1.75;} else if(mode==="virus")m*=0.92;
+ if(playerNeuroT>0)m*=0.56;
+ return m;
+}
+function playerModeSummary(){
+ const mode=playerMode(); if(!mode)return "🧭 尚未选择路线：点亮生命之树任一主支线后开启专属玩法";
+ if(mode==="animal")return "🦁 动物路线 · 正面搏杀：攻击×"+ROUTE_MODS.animal.dmg.toFixed(2)+" · 防御×"+ROUTE_MODS.animal.def.toFixed(2)+" · 移速×"+ROUTE_MODS.animal.speed.toFixed(2);
+ if(mode==="plant")return "🌿 植物路线 · 移速×0.34 · 无主动攻击 · 被动光合 "+plantEnergyRate.toFixed(1)+"能量/s（能量 "+Math.floor(plantEnergy)+"/100 → 💠1）· 倒刺+神经毒素反击";
+ if(mode==="microbe")return "🧫 微生物路线 · 数量压制：繁殖×"+ROUTE_MODS.microbe.rep.toFixed(1)+" · 攻击×"+ROUTE_MODS.microbe.dmg.toFixed(2)+" · 移速×"+ROUTE_MODS.microbe.speed.toFixed(2)+(microbeEscapeT>0?" · 逃逸加速 "+microbeEscapeT.toFixed(1)+"s":"");
+ if(mode==="virus"){
+  const cap=virusHostCap();
+  let hostTxt="未依附宿主 · 离体 "+virusFreeT.toFixed(1)+"s";
+  if(virusCurrentHost&&virusCurrentHost.cells.length)hostTxt="宿主 "+virusCurrentHost.name+" · 免疫 "+Math.round((virusCurrentHost.immune||0)*100)+"% · 感染 "+Math.round(virusCurrentHost.virusLoad||0)+"%";
+  return "🦠 病毒路线 · 寄生 "+virusHosts.length+"/"+cap+" · 病毒强度×"+virusPower().toFixed(2)+" · E寄生/转移 · "+hostTxt;
+ }
+ return "";
+}
+function virusEvasion(){ return 0.06+Math.min(0.75,evolutionCount*0.035)+uni("adapt",0)*0.25; }
+function virusPower(){ return 1+evolutionCount*0.17+Math.max(0,player.traits.atk-1)*0.28+Object.keys(universalPicked).length*0.008; }
+function virusHostCap(){ return Math.min(8,2+Math.floor(evolutionCount*1.4)+Math.floor(uni("extraSplit",0))); }
+function clearVirusHosts(){
+ for(const f of virusHosts){ if(f){ f.virusInfected=false; f.virusLoad=0; f.virusT=0; f.immuneBreak=0; } }
+ virusHosts=[]; virusCurrentHost=null; virusFreeT=0; virusAutoT=0;
+}
+function detachVirus(silent){
+ if(!virusCurrentHost)return; virusCurrentHost=null; virusFreeT=0; virusAutoT=0.6;
+ if(!silent)showToast("🦠 已脱离宿主：离开宿主超过 3.5 秒后会开始裂解掉血",2800);
+}
+function purgeVirusHost(f){
+ if(!f)return; const wasCurrent=virusCurrentHost===f;
+ f.virusInfected=false; f.virusLoad=0; f.virusT=0; f.immuneBreak=0; f.immune=Math.min(1,(f.immune||0)+0.12);
+ virusHosts=virusHosts.filter(function(h){return h!==f;});
+ if(wasCurrent){
+  virusCurrentHost=null; virusFreeT=0;
+  const backlash=0.55+(f.immune||0)*0.95;
+  for(const c of player.cells){ if(c.dead)continue; c.hp-=backlash; c.hitT=0.3; if(c.hp<=0)c.dead=true; }
+  player.cells=player.cells.filter(function(c){return !c.dead;});
+  addRing(player.x,player.y,"#ff6b6b",150,.85); addSparks(player.x,player.y,"#ff6b6b",24);
+  showToast("🛡 宿主免疫系统反击！病毒被重创并被迫脱离宿主",3600); playSfx("hurt");
+ }
+}
+function tryVirusInfectFaction(f,auto){
+ if(!f||f.isPlayer||!f.cells.length||playerMode()!=="virus"||EXTINCT)return false;
+ if(virusHosts.indexOf(f)>=0){ virusCurrentHost=f; virusFreeT=0; if(!auto)showToast("🦠 已转移至宿主 "+f.name,1600); return true; }
+ const cap=virusHostCap();
+ if(virusHosts.length>=cap){ if(!auto)showToast("寄生虫容量已满（"+virusHosts.length+"/"+cap+"），继续进化可寄生更多宿主",2600); return false; }
+ const imm=f.immune||0, evasion=virusEvasion(), threat=imm-evasion;
+ if(auto&&threat>0.18)return false;
+ if(threat>0.30){
+  const backlash=0.52+imm*1.12+(f.stage||0)*0.06;
+  for(const c of player.cells){ if(c.dead)continue; c.hp-=backlash; c.hitT=0.3; if(c.hp<=0)c.dead=true; }
+  player.cells=player.cells.filter(function(c){return !c.dead;});
+  f.immune=Math.min(1,imm+0.04);
+  addRing(f.x,f.y,"#ff6b6b",160,.9); addSparks(f.x,f.y,"#ff6b6b",20);
+  showToast("⚠ 宿主免疫力过强（"+Math.round(imm*100)+"%）！免疫系统重创病毒",3400); playSfx("hurt");
+  return false;
+ }
+ f.virusInfected=true; f.virusT=0; f.virusLoad=18+evolutionCount*3; f.immuneBreak=0; f.neuroT=0; f.stunT=0;
+ f.immune=Math.max(imm,0.05+(f.stage||0)*0.05+(epochIndex||0)*0.02);
+ virusHosts.push(f); virusCurrentHost=f; virusFreeT=0; virusAutoT=0.6;
+ player.x=f.x; player.y=f.y;
+ addRing(f.x,f.y,"#ce93d8",175,.9); addSparks(f.x,f.y,"#ce93d8",24);
+ showToast("🦠 已寄生 "+f.name+"（免疫 "+Math.round(f.immune*100)+"%）· 按 E 可继续感染/转移宿主",3800); playSfx("ability");
+ return true;
+}
+function tryVirusInfectNearby(auto){
+ if(EXTINCT||playerMode()!=="virus")return false;
+ const maxDist=auto?78:720; let best=null,bd=maxDist;
+ for(const f of factions){ if(f.isPlayer||!f.cells.length)continue; if(!auto&&virusCurrentHost===f)continue; const d=Math.hypot(f.x-player.x,f.y-player.y); if(d<bd){bd=d;best=f;} }
+ if(!best){ if(!auto)showToast(virusCurrentHost?"附近没有其他宿主：先移动脱离当前宿主，再靠近新目标":"附近没有可寄生宿主：靠近敌人后再按 E 或点「🦠 寄生」",2800); return false; }
+ return tryVirusInfectFaction(best,auto);
+}
+function updateVirusSystem(dt){
+ if(playerMode()!=="virus"){ if(virusHosts.length||virusCurrentHost)clearVirusHosts(); return; }
+ if(virusCurrentHost&&(virusCurrentHost.cells.length===0||virusHosts.indexOf(virusCurrentHost)<0)){ virusCurrentHost=null; }
+ if(virusCurrentHost){
+  virusFreeT=0;
+  const hx=virusCurrentHost.x+Math.cos(simT*.8+player.id)*5, hy=virusCurrentHost.y+Math.sin(simT*.8+player.id)*5;
+  player.x+=(hx-player.x)*Math.min(1,dt*6); player.y+=(hy-player.y)*Math.min(1,dt*6);
+ }else{
+  virusFreeT+=dt;
+  if(virusFreeT>3.5){
+   const decay=0.03+(virusFreeT-3.5)*0.075;
+   for(const c of player.cells){ if(c.dead)continue; c.hp-=decay*dt; if(c.hp<=0)c.dead=true; }
+   if(player.cells.some(function(c){return c.dead;}))player.cells=player.cells.filter(function(c){return !c.dead;});
+  }
+ }
+ const power=virusPower();
+ for(let i=virusHosts.length-1;i>=0;i--){
+  const f=virusHosts[i]; if(!f||!f.cells.length||factions.indexOf(f)<0){ virusHosts.splice(i,1); if(virusCurrentHost===f)virusCurrentHost=null; continue; }
+  f.virusT=(f.virusT||0)+dt;
+  f.virusLoad=Math.min(100,(f.virusLoad||0)+dt*(5.5+power*2.2));
+  const load=hostInfectionLoad(f);
+  f.immune=Math.min(.98,(f.immune||0)+dt*(.0045+(f.stage||0)*.0025+(epochIndex||0)*.0015));
+  const resist=Math.max(.28,1-(f.immune||0)*.72);
+  const dps=(.17+power*.23)*(.58+load*1.35)*resist;
+  for(const c of f.cells){
+   if(c.dead)continue; c.hp-=dps*dt; c.hitT=Math.max(c.hitT||0,.04);
+   if(c.hp<=0){ c.dead=true; kills++; skillPts+=skillPointGain(); addSparks(c.x,c.y,"#ce93d8",3); if(nutrients.length<46&&Math.random()<.22)spawnNutrient(c.x,c.y,"small"); }
+  }
+  f.cells=f.cells.filter(function(c){return !c.dead;});
+  if(!f.cells.length){
+   virusHosts.splice(i,1); if(virusCurrentHost===f)virusCurrentHost=null;
+   evolutionValue+=5+(f.stage||0)*3; showToast("☠ 宿主 "+f.name+" 被病毒彻底摧毁！",3200); playSfx("kill"); continue;
+  }
+  if(virusCurrentHost===f){
+   const threat=Math.max(0,(f.immune||0)-virusEvasion());
+   if(threat>0.05){
+    const immuneDps=threat*(.22+(epochIndex||0)*.055)*(1+(f.stage||0)*.28)*(1+load*.35);
+    for(const c of player.cells){ if(c.dead)continue; c.hp-=immuneDps*dt; if(c.hp<=0)c.dead=true; }
+    if(player.cells.some(function(c){return c.dead;}))player.cells=player.cells.filter(function(c){return !c.dead;});
+   }
+   if((f.immune||0)>0.52){
+    f.immuneBreak=(f.immuneBreak||0)+dt*(.10+((f.immune||0)-.52)*.9);
+    if(f.immuneBreak>=1){ purgeVirusHost(f); continue; }
+   }
+  }
+ }
+ if(playerMode()==="virus"&&!virusCurrentHost){ virusAutoT-=dt; if(virusAutoT<=0){ virusAutoT=.5; tryVirusInfectNearby(true); } }
+}
+function plantCounterAttack(attCell,plantCell){
+ if(!attCell||attCell.dead||playerMode()!=="plant")return;
+ const power=1+evolutionCount*0.15;
+ const thorn=(.36+player.traits.def*.22+evolutionCount*.055)*power*Math.max(.8,uni("def",1));
+ attCell.hp-=thorn; attCell.hitT=.2;
+ const fac=attCell.owner||factions.find(function(f){return f.cells.indexOf(attCell)>=0;});
+ if(fac&&!fac.isPlayer){
+  fac.stunT=Math.max(fac.stunT||0,1.08+Math.min(1.15,evolutionCount*.12));
+  fac.neuroT=Math.max(fac.neuroT||0,3.6+evolutionCount*.22);
+  fac.neuroDps=Math.max(fac.neuroDps||0,.18+evolutionCount*.055);
+ }
+ addSparks(attCell.x,attCell.y,"#b7e86b",5);
+ if(Math.random()<.32)addFloater(attCell.x,attCell.y,"倒刺·麻痹","#b7e86b");
+ if(attCell.hp<=0&&!attCell.dead){
+  attCell.dead=true; kills++; skillPts+=skillPointGain(); playSfx("kill"); addFloater(attCell.x,attCell.y,"+1💠","#8fe6ff");
+  if(nutrients.length<46)spawnNutrient(attCell.x,attCell.y,"small");
+ }
+}
 
 // ===== 基因突变（永久被动 / 主动技能，5💠 随机抽取一次） =====
 let mutations=[], activeCooldowns={}, shieldT=0, rageT=0, freezeT=0;
@@ -994,10 +1166,11 @@ function speciesBuffActive(id){ return speciesBuff.id===id&&speciesBuff.t>0; }
 
 // ===== 战斗属性与细胞生成 =====
 function formStageOf(f){ return f.isPlayer?stage:(f.stage||0); }
-function attackCd(f){ const spd=Math.max(0.5,f.traits.speed||1); let cd=Math.max(0.26,0.66/Math.pow(spd,0.55)); if(f.isPlayer) cd/=Math.max(0.5,lin("atkSpeed",1)*uni("atkSpeed",1)); return Math.max(0.18,cd); }
+function attackCd(f){ const spd=Math.max(0.5,f.traits.speed||1); let cd=Math.max(0.26,0.66/Math.pow(spd,0.55)); if(f.isPlayer){ const mode=playerMode(); if(mode==="animal")cd/=1.12; else if(mode==="microbe")cd*=0.88; if(playerNeuroT>0)cd*=1.35; cd/=Math.max(0.5,lin("atkSpeed",1)*uni("atkSpeed",1)); } else { if(f.evoDir==="animal")cd/=1.18; else if(f.evoDir==="microbe")cd*=0.82; } return Math.max(0.16,cd); }
 function cellMaxHp(f){
   let hp=1.6+Math.max(0,f.traits.def-1)*1.5+formStageOf(f)*0.25;
-  if(f.isPlayer) hp*=lin("hp",1)*uni("hp",1);
+  if(f.isPlayer){ const mode=playerMode(); if(mode)hp*=ROUTE_MODS[mode].hp; hp*=lin("hp",1)*uni("hp",1); }
+  else { if(f.evoDir==="animal")hp*=1.14; else if(f.evoDir==="plant")hp*=1.38; else if(f.evoDir==="virus")hp*=0.82; else if(f.evoDir==="microbe")hp*=0.86; hp*=1-hostInfectionLoad(f)*0.35; }
   if(f.isBoss) hp*=2.4;
   if((f.isPlayer&&hasMut("thick_membrane"))||(!f.isPlayer&&enemyHasMut(f,"thick_membrane"))) hp*=1.25;
   return hp;
@@ -1007,9 +1180,16 @@ function calcDamage(att,def){
   let base=0.6+att.traits.atk*0.55;
   base*=1+formStageOf(att)*0.06;
   base*=climMul(att,"atkMul");
-  if(att.isPlayer){ base*=lin("atk",1)*uni("atk",1); if(rageT>0) base*=2; if(speciesBuffActive("pounce")) base*=1.35; }
+  if(att.isPlayer){
+    const mode=playerMode(); if(mode)base*=ROUTE_MODS[mode].dmg;
+    base*=lin("atk",1)*uni("atk",1); if(rageT>0)base*=2; if(speciesBuffActive("pounce"))base*=1.35;
+  }else{
+    if(att.evoDir==="animal")base*=1.22; else if(att.evoDir==="plant")base*=0; else if(att.evoDir==="virus")base*=1.32; else if(att.evoDir==="microbe")base*=0.48;
+    base*=1-hostInfectionLoad(att)*0.62;
+  }
   let reduction=Math.max(0.4,(1+(def.traits.def-1)*0.45)*climMul(def,"defMul"));
-  if(def.isPlayer) reduction*=lin("def",1)*uni("def",1);
+  if(def.isPlayer){ const mode=playerMode(); if(mode)reduction*=ROUTE_MODS[mode].def; reduction*=lin("def",1)*uni("def",1); }
+  else { if(def.evoDir==="animal")reduction*=1.18; else if(def.evoDir==="plant")reduction*=1.30; else if(def.evoDir==="virus")reduction*=0.88; const load=hostInfectionLoad(def); if(load>0)reduction*=Math.max(.42,1-load*.58); }
   let dmg=base/reduction;
   if(def.isPlayer && shieldT>0) dmg*=0.15;
   return Math.max(0.12,dmg);
@@ -1019,11 +1199,11 @@ function addFloater(x,y,text,color){ floaters.push({x,y,text,color:color||"#8fe6
 function addSparks(x,y,color,n){ if(sparks.length>260) return; const cnt=n||8; for(let i=0;i<cnt;i++){ const a=Math.random()*TAU, sp=35+Math.random()*150, life=0.45+Math.random()*0.5; sparks.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:life,max:life,color:color||"#ffd54f",size:1.2+Math.random()*2.4}); } }
 
 // ===== 阵营、远距离刷新与敌方进化 =====
-const ENEMY_LIMIT=10, SPAWN_RADIUS_MIN=1600, SPAWN_RADIUS_MAX=5600;
+const ENEMY_LIMIT=12, SPAWN_RADIUS_MIN=1600, SPAWN_RADIUS_MAX=5600;
 const ENEMY_COLORS=["#ff7043","#a5d6a7","#ce93d8","#ffd54f","#f06292","#4dd0e1","#b39ddb","#ffab91","#80cbc4","#c5e1a5"];
 const ENEMY_DIRS=["animal","plant","virus","microbe"];
 let nextFactionId=1, enemySpawnT=10+Math.random()*10, regionT=0;
-function mkFaction(id,name,color,x,y,isPlayer){ color=color||"#9fb8c8"; return {id,name,color,x,y,cells:[],traits:{speed:1,atk:1,def:1,rep:1},terr:0,isPlayer:!!isPlayer,dir:null,evoDir:null,stage:0,splitT:0,aiDir:Math.random()<.5?1:-1,mutations:[],mutT:8+Math.random()*10,climate:null,stunT:0,sizeM:null}; }
+function mkFaction(id,name,color,x,y,isPlayer){ color=color||"#9fb8c8"; return {id,name,color,x,y,cells:[],traits:{speed:1,atk:1,def:1,rep:1},terr:0,isPlayer:!!isPlayer,dir:null,evoDir:null,stage:0,splitT:0,aiDir:Math.random()<.5?1:-1,mutations:[],mutT:8+Math.random()*10,climate:null,stunT:0,sizeM:null,immune:0.06,virusInfected:false,virusLoad:0,virusT:0,immuneBreak:0,neuroT:0,neuroDps:0,neuroTick:0}; }
 function spawnCells(f,n){ const sc=f.isPlayer?sizeVisualScale(currentPlayerSizeM()):sizeVisualScale(f.sizeM||1e-5); const spread=Math.max(10,Math.min(120,12+sc*11)); for(let i=0;i<n;i++) f.cells.push(newCell(f,f.x+(Math.random()-.5)*spread,f.y+(Math.random()-.5)*spread)); }
 function spawnEnemyFar(){
   const alive=factions.filter(f=>!f.isPlayer).length;
@@ -1034,11 +1214,17 @@ function spawnEnemyFar(){
   const x=player.x+Math.cos(ang)*dist, y=player.y+Math.sin(ang)*dist;
   const f=mkFaction(id,"敌对"+id,ENEMY_COLORS[(id-1)%ENEMY_COLORS.length],x,y,false);
   f.evoDir=ENEMY_DIRS[(id-1)%ENEMY_DIRS.length];
+  f.name="敌对"+id+"·"+DIRS[f.evoDir].n;
   f.dir=["speed","atk","def","rep"][Math.floor(Math.random()*4)];
-  f.traits[f.dir]+=0.15+Math.random()*0.20;
-  f.stage=0; f.climate=climateAtWorld(x,y); f.mutT=8+Math.random()*10;
-  const epNow=epochIndex||0; f.sizeM=enemySizeFor(f.evoDir,f.stage,epNow); f.traits.atk+=epNow*0.04; f.traits.def+=epNow*0.04; f.traits.speed+=epNow*0.02;
-  factions.push(f); spawnCells(f,10);
+  f.traits[f.dir]+=0.28+Math.random()*0.28;
+  f.stage=0; f.climate=climateAtWorld(x,y); f.mutT=4+Math.random()*7;
+  const epNow=epochIndex||0; f.sizeM=enemySizeFor(f.evoDir,f.stage,epNow); f.traits.atk+=epNow*0.06; f.traits.def+=epNow*0.06; f.traits.speed+=epNow*0.03; f.traits.rep+=epNow*0.025;
+  f.immune=0.06+Math.random()*0.10+epNow*0.025;
+  if(f.evoDir==="animal"){ f.traits.atk+=0.28; f.traits.def+=0.22; f.traits.speed+=0.18; f.immune+=0.04; }
+  else if(f.evoDir==="plant"){ f.traits.def+=0.55; f.traits.rep+=0.16; f.traits.speed+=0.04; f.immune+=0.03; }
+  else if(f.evoDir==="virus"){ f.traits.atk+=0.40; f.traits.speed+=0.22; f.immune+=0.24; }
+  else { f.traits.rep+=0.58; f.traits.speed+=0.12; f.traits.def+=0.08; f.immune+=0.02; }
+  factions.push(f); spawnCells(f,f.evoDir==="microbe"?12:10);
   return f;
 }
 function applyEnemyMutation(f,id){
@@ -1049,22 +1235,24 @@ function applyEnemyMutation(f,id){
 }
 function init(){
   factions=[]; playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; evoFlash=0; EXTINCT=false;
+  plantEnergy=0; plantEnergyRate=0; virusHosts=[]; virusCurrentHost=null; virusFreeT=0; virusAutoT=0; microbeEscapeT=0; playerNeuroT=0; playerVirusT=0;
   hitFx=[]; floaters=[]; fxRings=[]; sparks=[]; shieldT=0; rageT=0; freezeT=0; speciesSkillCd=0; speciesBuff={id:null,t:0,max:0}; abilityZones=[];
   resetWeather();
   universalPicked={}; uniMilestoneIdx=0; recalcUniversalBonuses(); committedGroup=null; commitCladeKey=null;
   epochIndex=0; epochCheckT=0; boss=null; bossKills=0; bossSpawnT=38; updateEvoMeter&&updateEvoMeter();
   player=mkFaction(0,"你","#5ce1f0",0,0,true); player.climate=climateAtWorld(0,0); factions.push(player); spawnCells(player,14); seedNutrients();
   nextFactionId=1; enemySpawnT=10+Math.random()*10; regionT=0;
-  for(let i=0;i<6;i++) spawnEnemyFar();
+  for(let i=0;i<8;i++) spawnEnemyFar();
 }
 
 // ===== 分裂（自动 CD + 手动） =====
 function doSplit(f,n){
   for(let i=0;i<n;i++){ if(!f.cells.length) break; const c=f.cells[Math.floor(Math.random()*f.cells.length)]; if(c) f.cells.push(newCell(f,c.x+(Math.random()-.5)*30,c.y+(Math.random()-.5)*30)); }
 }
-function splitCount(f){ let n=Math.max(1,Math.round((f.isPlayer?2:1)*f.traits.rep*(f.isPlayer?lin("rep",1)*uni("rep",1):1))); if(f.isPlayer){ if(hasMut("extra_nucleus")) n+=1; if(pickedSpecial("extraSplit")>0) n+=1; n+=Math.round(lin("extraSplit",0))+Math.round(uni("extraSplit",0)); } else if(enemyHasMut(f,"extra_nucleus")) n+=1; return n; }
+function splitCount(f){ let n=Math.max(1,Math.round((f.isPlayer?2:1)*f.traits.rep*(f.isPlayer?lin("rep",1)*uni("rep",1):1))); if(f.isPlayer){ if(hasMut("extra_nucleus")) n+=1; if(pickedSpecial("extraSplit")>0) n+=1; n+=Math.round(lin("extraSplit",0))+Math.round(uni("extraSplit",0)); const mode=playerMode(); if(mode==="microbe")n+=1+Math.floor(evolutionCount/3); if(mode==="virus"&&virusCurrentHost)n+=1; } else { if(enemyHasMut(f,"extra_nucleus")) n+=1; if(f.evoDir==="microbe")n+=1; if(f.evoDir==="plant"&&(f.stage||0)>=2)n+=1; } return n; }
 function manualSplit(){ if(paused||EXTINCT)return; doSplit(player,splitCount(player)); playSfx("split"); addSparks(player.x,player.y,"#8fe6ff",8); updateHud(); }
 document.getElementById("btnSplit").onclick=manualSplit;
+document.getElementById("btnInfect").onclick=function(){ if(EXTINCT)return; if(playerMode()!=="virus"){ showToast("🦠 只有病毒路线才能寄生宿主，先在生命之树选择病毒方向",2600); return; } tryVirusInfectNearby(false); };
 document.getElementById("btnPause").onclick=()=>{ paused=!paused; document.getElementById("btnPause").textContent=paused?"▶ 继续":"⏸ 暂停"; };
 document.getElementById("btnRestart").onclick=function(){ if(EXTINCT||confirm("确定重开本局？当前进化、技能点、突变、万能节点与图鉴进度都会清空。")) restartRun(); };
 document.getElementById("btnSpeed").onclick=()=>{ const S=[0.25,0.5,1,2,4,10,50]; timeScale=S[(S.indexOf(timeScale)+1)%S.length]; document.getElementById("btnSpeed").textContent="⏩ 时间 ×"+timeScale; };
@@ -1126,6 +1314,12 @@ function nodeClickable(nd){
   return !!(nd.parent&&picked[nd.parent]);
 }
 function nodeWeight(nd){ return nd.kind==="clade"?3:nd.kind==="tertiary"?2:nd.kind==="gate"?2:1; }
+function treeNodeCost(nd){
+ const base=Math.max(1,Number(nd&&nd.cost)||1);
+ const n=Object.keys(picked).length;
+ const mult=1+n*0.075+Math.pow(n/100,1.5)*1.1;
+ return Math.max(1,Math.round(base*mult));
+}
 function determineEvolutionOutcome(){
   const bigScore={};
   for(const id in picked){ if(!picked[id]) continue; const nd=EVO_NODE_MAP[id]; if(!nd||!nd.big||nodeIncompatible(nd)) continue; bigScore[nd.big]=(bigScore[nd.big]||0)+(nd.kind==="gate"?2:1); }
@@ -1187,15 +1381,21 @@ function showTreeInfo(nd){
       histEl.innerHTML="<b>🧬 演化记录（"+evolutionHistory.length+"）</b><br>"+evolutionHistory.slice(-6).reverse().map(function(h){ const tr=LINEAGE_TRAITS[h.cladeKey]; return "• "+h.name+" <span style=\"opacity:.68\">· "+(h.cladeZh||"")+(tr?" · "+tr.name:"")+" · "+h.time+"s</span>"; }).join("<br>");
     } else histEl.innerHTML="<b>🧬 演化记录</b><br>尚未发生进化。点亮支线并攒满 100 进化值后按「进化」。";
   }
+  const costEl=document.getElementById("tiCost");
+  if(costEl){
+    if(nd.id==="root")costEl.textContent="";
+    else if(picked[nd.id])costEl.textContent="✓ 已点亮";
+    else { const c=treeNodeCost(nd); const hint=nodeIncompatible(nd)?" · ⛔ 不兼容":(nodeClickable(nd)?"":" · 需先点亮前置"); costEl.textContent="需要 💠"+c+" 技能点 · 已点亮 "+Object.keys(picked).length+" 个节点（越点越贵）"+hint; costEl.style.color=nodeIncompatible(nd)?"#ff8a80":(skillPts>=c&&nodeClickable(nd)?"#9be37a":"#ffd54f"); }
+  }
   if(nd.kind==="root"){
     ti.textContent="🧫 原始细胞"; sub.textContent="生命之树起点 · 共 "+EVO_NODES.length+" 个节点";
-    body.textContent=nd.desc+" 初始只显示 4 个可点击的大方向；点击后会在后面逐步延伸出 8 条主支、每条主支 "+EVO_CHAINS+" 条亚支，每条亚支有 "+EVO_SPECIES_PER_CHAIN+" 个真实物种链节点。点击任一主支线后会确立演化方向，不兼容方向将变暗并锁定；右侧「🌐 万能进化图」的 38 个节点在任何情况下都可点亮。右上角「全览」可查看整棵 "+EVO_NODES.length+" 节点巨树。";
+    body.innerHTML=escHtml(nd.desc+" 初始只显示 4 个可点击的大方向；点击后会在后面逐步延伸出 8 条主支、每条主支 "+EVO_CHAINS+" 条亚支，每条亚支有 "+EVO_SPECIES_PER_CHAIN+" 个真实物种链节点。点击任一主支线后会确立演化方向，不兼容方向将变暗并锁定；右侧「🌐 万能进化图」的 "+UNIVERSAL_NODES.length+" 个节点在任何情况下都可点亮。右上角「全览」可查看整棵 "+EVO_NODES.length+" 节点巨树。<br><br><b>四条路线玩法：</b><br>🦁 动物：正面硬碰硬，强化攻击/防御/移速。<br>🌿 植物：移速极慢、不主动攻击；被动光合能量转技能点，接触时倒刺反伤+神经毒素麻痹。<br>🦠 病毒：极小体型、可同时寄生多个宿主直到其死亡；离开宿主会掉血，强免疫宿主会反杀。<br>🧫 微生物：攻击弱但繁殖与逃逸极强，靠数量磨死对手。<br>🧭 每次点亮节点所需技能点会随已点亮节点数逐步上涨。");
     return;
   }
   if(nd.kind==="gate"){
     const bd=EVO_DATA[nd.big];
     ti.textContent=bd.icon+" "+bd.name; sub.textContent="8 条主支 · 每支 "+EVO_CHAINS+" 条亚支 × "+EVO_SPECIES_PER_CHAIN+" 物种链 · 共 "+evoBigNodeCount()+" 个可点节点";
-    body.textContent=bd.desc+" 当前大方向尚未完全点亮：继续点击分支会显示更多真实物种。";
+    body.innerHTML=escHtml(bd.desc)+"<br><br><b>方向专属玩法：</b>"+escHtml(ROUTE_DESC[nd.big]||"")+"<br><br>当前大方向尚未完全点亮：继续点击分支会显示更多真实物种。";
     sp.innerHTML=bd.clades.map((cl,i)=>{ const tr=LINEAGE_TRAITS[cl.key]; return "<div class=\"spRow\">"+(i+1)+". <b>"+cl.zh+"</b> · "+cl.latin+(tr?" · "+tr.icon+tr.name:"")+"</div>"; }).join("");
     if(bd.clades[0]&&bd.clades[0].img){ img.src=bd.clades[0].img; wrap.style.display="block"; cred.textContent="代表照片："+photoCaption(bd.clades[0]); cred.style.display="block"; }
     return;
@@ -1400,8 +1600,9 @@ function handleTreeClick(nd){
   if(nodeIncompatible(nd)&&!picked[nd.id]){ playSfx("click"); showToast("⛔ 该方向与当前演化路径不兼容，已锁定；可在右侧万能进化图中继续强化"); drawTree(); return; }
   if(picked[nd.id]){ playSfx("click"); drawTree(); return; }
   if(!nodeClickable(nd)){ playSfx("click"); showToast("需要先点亮前置节点"); drawTree(); return; }
-  if(skillPts<nd.cost){ playSfx("click"); showToast("技能点不足：需要 💠"+nd.cost+"，击败敌人可获得技能点"); drawTree(); return; }
-  skillPts-=nd.cost; picked[nd.id]=1;
+  const buyCost=treeNodeCost(nd);
+  if(skillPts<buyCost){ playSfx("click"); showToast("技能点不足：需要 💠"+buyCost+"（已点亮 "+Object.keys(picked).length+" 个节点，价格会越点越贵）",2800); drawTree(); return; }
+  skillPts-=buyCost; picked[nd.id]=1;
   if(nd.kind==="species") discoverSpecies(nd.big,nd.cladeKey,nd.speciesIdx);
   if(nd.trait&&nd.bonus) player.traits[nd.trait]+=nd.bonus;
   evolutionValue+=(nd.evo||0)+Math.round(uni("evoBonus",0));
@@ -1412,7 +1613,7 @@ function handleTreeClick(nd){
       showToast("🧭 已确立演化方向："+nd.label+" · 兼容群「"+COMPAT_GROUPS[committedGroup].name+"」；不兼容方向已变暗",3800);
     } else showToast("展开 "+nd.label+"："+EVO_CHAINS+" 条亚支与真实物种已可见");
   }
-  playSfx("purchase"); updateHud(); updateTreeUi(); updateEvoMeter(); drawTree();
+  playSfx("purchase"); updateHud(); updateTreeUi(); updateEvoMeter(); drawTree(); if(treeSelected)showTreeInfo(treeSelected);
 }
 function showSpeciesModal(out){
   mutModalOpen=true; mutPrevPaused=paused; paused=true; document.getElementById("btnPause").textContent="▶ 继续";
@@ -1422,7 +1623,7 @@ function showSpeciesModal(out){
   const sp=out.species||{}, cn=sp.common||"", sci=sp.sci||"";
   document.getElementById("mutName").textContent=cn||sci;
   const ltr=LINEAGE_TRAITS[out.cladeKey];
-  document.getElementById("mutDesc").textContent=(cn?cn+"（"+sci+"）":sci)+" · "+out.clade.zh+"（"+out.clade.latin+"）"+(sp.count?("；iNaturalist 研究级观测 "+sp.count+" 次"):("；数据来源："+out.clade.source))+"；估算体长："+formatBodySize(sp.sizeM)+"。"+(ltr?(" 物种特性："+ltr.icon+ltr.name+" — "+ltr.desc+"。"):"");
+  document.getElementById("mutDesc").textContent=(cn?cn+"（"+sci+"）":sci)+" · "+out.clade.zh+"（"+out.clade.latin+"）"+(sp.count?("；iNaturalist 研究级观测 "+sp.count+" 次"):("；数据来源："+out.clade.source))+"；估算体长："+formatBodySize(sp.sizeM)+"。"+(ltr?(" 物种特性："+ltr.icon+ltr.name+" — "+ltr.desc+"。"):"")+" 路线玩法："+(ROUTE_DESC[out.big]||"");
   document.getElementById("mutNote").textContent=out.clade.img?("代表照片："+photoCaption(out.clade)):("数据来源："+out.clade.source+"；病毒分支沿用程序化贴图。");
   document.getElementById("mutOk").textContent="继续探索";
   document.getElementById("mutModal").style.display="flex";
@@ -1441,6 +1642,9 @@ function evolveFromTree(){
   if(evolutionHistory.length>40) evolutionHistory.shift();
   speciesSkillCd=0; speciesBuff={id:null,t:0,max:0}; abilityZones=[];
   if(!boss) bossSpawnT=Math.min(bossSpawnT,8);
+  if(out.big!=="virus")clearVirusHosts(); else virusAutoT=.4;
+  if(out.big!=="plant"){plantEnergy=0;plantEnergyRate=0;}
+  microbeEscapeT=0;playerNeuroT=0;playerVirusT=0;
   DIRS[out.big].eff(player.traits); refreshPlayerCellStats(0.8); evoFlash=1.4; rebuildActiveBar();
   addRing(player.x,player.y,EVO_DATA[out.big].color,260,1.2);
   playSfx("evolve"); addSparks(player.x,player.y,"#ffd54f",36);
@@ -1671,10 +1875,18 @@ function updateHud(){
   if(boss&&boss.cells.length){ let bhp=0,bmh=0; for(const c of boss.cells){ bhp+=c.hp; bmh+=c.maxHp; } bossTxt=" · ☠ Boss "+boss.bossIcon+boss.bossName+" "+Math.max(0,Math.round(bhp/Math.max(0.01,bmh)*100))+"%"; }
   const mutNames=mutations.slice(-3).map(id=>{ const m=mutationById(id); return m?m.icon+m.name:id; });
   const mutLine=mutations.length?("🧬 突变 "+mutations.length+"/"+MUTATIONS.length+"："+mutNames.join(" · ")+(mutations.length>3?" …":"")):("🧬 突变 0/"+MUTATIONS.length+"（🧬 基因突变 💠5/次）");
+  const debuffs=[];
+  if(playerNeuroT>0)debuffs.push("☠ 神经毒素麻痹 "+playerNeuroT.toFixed(1)+"s");
+  if(playerVirusT>0)debuffs.push("🦠 敌方病毒寄生 "+playerVirusT.toFixed(1)+"s");
+  if(playerMode()==="virus"&&!virusCurrentHost&&virusFreeT>3.5)debuffs.push("⚠ 离体裂解掉血中！");
+  if(playerMode()==="microbe"&&microbeEscapeT>0)debuffs.push("💨 逃逸加速 "+microbeEscapeT.toFixed(1)+"s");
+  const routeLine="<span style=\"color:#ffe08a\">"+playerModeSummary()+"</span>"+(debuffs.length?" · <span style=\"color:#ff9b9b\">"+debuffs.join(" · ")+"</span>":"");
+  const infectBtn=document.getElementById("btnInfect"); if(infectBtn){ const want=playerMode()==="virus"?"inline-flex":"none"; if(infectBtn.style.display!==want)infectBtn.style.display=want; }
   const html=
     "🦠 细胞 "+player.cells.length+" &nbsp; 击杀 "+kills+" &nbsp; 💠 技能点 "+skillPts+" &nbsp; 🌿 营养 "+nutrientsEaten+"<br>"+
     "🧬 速度 "+player.traits.speed.toFixed(2)+" · 攻击 "+player.traits.atk.toFixed(2)+" · 防御 "+player.traits.def.toFixed(2)+" · 繁殖 "+player.traits.rep.toFixed(2)+(playerDir?" · 方向: "+DIRS[playerDir].n:"")+"<br>"+
     "🧫 物种: "+stageName+(lineageMods()?" · "+lineageMods().icon+lineageMods().name:"")+" · 体型≈"+formatBodySize(currentPlayerSizeM())+"（已进化 "+evolutionCount+" 次 · 点亮 "+pickedCount+" 个支线节点）<br>"+
+    routeLine+"<br>"+
     "🌡 当前气候: "+cl.name+"（"+cl.desc+(pickedSpecial("adapt")>0?" · 适应减半":"")+"）<br>"+
     "🌦 天气: "+wd.icon+" "+wd.name+"（"+wd.desc+"） · 剩余 "+wRemain+"s<br>"+
     epLine+"<br>"+
@@ -1725,7 +1937,7 @@ function rebuildActiveBar(){
     bar.appendChild(b); activeBtnMap.set(m.id,{btn:b,last:""});
   }
   const ab=getSpeciesAbility();
-  if(ab){ const b=document.createElement("button"); b.className="activeSkill speciesSkill"; b.title=ab.desc; b.onclick=()=>useSpeciesAbility(); bar.appendChild(b); speciesBtn=b; }
+  if(ab&&playerMode()!=="plant"){ const b=document.createElement("button"); b.className="activeSkill speciesSkill"; b.title=ab.desc; b.onclick=()=>useSpeciesAbility(); bar.appendChild(b); speciesBtn=b; }
 }
 function updateActiveBar(){
   for(let i=0;i<activeIds.length;i++){
@@ -1788,6 +2000,7 @@ function useActiveMutation(id){
   if(EXTINCT||mutModalOpen) return false;
   const m=mutationById(id); if(!m||m.type!=="active"||!hasMut(id)) return false;
   const cd=activeCooldowns[id]||0; if(cd>0){ showToast(m.name+" 冷却中："+cd.toFixed(1)+"s"); return false; }
+  if(playerMode()==="plant"&&(id==="shockwave"||id==="rage")){ showToast("🌿 植物路线没有主动攻击手段：只能依靠倒刺与神经毒素被动反击",3000); return false; }
   let ok=true;
   if(id==="burst_split"){ doSplit(player,6); addRing(player.x,player.y,"#ffd54f",120,.6); showToast("应急分裂：+6 个细胞"); }
   else if(id==="shockwave"){ const res=killEnemiesInRadius(200,1.2+player.traits.atk*0.8); addRing(player.x,player.y,"#ff7043",215,.8); showToast("脉冲震荡：命中 "+res.total+" 个敌人"+(res.killed?"，击杀 "+res.killed:"")); }
@@ -1801,6 +2014,7 @@ function useActiveMutation(id){
 }
 function useSpeciesAbility(){
   if(EXTINCT||mutModalOpen||evoOpen) return false;
+  if(playerMode()==="plant"){ showToast("🌿 植物路线没有主动技能：光合能量自动累积成💠，碰触你的敌人会被倒刺反伤与神经毒素麻痹",3400); return false; }
   const ab=getSpeciesAbility();
   if(!ab){ showToast("进化成真实物种后才会解锁物种主动技能"); return false; }
   if(speciesSkillCd>0){ showToast(ab.name+" 冷却中："+speciesSkillCd.toFixed(1)+"s"); return false; }
@@ -1817,7 +2031,8 @@ function useSpeciesAbility(){
   if(ok){ speciesSkillCd=Math.max(8,ab.cd-Math.min(8,evolutionCount*0.8)); playSfx("ability"); addSparks(player.x,player.y,ab.color,22); updateActiveBar(); updateHud(); }
   return ok;
 }
-addEventListener("keydown",e=>{ if(e.key==="Escape"&&mutModalOpen){ closeMutationModal(); return; } if(/^[1-6]$/.test(e.key)&&!evoOpen&&!mutModalOpen){ const id=activeIds[Number(e.key)-1]; if(id) useActiveMutation(id); } if((e.key==="q"||e.key==="Q")&&!e.repeat&&!evoOpen&&!mutModalOpen&&!codexOpen&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||"")){ useSpeciesAbility(); } });
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&mutModalOpen){ closeMutationModal(); return; } if(/^[1-6]$/.test(e.key)&&!evoOpen&&!mutModalOpen){ const id=activeIds[Number(e.key)-1]; if(id) useActiveMutation(id); } if((e.key==="q"||e.key==="Q")&&!e.repeat&&!evoOpen&&!mutModalOpen&&!codexOpen&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||"")){ useSpeciesAbility(); }
+ if((e.key==="e"||e.key==="E")&&!e.repeat&&!evoOpen&&!mutModalOpen&&!codexOpen&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||"")){ if(playerMode()==="virus")tryVirusInfectNearby(false); else showToast("🦠 只有病毒路线才能寄生宿主",2000); } });
 document.getElementById("mutOk").onclick=closeMutationModal;
 document.getElementById("mutModal").onclick=(e)=>{ if(e.target&&e.target.id==="mutModal") closeMutationModal(); };
 
@@ -1833,8 +2048,20 @@ function step(dt){
   if(rageT>0) rageT=Math.max(0,rageT-dt);
   if(freezeT>0) freezeT=Math.max(0,freezeT-dt);
   if(speciesSkillCd>0) speciesSkillCd=Math.max(0,speciesSkillCd-dt);
+  if(microbeEscapeT>0) microbeEscapeT=Math.max(0,microbeEscapeT-dt);
+  if(playerNeuroT>0) playerNeuroT=Math.max(0,playerNeuroT-dt);
+  if(playerVirusT>0){ playerVirusT=Math.max(0,playerVirusT-dt); const vd=0.03+0.018*(epochIndex||0); for(const c of player.cells){ if(c.dead)continue; c.hp-=vd*dt; if(c.hp<=0)c.dead=true; } }
   if(speciesBuff.t>0){ speciesBuff.t=Math.max(0,speciesBuff.t-dt); if(speciesBuff.t<=0) speciesBuff.id=null; }
   for(const id of activeIds){ if(activeCooldowns[id]>0) activeCooldowns[id]=Math.max(0,activeCooldowns[id]-dt); }
+  // 植物：被动光合效应，把光能转化为💠技能点
+  if(playerMode()==="plant"&&player&&player.cells.length&&!EXTINCT){
+    const lightMul=currentWeather==="rain"?1.20:(currentWeather==="drought"?0.72:(currentWeather==="spore"?1.15:1));
+    plantEnergyRate=(6+Math.min(34,player.cells.length*0.9))*lightMul*(hasMut("photosynthesis")?1.25:1);
+    plantEnergy+=plantEnergyRate*dt;
+    if(plantEnergy>=100){ const gain=Math.floor(plantEnergy/100); plantEnergy-=gain*100; skillPts+=gain; addFloater(player.x,player.y,"☀ 光合 +"+gain+"💠","#9be37a"); showToast("☀ 被动光合作用：能量转化为 +"+gain+" 💠 技能点",2200); playSfx("nutrient"); }
+  } else { plantEnergy=0; plantEnergyRate=0; }
+  // 病毒：宿主寄生、离体裂解、免疫反噬、多宿主持续削弱
+  updateVirusSystem(dt);
   // 不规则气候：定期更新每个群落所在的区域气候
   regionT+=dt;
   if(regionT>0.45){ regionT=0; for(const f of factions){ f.climate=climateAtWorld(f.x,f.y); } }
@@ -1842,62 +2069,86 @@ function step(dt){
   for(const f of factions){
     if(!f.cells.length) continue;
     let regen=(f.climate?f.climate.regen:0)+weatherRegen();
-    if(f.isPlayer){ if(hasMut("photosynthesis")) regen+=0.12; if(pickedSpecial("regen")>0) regen+=0.10; regen+=lin("regen",0)+uni("regen",0); if(speciesBuffActive("photosynth")) regen+=0.18; }
-    else if(enemyHasMut(f,"photosynthesis")) regen+=0.12;
+    if(f.isPlayer){ if(hasMut("photosynthesis")) regen+=0.12; if(pickedSpecial("regen")>0) regen+=0.10; regen+=lin("regen",0)+uni("regen",0); const mode=playerMode(); if(mode)regen+=ROUTE_MODS[mode].regen; if(mode==="virus"&&virusCurrentHost)regen+=0.055; if(speciesBuffActive("photosynth")) regen+=0.18; }
+    else { if(enemyHasMut(f,"photosynthesis")) regen+=0.12; if(f.evoDir==="plant")regen+=0.09+(f.stage||0)*0.03; }
     if(regen>0){ for(const c of f.cells){ if(c.hp<c.maxHp) c.hp=Math.min(c.maxHp,c.hp+regen*dt); } }
   }
-  // 气候驱动的敌方进化 + 阶段进化
+  // 敌人的神经毒素持续伤害（植物倒刺反击附加）
+  for(const f of factions){
+    if(f.isPlayer||f.neuroT<=0) continue;
+    f.neuroT=Math.max(0,f.neuroT-dt); f.neuroTick=(f.neuroTick||0)+dt;
+    if(f.neuroTick>=0.5){
+      f.neuroTick=0;
+      for(const c of f.cells){ if(c.dead)continue; c.hp-=(f.neuroDps||0)*0.5; c.hitT=.15; if(c.hp<=0){ c.dead=true; kills++; skillPts+=skillPointGain(); addSparks(c.x,c.y,"#b7e86b",3); if(nutrients.length<46&&Math.random()<.18)spawnNutrient(c.x,c.y,"small"); } }
+      f.cells=f.cells.filter(function(c){return !c.dead;});
+    }
+  }
+  // 气候驱动的敌方进化 + 阶段进化（速度大幅加快）
   climT+=dt;
-  if(climT>6){
+  if(climT>3.2){
     climT=0;
     for(const f of factions){
       if(f.isPlayer) continue;
       const ct=f.climate?f.climate.type:"mild";
-      if(ct==="hot") f.traits.atk+=0.04;
-      else if(ct==="cold") f.traits.def+=0.04;
-      else if(ct==="wet") f.traits.rep+=0.035;
-      else if(ct==="dry") f.traits.speed+=0.03;
-      else { const r=Math.floor(Math.random()*4); if(r===0) f.traits.atk+=0.025; else if(r===1) f.traits.def+=0.025; else if(r===2) f.traits.speed+=0.025; else f.traits.rep+=0.025; }
-      if(f.stage<3 && f.evoDir && DIRS[f.evoDir] && f.cells.length>=EVO_ENEMY_AT[f.stage]){
+      if(ct==="hot") f.traits.atk+=0.065;
+      else if(ct==="cold") f.traits.def+=0.065;
+      else if(ct==="wet") f.traits.rep+=0.06;
+      else if(ct==="dry") f.traits.speed+=0.05;
+      else { const r=Math.floor(Math.random()*4); if(r===0) f.traits.atk+=0.045; else if(r===1) f.traits.def+=0.045; else if(r===2) f.traits.speed+=0.04; else f.traits.rep+=0.045; }
+      const need=f.stage<3?Math.max(10,EVO_ENEMY_AT[f.stage]-Math.min(8,(epochIndex||0)*2)):9999;
+      if(f.stage<3 && f.evoDir && DIRS[f.evoDir] && f.cells.length>=need){
         f.stage++; DIRS[f.evoDir].eff(f.traits); f.sizeM=enemySizeFor(f.evoDir,f.stage,epochIndex||0);
-        for(const cell of f.cells){ const mh=cellMaxHp(f); cell.maxHp=mh; cell.hp=Math.min(mh,cell.hp+0.4); }
+        f.traits.atk+=0.13+(epochIndex||0)*0.03; f.traits.def+=0.13+(epochIndex||0)*0.03; f.traits.rep+=0.10; f.traits.speed+=0.06; f.immune=Math.min(.96,(f.immune||0)+0.045);
+        for(const cell of f.cells){ const mh=cellMaxHp(f); cell.maxHp=mh; cell.hp=Math.min(mh,cell.hp+0.45); }
       }
     }
   }
-  // 敌人随机基因突变（远离玩家的敌人也会在后台进化）
+  // 敌人随机基因突变（间隔缩短，远离玩家的敌人也会在后台进化）
   for(const f of factions){
     if(f.isPlayer) continue;
     f.mutT-=dt;
     if(f.mutT<=0){
-      f.mutT=10+Math.random()*14;
+      f.mutT=6+Math.random()*8;
       if(f.mutations.length<5){
         const pool=MUTATIONS.filter(m=>m.type==="passive"&&f.mutations.indexOf(m.id)===-1);
-        if(pool.length){ const m=pool[Math.floor(Math.random()*pool.length)]; f.mutations.push(m.id); applyEnemyMutation(f,m.id); for(const c of f.cells){ c.maxHp=cellMaxHp(f); c.hp=Math.min(c.maxHp,c.hp+0.25); } }
+        if(pool.length){ const m=pool[Math.floor(Math.random()*pool.length)]; f.mutations.push(m.id); applyEnemyMutation(f,m.id); for(const c of f.cells){ c.maxHp=cellMaxHp(f); c.hp=Math.min(c.maxHp,c.hp+0.3); } }
       }
     }
   }
-  // 远距离加载：敌人从 1600~5600 单位外生成，并持续补充到上限
+  // 远距离加载：敌人从 1600~5600 单位外生成，并更快补充到上限
   enemySpawnT-=dt;
-  if(enemySpawnT<=0){ const alive=factions.filter(f=>!f.isPlayer).length; enemySpawnT=alive===0?3:(14+Math.random()*14); if(alive<ENEMY_LIMIT) spawnEnemyFar(); }
+  if(enemySpawnT<=0){ const alive=factions.filter(f=>!f.isPlayer).length; enemySpawnT=alive===0?2.5:(8+Math.random()*8); if(alive<ENEMY_LIMIT) spawnEnemyFar(); }
   // 移动：键盘或虚拟摇杆
   let dx=(keys["d"]||keys["arrowright"]?1:0)-(keys["a"]||keys["arrowleft"]?1:0);
   let dy=(keys["s"]||keys["arrowdown"]?1:0)-(keys["w"]||keys["arrowup"]?1:0);
   if(joystick.active || Math.hypot(joystick.x,joystick.y)>0.08){ dx=joystick.x; dy=joystick.y; }
-  const L=Math.hypot(dx,dy);
-  if(L>0.06){
+  let L=Math.hypot(dx,dy);
+  if(playerMode()==="virus"&&virusCurrentHost&&L>0.12){ detachVirus(false); }
+  if(L>0.06 && !(playerMode()==="virus"&&virusCurrentHost)){
     const mag=Math.min(1,L); moveVec.x=dx/L*mag; moveVec.y=dy/L*mag;
-    const moveSpeed=260*(hasMut("swift_genes")?1.25:1)*(rageT>0?1.35:1)*climMul(player,"spdMul")*lin("speed",1)*uni("speed",1)*(speciesBuff.id==="pounce"?2.15:1)*(speciesBuff.id==="cloak"?1.35:1);
+    const moveSpeed=260*(hasMut("swift_genes")?1.25:1)*(rageT>0?1.35:1)*climMul(player,"spdMul")*lin("speed",1)*uni("speed",1)*playerSpeedFactor()*(speciesBuff.id==="pounce"?2.15:1)*(speciesBuff.id==="cloak"?1.35:1);
     player.x+=moveVec.x*moveSpeed*dt; player.y+=moveVec.y*moveSpeed*dt;
   } else { moveVec.x=0; moveVec.y=0; }
   const frozen=freezeT>0;
   for(const f of factions){
     if(f.stunT>0) f.stunT=Math.max(0,f.stunT-dt);
-    if(!f.isPlayer && !frozen && !(f.stunT>0)){ const a=Math.atan2(player.y-f.y,player.x-f.x); const spd=40*f.traits.speed*climMul(f,"spdMul"); f.x+=Math.cos(a)*spd*dt; f.y+=Math.sin(a)*spd*dt; }
-    // 自动分裂 CD（6s / (rep × 气候繁殖倍率)）
+    if(!f.isPlayer && !frozen && !(f.stunT>0)){
+      let a=Math.atan2(player.y-f.y,player.x-f.x);
+      if(f.evoDir==="microbe"&&f.cells.length<15)a+=Math.PI;
+      const spd=enemyMoveSpeed(f); f.x+=Math.cos(a)*spd*dt; f.y+=Math.sin(a)*spd*dt;
+    }
+    // 自动分裂 CD：植物/微生物/病毒等路线会改变繁殖效率
     if(f.isPlayer || (!frozen && !(f.stunT>0))){
       if(f.splitT<=0 && f.cells.length===0) f.splitT=1;
       f.splitT-=dt;
-      if(f.splitT<=0){ const repMul=f.traits.rep*(f.isPlayer?lin("rep",1)*uni("rep",1):1); f.splitT=6/Math.max(0.2,repMul*climMul(f,"repMul")); if(f.cells.length<160) doSplit(f,splitCount(f)); }
+      if(f.splitT<=0){
+        let repMul=f.traits.rep*(f.isPlayer?lin("rep",1)*uni("rep",1):1);
+        if(f.isPlayer){ const mode=playerMode(); if(mode==="microbe")repMul*=2.0; else if(mode==="plant")repMul*=1.12; else if(mode==="virus")repMul*=(virusCurrentHost?2.8:0.72); }
+        else { if(f.evoDir==="microbe")repMul*=2.2; else if(f.evoDir==="plant")repMul*=1.25; else if(f.evoDir==="animal")repMul*=0.8; }
+        f.splitT=6/Math.max(0.2,repMul*climMul(f,"repMul"));
+        const cap=f.isPlayer?(playerMode()==="microbe"?240:(playerMode()==="virus"?190:160)):(f.evoDir==="microbe"?180:140);
+        if(f.cells.length<cap) doSplit(f,splitCount(f));
+      }
     }
     // 细胞 boids；被时间凝滞/定身的敌人完全停住
     if(f.isPlayer || (!frozen && !(f.stunT>0))){
@@ -1906,10 +2157,27 @@ function step(dt){
         const osc=sizeVisualScale(f.isPlayer?currentPlayerSizeM():(f.sizeM||1e-5));
         const orbit=Math.max(6,Math.min(100,4+osc*14));
         const tx=f.x+Math.cos(ci*1.7)*orbit, ty=f.y+Math.sin(ci*1.7)*orbit;
-        let ax=tx-c.x, ay=ty-c.y; const dd=Math.hypot(ax,ay)||1; const sp=(f.isPlayer?120:70)*f.traits.speed*climMul(f,"spdMul")*(f.isPlayer?lin("speed",1)*uni("speed",1):1)*(f.isPlayer&&speciesBuff.id==="pounce"?1.55:1);
+        let ax=tx-c.x, ay=ty-c.y; const dd=Math.hypot(ax,ay)||1; const sp=(f.isPlayer?120:70)*f.traits.speed*climMul(f,"spdMul")*(f.isPlayer?lin("speed",1)*uni("speed",1)*playerSpeedFactor():1)*(f.isPlayer&&speciesBuff.id==="pounce"?1.55:1);
         c.vx+=(ax/dd*sp-c.vx)*Math.min(1,dt*3); c.vy+=(ay/dd*sp-c.vy)*Math.min(1,dt*3);
         c.x+=c.vx*dt; c.y+=c.vy*dt; c.ang=Math.atan2(c.vy,c.vx);
       }
+    }
+  }
+  // 敌方植物：不主动攻击，但接触即触发倒刺与神经毒素（玩家植物则触发自己的被动反击）
+  if(player&&player.cells.length){
+    for(const f of factions){
+      if(f.isPlayer||f.evoDir!=="plant"||!f.cells.length)continue;
+      f.thornCd=(f.thornCd||0)-dt; if(f.thornCd>0)continue;
+      let touchCell=null;
+      for(const ec of f.cells){ for(const pc of player.cells){ if(Math.hypot(ec.x-pc.x,ec.y-pc.y)<22){touchCell=ec;break;} } if(touchCell)break; }
+      if(!touchCell)continue;
+      f.thornCd=.65;
+      if(playerMode()==="plant"){ plantCounterAttack(touchCell,player.cells[0]); continue; }
+      playerNeuroT=Math.max(playerNeuroT,1.05+(f.stage||0)*0.28);
+      const thornDmg=.09+(f.stage||0)*.045+(f.traits.def||1)*.02;
+      for(const pc of player.cells){ if(pc.dead)continue; pc.hp-=thornDmg; pc.hitT=.16; if(pc.hp<=0)pc.dead=true; }
+      addSparks(player.x,player.y,"#b7e86b",7); if(Math.random()<.3)addFloater(player.x,player.y,"倒刺·麻痹","#b7e86b");
+      if(playerMode()==="microbe")microbeEscapeT=Math.max(microbeEscapeT,1.0);
     }
   }
   // 物种主动技能留下的持续区域（毒素云等）
@@ -1940,22 +2208,41 @@ function step(dt){
   for(const c of all){
     if(c.dead||c.cd>0) continue;
     if((frozen||((c.owner.stunT||0)>0)) && !c.owner.isPlayer) continue;
+    if(c.owner.isPlayer){ const pm=playerMode(); if(pm==="plant"||pm==="virus") continue; }
+    if(!c.owner.isPlayer && c.owner.evoDir==="plant") continue;
     const bx=(c.x/32)|0, by=(c.y/32)|0; let target=null;
     for(let ox=-1;ox<=1&&!target;ox++) for(let oy=-1;oy<=1&&!target;oy++){
       const arr=buckets.get((bx+ox)+","+(by+oy)); if(!arr) continue;
-      for(const o of arr){ if(o===c||o.dead||o.owner===c.owner) continue; if(Math.hypot(o.x-c.x,o.y-c.y)<18){ target=o; break; } }
+      for(const o of arr){ if(o===c||o.dead||o.owner===c.owner) continue; if(c.owner===virusCurrentHost&&o.owner.isPlayer) continue; if(Math.hypot(o.x-c.x,o.y-c.y)<18){ target=o; break; } }
     }
     if(!target) continue;
+    if(c.owner===virusCurrentHost&&target.owner.isPlayer) continue;
     const dmg=calcDamage(c.owner,target.owner);
     target.hp-=dmg; target.hitT=0.2; if(c.owner.isPlayer) playSfx("hit"); c.cd=attackCd(c.owner);
     hitFx.push({x:target.x,y:target.y,color:c.owner.color,life:0.26,maxLife:0.26});
+    // 敌方病毒攻击会寄生玩家，造成持续掉血
+    if(!c.owner.isPlayer&&c.owner.evoDir==="virus"&&target.owner&&target.owner.isPlayer){
+      playerVirusT=Math.max(playerVirusT,3.0); if(Math.random()<.22)addFloater(target.x,target.y,"敌方病毒寄生","#ce93d8");
+    }
+    // 玩家攻击敌方植物：倒刺反伤 + 神经毒素减速
+    if(c.owner.isPlayer&&target.owner&&!target.owner.isPlayer&&target.owner.evoDir==="plant"){
+      const back=0.12+(target.owner.traits.def||1)*0.085+(target.owner.stage||0)*0.05;
+      c.hp-=back; c.hitT=.15; playerNeuroT=Math.max(playerNeuroT,1.25+(target.owner.stage||0)*0.35);
+      if(Math.random()<.26)addFloater(c.x,c.y,"倒刺麻痹","#b7e86b");
+      if(c.hp<=0)c.dead=true;
+    }
+    // 玩家受击时：植物自动倒刺/神经毒素反击，微生物触发逃逸加速
+    if(target.owner&&target.owner.isPlayer&&!c.owner.isPlayer){
+      if(playerMode()==="plant")plantCounterAttack(c,target);
+      if(playerMode()==="microbe")microbeEscapeT=Math.max(microbeEscapeT,1.25);
+    }
     if(target.hp<=0){
       target.dead=true;
       if(c.owner.isPlayer){
         kills++; skillPts+=skillPointGain(); playSfx("kill"); addSparks(target.x,target.y,"#ffd54f",6); addFloater(target.x,target.y,"+1💠","#8fe6ff");
         if(nutrients.length<46) spawnNutrient(target.x,target.y,"small");
         if(hasMut("vampire")) c.hp=Math.min(c.maxHp,c.hp+0.55);
-        const ls=lin("lifesteal",0)+uni("lifesteal",0); if(ls>0) c.hp=Math.min(c.maxHp,c.hp+ls);
+        const ls=lin("lifesteal",0)+uni("lifesteal",0)+(playerMode()==="animal"?0.06:0); if(ls>0) c.hp=Math.min(c.maxHp,c.hp+ls);
       } else if(enemyHasMut(c.owner,"vampire")){
         c.hp=Math.min(c.maxHp,c.hp+0.55);
       }
@@ -1965,6 +2252,8 @@ function step(dt){
   for(const f of factions){ if(f.cells.some(c=>c.dead)) f.cells=f.cells.filter(c=>!c.dead); }
   // 被消灭的敌对群落移出，之后会在远处重新生成
   factions=factions.filter(f=>f.isPlayer||f.cells.length>0);
+  virusHosts=virusHosts.filter(function(f){return f.cells.length>0&&factions.indexOf(f)>=0;});
+  if(virusCurrentHost&&virusHosts.indexOf(virusCurrentHost)<0)virusCurrentHost=null;
   if(boss&&boss.cells.length===0){
     const nm=boss.bossName, bi=boss.bossIcon||"☠";
     const rwS=4+epochIndex, rwE=15+epochIndex*5;
@@ -2108,6 +2397,30 @@ function draw(){
       }
     }
   }
+  // 被寄生宿主的状态条与感染环
+  if(virusHosts.length){
+    g.save();
+    for(const hf of virusHosts){
+      if(!hf.cells.length)continue;
+      let mx=0,my=0; for(const c of hf.cells){ mx+=c.x; my+=c.y; } mx/=hf.cells.length; my/=hf.cells.length;
+      const load=Math.max(0,Math.min(1,(hf.virusLoad||0)/100));
+      const pulse=.6+.25*Math.sin(simT*6+hf.id);
+      g.strokeStyle="rgba(206,147,216,"+(.32+.25*pulse).toFixed(3)+")"; g.lineWidth=2.8/cam.zoom; g.setLineDash([8/cam.zoom,6/cam.zoom]); g.beginPath(); g.arc(mx,my,44+10*load,0,TAU); g.stroke(); g.setLineDash([]);
+
+    }
+    g.restore();
+  }
+  // 植物路线：围绕细胞的被动光合孢子
+  if(playerMode()==="plant"&&player&&player.cells.length&&!EXTINCT){
+    g.save(); g.globalCompositeOperation="lighter";
+    const rr=Math.max(10,sizeVisualScale(currentPlayerSizeM())*15);
+    for(let i=0;i<Math.min(22,player.cells.length);i++){
+      const c=player.cells[i], tt=(simT*.42+i*.17)%1;
+      g.globalAlpha=(1-tt)*.38; g.fillStyle=i%3===0?"#ffe48f":"#a8f28a";
+      g.beginPath(); g.arc(c.x+Math.sin(simT*1.2+i*1.7)*rr*.7,c.y-tt*72,2+2.4*(1-tt),0,TAU); g.fill();
+    }
+    g.restore();
+  }
   // 进化瞬间的扩散光环
   if(evoFlash>0 && playerDir){
     const t=1-evoFlash/1.4, rr=24+t*210;
@@ -2123,6 +2436,52 @@ function draw(){
   for(const sp of sparks){ const a=Math.max(0,sp.life/sp.max); g.save(); g.globalAlpha=a; g.fillStyle=sp.color; g.beginPath(); g.arc(sp.x,sp.y,Math.max(0.3,sp.size*a),0,TAU); g.fill(); g.restore(); }
   for(const fl of floaters){ const t=1-fl.life/fl.maxLife; g.save(); g.globalAlpha=Math.max(0,fl.life/fl.maxLife); g.fillStyle=fl.color; g.font="bold 12px system-ui"; g.textAlign="center"; g.fillText(fl.text,fl.x,fl.y-4-t*22); g.restore(); }
   g.restore();
+  // 路线专属的屏幕提示（植物被动光合、病毒宿主依赖、微生物逃逸等）
+  if(player&&player.cells.length&&!EXTINCT){
+    const pmode=playerMode();
+    const liftBase=(24+Math.min(3,stage)*1.4)*sizeVisualScale(currentPlayerSizeM());
+    let pTop=Infinity,pCx=0;
+    for(const c of player.cells){ const px=W/2+(c.x-cam.x)*cam.zoom, py=H/2+(c.y-cam.y)*cam.zoom; pCx+=px; pTop=Math.min(pTop,py-liftBase*.68*cam.zoom-7); }
+    const sx=pCx/Math.max(1,player.cells.length), labelY=Math.max(72,Math.min(H-130,pTop-36));
+    g.save(); g.textAlign="center";
+    if(virusHosts.length){
+      for(const hf of virusHosts){
+        if(!hf.cells.length)continue;
+        const hb=(15+Math.min(3,hf.stage||0)*2)*sizeVisualScale(hf.sizeM||1e-5);
+        let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,topY=Infinity;
+        for(const c of hf.cells){ const px=W/2+(c.x-cam.x)*cam.zoom, py=H/2+(c.y-cam.y)*cam.zoom; if(px<minX)minX=px; if(px>maxX)maxX=px; if(py<minY)minY=py; if(py>maxY)maxY=py; topY=Math.min(topY,py-hb*.68*cam.zoom-6); }
+        const hx=(minX+maxX)/2, hy=(minY+maxY)/2, rx=Math.max(34,(maxX-minX)/2+16), ry=Math.max(28,(maxY-minY)/2+16);
+        const load=Math.max(0,Math.min(1,(hf.virusLoad||0)/100));
+        g.strokeStyle="rgba(206,147,216,.7)"; g.lineWidth=2; g.setLineDash([9,7]); g.beginPath(); g.ellipse(hx,hy,rx,ry,0,0,TAU); g.stroke(); g.setLineDash([]);
+        const bw=126,bh=7,bx=hx-bw/2,by=Math.max(46,topY-28);
+        g.fillStyle="rgba(5,10,18,.8)"; g.fillRect(bx-1,by-1,bw+2,bh+2);
+        g.fillStyle="#ce93d8"; g.fillRect(bx,by,bw*load,bh);
+        g.fillStyle="rgba(255,110,110,.9)"; g.fillRect(bx,by+bh+2,bw*Math.min(1,hf.immune||0),bh*.55);
+        g.font="bold 11px system-ui"; g.lineWidth=3; g.strokeStyle="rgba(0,0,0,.86)"; g.fillStyle="#f0d9ff";
+        const lbl="🦠 感染 "+Math.round(load*100)+"% · 免疫 "+Math.round((hf.immune||0)*100)+"%";
+        g.strokeText(lbl,hx,by-6); g.fillText(lbl,hx,by-6);
+      }
+    }
+    if(pmode==="plant"){
+      const label="☀ 被动光合作用 +"+plantEnergyRate.toFixed(1)+" 能量/s";
+      g.font="bold 12px system-ui"; g.lineWidth=4; g.strokeStyle="rgba(3,10,10,.86)"; g.fillStyle="#c8ff9a";
+      g.strokeText(label,sx,labelY); g.fillText(label,sx,labelY);
+      const bw=136,bh=8,bx=sx-bw/2,by=labelY+8;
+      g.fillStyle="rgba(4,10,12,.8)"; g.fillRect(bx-1,by-1,bw+2,bh+2);
+      g.fillStyle="rgba(130,220,110,.3)"; g.fillRect(bx,by,bw,bh);
+      g.fillStyle="#9be37a"; g.fillRect(bx,by,bw*Math.max(0,Math.min(1,plantEnergy/100)),bh);
+      g.font="bold 10px system-ui"; g.fillStyle="#eaffd6"; g.fillText("能量 "+Math.floor(plantEnergy)+" / 100 → 💠1",sx,by+bh+11);
+    } else if(pmode==="virus"){
+      const warn=!virusCurrentHost&&virusFreeT>3.5;
+      const label=virusCurrentHost?("🦠 寄生中 · "+Math.round(virusCurrentHost.virusLoad||0)+"% · 宿主免疫 "+Math.round((virusCurrentHost.immune||0)*100)+"%"):(virusFreeT>1.2?("⚠ 离开宿主 "+virusFreeT.toFixed(1)+"s"):"🦠 寻找宿主（E 寄生）");
+      g.font="bold 12px system-ui"; g.lineWidth=4; g.strokeStyle="rgba(7,3,14,.86)"; g.fillStyle=warn?"#ff9b9b":"#f0d9ff";
+      g.strokeText(label,sx,labelY); g.fillText(label,sx,labelY);
+    } else if(pmode==="microbe"&&microbeEscapeT>0){
+      g.font="bold 12px system-ui"; g.lineWidth=4; g.strokeStyle="rgba(3,8,14,.86)"; g.fillStyle="#bff3ff";
+      g.strokeText("💨 逃逸加速 "+microbeEscapeT.toFixed(1)+"s",sx,labelY); g.fillText("💨 逃逸加速 "+microbeEscapeT.toFixed(1)+"s",sx,labelY);
+    }
+    g.restore();
+  }
   // 显微水体漂浮微粒
   if(!window.__specks2){ window.__specks2=[]; for(let i=0;i<90;i++) window.__specks2.push([Math.random(),Math.random(),Math.random()*1.8+0.5,Math.random()*0.00008+0.00002]); }
   for(const s of window.__specks2){ s[0]+=s[3]; if(s[0]>1)s[0]=0; g.fillStyle="rgba(180,230,255,"+(0.05+0.12*s[2]/2.3)+")"; g.beginPath(); g.arc(s[0]*W,s[1]*H,s[2],0,TAU); g.fill(); }
@@ -2186,8 +2545,8 @@ function drawRadar(){
   const joy=document.getElementById("joy"), knob=document.getElementById("joyKnob");
   const hint=document.getElementById("hint"), hintText=document.getElementById("hintText"), hintClose=document.getElementById("hintClose");
   hintText.innerHTML=IS_TOUCH
-    ? "<b>移动</b>：左下摇杆 · <b>缩放</b>：双指捏合 / 双击重置<br><b>玩法</b>：击杀敌人得💠 → 点 🧬 生命之树 → 点亮支线 → 进化值满100后点「进化」→ 按分支变成真实物种<br><b>环境</b>：不同气候与天气效果不同 · 🌿 营养微粒可回复生命 · ⚡ 进化后按 Q 释放物种技能 · 🧬 突变 5💠/次"
-    : "<b>移动</b>：WASD / 方向键 · <b>分裂</b>：空格<br><b>缩放</b>：滚轮 · <b>玩法</b>：击杀敌人得💠 → 点 🧬 生命之树 → 点亮支线 → 进化值满100后点「进化」→ 按分支变成真实物种<br><b>环境</b>：气候与天气会改变攻防速繁 · 🌿 营养微粒可回复生命 · ⚡ 进化后按 Q 释放物种技能 · 🧬 突变 5💠/次";
+    ? "<b>移动</b>：左下摇杆 · <b>缩放</b>：双指捏合 / 双击重置<br><b>玩法</b>：击杀敌人得💠 → 点 🧬 生命之树 → 点亮支线 → 进化值满100后点「进化」→ 按分支变成真实物种<br><b>环境</b>：不同气候与天气效果不同 · 🌿 营养微粒可回复生命 · ⚡ 进化后按 Q 释放物种技能 · 🧬 突变 5💠/次<br><b>四路线</b>：🦁动物硬碰硬 · 🌿植物被动光合/倒刺麻痹(无主动攻击) · 🦠病毒按E寄生·多宿主·离体掉血 · 🧫微生物爆兵逃逸"
+    : "<b>移动</b>：WASD / 方向键 · <b>分裂</b>：空格<br><b>缩放</b>：滚轮 · <b>玩法</b>：击杀敌人得💠 → 点 🧬 生命之树 → 点亮支线 → 进化值满100后点「进化」→ 按分支变成真实物种<br><b>环境</b>：气候与天气会改变攻防速繁 · 🌿 营养微粒可回复生命 · ⚡ 进化后按 Q 释放物种技能 · 🧬 突变 5💠/次<br><b>四路线</b>：🦁动物硬碰硬 · 🌿植物被动光合/倒刺麻痹(无主动攻击) · 🦠病毒按E寄生·多宿主·离体掉血 · 🧫微生物爆兵逃逸";
   if(IS_TOUCH) joy.classList.add("on");
   let hideTimer=setTimeout(()=>{ hint.style.opacity="0"; setTimeout(()=>{ hint.style.display="none"; },600); },14000);
   function hideHint(){ hint.style.display="none"; clearTimeout(hideTimer); }
@@ -2263,6 +2622,7 @@ try{
     recalcUniversalBonuses();
     if(typeof sv.committedGroup==="string"&&COMPAT_GROUPS[sv.committedGroup]) committedGroup=sv.committedGroup;
     if(typeof sv.commitCladeKey==="string") commitCladeKey=sv.commitCladeKey;
+    plantEnergy=Math.max(0,Math.min(99,Number(sv.plantEnergy)||0)); virusHosts=[];virusCurrentHost=null;virusFreeT=0;microbeEscapeT=0;playerNeuroT=0;playerVirusT=0;
     for(const k in picked){ const nd=EVO_NODE_MAP[k]; if(nd&&nd.kind==="species") discoverSpecies(nd.big,nd.cladeKey,nd.speciesIdx); }
     if(!committedGroup){ for(const k in picked){ const nd=EVO_NODE_MAP[k]; if(nd&&nd.kind==="clade"&&CLADE_GROUP[nd.cladeKey]){ committedGroup=CLADE_GROUP[nd.cladeKey]; commitCladeKey=nd.cladeKey; break; } } }
     if(sv.playerSpecies&&sv.playerSpecies.big&&DIRS[sv.playerSpecies.big]){
@@ -2280,7 +2640,7 @@ player.climate=climateAtWorld(player.x,player.y);
 seedNutrients();
 refreshPlayerCellStats(0);
 updateHud(); updateEvoMeter(); updateCommitInfo();
-setInterval(()=>{ if(EXTINCT) return; try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({version:3,x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul,mutations,evolutionValue,evolutionCount,playerSpecies,evolutionHistory,discoveredSpecies,speciesSkillCd,universalPicked,uniMilestoneIdx,committedGroup,commitCladeKey})); }catch(e){} },3000);
+setInterval(()=>{ if(EXTINCT) return; try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({version:3,x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul,mutations,evolutionValue,evolutionCount,playerSpecies,evolutionHistory,discoveredSpecies,speciesSkillCd,universalPicked,uniMilestoneIdx,committedGroup,commitCladeKey,plantEnergy})); }catch(e){} },3000);
 
 // ===== 排行榜 =====
 (async function(){ const b=document.createElement("button"); b.textContent="🏆 排行榜"; b.onclick=async ()=>{
