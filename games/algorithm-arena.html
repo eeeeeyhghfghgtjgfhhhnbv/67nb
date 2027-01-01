@@ -120,7 +120,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;outline:none}
 .resultEyebrow{font-family:Consolas,monospace;font-size:11px;letter-spacing:3px;color:#ffcf6a;font-weight:800}
 .resultTitle{font-size:clamp(24px,3.6vw,38px);font-weight:900;line-height:1.2;margin:3px 0 5px;color:#ffe27a;text-shadow:0 3px 0 #5a2a17,0 0 24px rgba(255,170,70,.28)}
 .resultSub{font-size:12.5px;line-height:1.6;color:#c5d6f0}
-.resultStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 12px}
+.resultStats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0 12px}
 .statBox{padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(166,195,245,.15);min-width:0}
 .statBox span{display:block;font-size:10px;color:#91a9cb;letter-spacing:.5px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .statBox b{display:block;font-size:clamp(12px,1.5vw,16px);font-weight:900;color:#f1f7ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -173,7 +173,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;outline:none}
     <div>
      <div class="eyebrow">🎉 新年算法狂欢 · ALGORITHM ARENA</div>
      <div class="gameTitle">算法对战 <em>ARENA</em></div>
-     <div class="subTitle">选择两种增长算法，让粒子洪流替它们一决高下。复刻「阶乘 VS π小数点右移」的经典战场，也能自由混搭 10 种算法。</div>
+     <div class="subTitle">选择两种增长算法，让它们发射专属弹球：弹球拥有物理碰撞与挤压，正面对撞会相互抵消，数量越多场面越震撼。复刻「阶乘 VS π」经典战场，也能混搭 10 种算法。</div>
     </div>
     <div class="brandBadge">⚔ 10 种算法 · 自由选择</div>
    </div>
@@ -200,7 +200,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;outline:none}
     <button class="presetBtn" data-preset="random">🎲 随机对阵</button>
    </div>
    <div class="selectFooter">
-    <div class="ruleNote">默认 16 回合 · 第 3 回合起若数值差距超过 10000 倍会直接击破 · 每回合数值领先者会推动粒子战线，最终回合数值更高者获胜</div>
+    <div class="ruleNote">默认 16 回合 · 第 3 回合起若数值差距超过 10000 倍直接击破 · 数值领先者发射更密集弹球；同阵营弹球会被物理挤开，双方弹球碰撞即抵消；最终回合数值更高者获胜</div>
     <button class="startBtn" id="startBtn">⚔ 开始对战</button>
    </div>
   </div>
@@ -291,18 +291,24 @@ function formatHuge(n){
 function factDetail(m){if(m<=6){let arr=[];for(let i=1;i<=m;i++)arr.push(i);return arr.join('×');}return '1×2×3×…×'+(m-1)+'×'+m;}
 function piDetail(n){return '<span class="pi-int">'+PI_DIGITS.slice(0,n)+'</span><span class="pi-dot">.</span><span class="pi-tail">'+PI_DIGITS.slice(n,n+12)+'…</span>';}
 const ALGOS={
- factorial:{id:'factorial',name:'阶乘',icon:'🦊',char:'fox',color:'#ff9a3c',color2:'#ffd95a',dark:'#a83f22',tag:'超指数',symbol:'n!',desc:'每回合乘以下一个整数，前期慢热，后期爆炸式反超。',palette:['#ff8b2c','#ffc147','#ff5b2e','#ffe8af','#ffad55'],evaluate:function(n){const m=n+2,v=factorial(m);return {label:m+'!',value:v,detail:factDetail(m),detailHtml:null};}},
- pi_shift:{id:'pi_shift',name:'π 小数点右移',icon:'🐑',char:'sheep',color:'#59dcff',color2:'#8fa8ff',dark:'#2461bd',tag:'指数 ×10',symbol:'[π×10^(n-1)]',desc:'每回合把 π 的小数点向右移动一位，开局就非常强势。',palette:['#36b9ff','#79e8ff','#8f9dff','#dcfbff','#3a7dff'],evaluate:function(n){const p=n-1;const digits=PI_DIGITS.slice(0,n);const v=Number(digits);return {label:'[π×10^'+p+']',value:v,detail:'',detailHtml:piDetail(n)};}},
- fibonacci:{id:'fibonacci',name:'斐波那契',icon:'🐰',char:'rabbit',color:'#ffd166',color2:'#ffb347',dark:'#a85d24',tag:'黄金递推',symbol:'F(n+2)',desc:'每项等于前两项之和，稳定按黄金比例扩张。',palette:['#ffd166','#ffb347','#ffe8a3','#ff9f4d','#fff2c7'],evaluate:function(n){const m=n+2,v=fibVal(m);return {label:'F'+m,value:v,detail:'F'+(m-1)+' + F'+(m-2)+' = '+formatHuge(v),detailHtml:null};}},
- power2:{id:'power2',name:'2 的幂',icon:'⚡',char:'bolt',color:'#5cf2a1',color2:'#b9ffcf',dark:'#168d5f',tag:'指数扩张',symbol:'2^(n+1)',desc:'每回合直接翻倍，典型的指数级算法增长。',palette:['#4be59a','#8dffbc','#29c67b','#dbffe7','#6ff5b0'],evaluate:function(n){const e=n+1,v=Math.pow(2,e);return {label:'2^'+e,value:v,detail:'2 × 2 × … × 2（'+e+' 次）',detailHtml:null};}},
- cubic:{id:'cubic',name:'立方增长',icon:'🧊',char:'crystal',color:'#72a8ff',color2:'#b6dcff',dark:'#2e53b8',tag:'O(n³)',symbol:'(n+2)³',desc:'三重循环的代价，增长稳健但很难追上指数。',palette:['#6fa4ff','#9fd4ff','#4b7dff','#d8efff','#86bcff'],evaluate:function(n){const m=n+2,v=m*m*m;return {label:'('+m+')³',value:v,detail:m+' × '+m+' × '+m+' = '+formatHuge(v),detailHtml:null};}},
- square:{id:'square',name:'冒泡排序',icon:'🐢',char:'turtle',color:'#ff8ab3',color2:'#ffc2d6',dark:'#a63b65',tag:'O(n²)',symbol:'(n+2)²',desc:'两层嵌套循环，像冒泡排序一样一步一步往前走。',palette:['#ff82ae','#ffb6cd','#ff5e94','#ffe2ec','#ffa0be'],evaluate:function(n){const m=n+2,v=m*m;return {label:'('+m+')²',value:v,detail:m+' × '+m+' = '+v,detailHtml:null};}},
- linear:{id:'linear',name:'线性扫描',icon:'🐌',char:'snail',color:'#b8c2d8',color2:'#eef2ff',dark:'#56627e',tag:'O(n)',symbol:'n + 2',desc:'每次只加一点，稳定、诚实，但很快会被甩开。',palette:['#aebbd5','#dbe5f8','#8796b5','#f2f6ff','#c3cfe5'],evaluate:function(n){const m=n+2;return {label:String(m),value:m,detail:'1 + 1 + … + 1（'+m+' 次）',detailHtml:null};}},
- binary:{id:'binary',name:'二分查找',icon:'🦉',char:'owl',color:'#c39bff',color2:'#e6d8ff',dark:'#673eb8',tag:'O(log n)',symbol:'⌊log₂(n+1)⌋+1',desc:'范围每次减半，效率极高，但数值增长极其缓慢。',palette:['#b48bff','#d9c6ff','#8d61e8','#f2ebff','#c7a5ff'],evaluate:function(n){const v=Math.floor(Math.log2(n+1))+1;return {label:'⌊log₂('+(n+1)+')⌋+1',value:v,detail:'每次把搜索范围缩小一半',detailHtml:null};}},
- primes:{id:'primes',name:'素数筛',icon:'🦔',char:'hedgehog',color:'#63e6d3',color2:'#b8fff3',dark:'#177c75',tag:'O(n log log n)',symbol:'p(n+1)',desc:'筛出下一个素数，介于线性和多项式之间的稳健增长。',palette:['#56e2cf','#9cffef','#30b8aa','#dcfff9','#77efe0'],evaluate:function(n){const k=n+1,v=nthPrime(k);return {label:'p_'+k,value:v,detail:'第 '+k+' 个素数 = '+v,detailHtml:null};}},
- selfpower:{id:'selfpower',name:'自幂递归',icon:'🐉',char:'dragon',color:'#ff6b7a',color2:'#ffb199',dark:'#a81f3c',tag:'nⁿ 爆炸',symbol:'(n+1)^(n+1)',desc:'自己乘自己，后期增长甚至压过阶乘，实验性算法。',palette:['#ff6071','#ff9b8e','#ff3f58','#ffe0d9','#ff7f8a'],evaluate:function(n){const m=n+1,v=Math.pow(m,m);return {label:m+'^'+m,value:v,detail:m+' 自乘 '+m+' 次',detailHtml:null};}}
+ factorial:{id:'factorial',name:'阶乘',icon:'🦊',char:'fox',color:'#ff9a3c',color2:'#ffd95a',dark:'#a83f22',tag:'超指数',symbol:'n!',desc:'每回合乘以下一个整数，前期慢热，后期爆炸式反超。',palette:['#ff8b2c','#ffc147','#ff5b2e','#ffe8af','#ffad55'],ball:{style:'orb',r:5.2,speed:1.00,mass:1.25},evaluate:function(n){const m=n+2,v=factorial(m);return {label:m+'!',value:v,detail:factDetail(m),detailHtml:null};}},
+ pi_shift:{id:'pi_shift',name:'π 小数点右移',icon:'🐑',char:'sheep',color:'#59dcff',color2:'#8fa8ff',dark:'#2461bd',tag:'指数 ×10',symbol:'[π×10^(n-1)]',desc:'每回合把 π 的小数点向右移动一位，开局就非常强势。',palette:['#36b9ff','#79e8ff','#8f9dff','#dcfbff','#3a7dff'],ball:{style:'ring',r:4.4,speed:0.96,mass:1.00},evaluate:function(n){const p=n-1;const digits=PI_DIGITS.slice(0,n);const v=Number(digits);return {label:'[π×10^'+p+']',value:v,detail:'',detailHtml:piDetail(n)};}},
+ fibonacci:{id:'fibonacci',name:'斐波那契',icon:'🐰',char:'rabbit',color:'#ffd166',color2:'#ffb347',dark:'#a85d24',tag:'黄金递推',symbol:'F(n+2)',desc:'每项等于前两项之和，稳定按黄金比例扩张。',palette:['#ffd166','#ffb347','#ffe8a3','#ff9f4d','#fff2c7'],ball:{style:'spiral',r:4.6,speed:1.02,mass:1.08},evaluate:function(n){const m=n+2,v=fibVal(m);return {label:'F'+m,value:v,detail:'F'+(m-1)+' + F'+(m-2)+' = '+formatHuge(v),detailHtml:null};}},
+ power2:{id:'power2',name:'2 的幂',icon:'⚡',char:'bolt',color:'#5cf2a1',color2:'#b9ffcf',dark:'#168d5f',tag:'指数扩张',symbol:'2^(n+1)',desc:'每回合直接翻倍，典型的指数级算法增长。',palette:['#4be59a','#8dffbc','#29c67b','#dbffe7','#6ff5b0'],ball:{style:'bolt',r:4.2,speed:1.12,mass:0.90},evaluate:function(n){const e=n+1,v=Math.pow(2,e);return {label:'2^'+e,value:v,detail:'2 × 2 × … × 2（'+e+' 次）',detailHtml:null};}},
+ cubic:{id:'cubic',name:'立方增长',icon:'🧊',char:'crystal',color:'#72a8ff',color2:'#b6dcff',dark:'#2e53b8',tag:'O(n³)',symbol:'(n+2)³',desc:'三重循环的代价，增长稳健但很难追上指数。',palette:['#6fa4ff','#9fd4ff','#4b7dff','#d8efff','#86bcff'],ball:{style:'cube',r:5.4,speed:0.92,mass:1.35},evaluate:function(n){const m=n+2,v=m*m*m;return {label:'('+m+')³',value:v,detail:m+' × '+m+' × '+m+' = '+formatHuge(v),detailHtml:null};}},
+ square:{id:'square',name:'冒泡排序',icon:'🐢',char:'turtle',color:'#ff8ab3',color2:'#ffc2d6',dark:'#a63b65',tag:'O(n²)',symbol:'(n+2)²',desc:'两层嵌套循环，像冒泡排序一样一步一步往前走。',palette:['#ff82ae','#ffb6cd','#ff5e94','#ffe2ec','#ffa0be'],ball:{style:'square',r:4.9,speed:0.86,mass:1.28},evaluate:function(n){const m=n+2,v=m*m;return {label:'('+m+')²',value:v,detail:m+' × '+m+' = '+v,detailHtml:null};}},
+ linear:{id:'linear',name:'线性扫描',icon:'🐌',char:'snail',color:'#b8c2d8',color2:'#eef2ff',dark:'#56627e',tag:'O(n)',symbol:'n + 2',desc:'每次只加一点，稳定、诚实，但很快会被甩开。',palette:['#aebbd5','#dbe5f8','#8796b5','#f2f6ff','#c3cfe5'],ball:{style:'dot',r:4.0,speed:0.82,mass:1.05},evaluate:function(n){const m=n+2;return {label:String(m),value:m,detail:'1 + 1 + … + 1（'+m+' 次）',detailHtml:null};}},
+ binary:{id:'binary',name:'二分查找',icon:'🦉',char:'owl',color:'#c39bff',color2:'#e6d8ff',dark:'#673eb8',tag:'O(log n)',symbol:'⌊log₂(n+1)⌋+1',desc:'范围每次减半，效率极高，但数值增长极其缓慢。',palette:['#b48bff','#d9c6ff','#8d61e8','#f2ebff','#c7a5ff'],ball:{style:'binary',r:3.9,speed:1.10,mass:0.84},evaluate:function(n){const v=Math.floor(Math.log2(n+1))+1;return {label:'⌊log₂('+(n+1)+')⌋+1',value:v,detail:'每次把搜索范围缩小一半',detailHtml:null};}},
+ primes:{id:'primes',name:'素数筛',icon:'🦔',char:'hedgehog',color:'#63e6d3',color2:'#b8fff3',dark:'#177c75',tag:'O(n log log n)',symbol:'p(n+1)',desc:'筛出下一个素数，介于线性和多项式之间的稳健增长。',palette:['#56e2cf','#9cffef','#30b8aa','#dcfff9','#77efe0'],ball:{style:'spike',r:4.7,speed:0.98,mass:1.12},evaluate:function(n){const k=n+1,v=nthPrime(k);return {label:'p_'+k,value:v,detail:'第 '+k+' 个素数 = '+v,detailHtml:null};}},
+ selfpower:{id:'selfpower',name:'自幂递归',icon:'🐉',char:'dragon',color:'#ff6b7a',color2:'#ffb199',dark:'#a81f3c',tag:'nⁿ 爆炸',symbol:'(n+1)^(n+1)',desc:'自己乘自己，后期增长甚至压过阶乘，实验性算法。',palette:['#ff6071','#ff9b8e','#ff3f58','#ffe0d9','#ff7f8a'],ball:{style:'dragon',r:6.0,speed:0.95,mass:1.60},evaluate:function(n){const m=n+1,v=Math.pow(m,m);return {label:m+'^'+m,value:v,detail:m+' 自乘 '+m+' 次',detailHtml:null};}}
 };
 const ALGO_ORDER=['factorial','pi_shift','fibonacci','power2','cubic','square','linear','binary','primes','selfpower'];
+
+// ===== 弹球物理战场 =====
+let balls=[], ballFx=[], ballSeq=1, ballSpawnAcc={left:0,right:0}, ballSpriteCache={}, ballSfxCd=0;
+function ballLimit(){ return W<700?520:1280; }
+function screenToWorld(sx,sy){ const z=state.screen==="select"?1:(state.camZoom||1); return {x:W*.5+(sx-W*.5)/z,y:H*.47+(sy-H*.47)/z}; }
+function arenaMetrics(){ const charPx=clamp(Math.min(W,H)*.19,62,136); const islY=H*(W<700?.64:.645); const leftX=W*(W<700?.17:.155),rightX=W*(W<700?.83:.845); return {charPx:charPx,islY:islY,leftX:leftX,rightX:rightX}; }
 
 // ===== 状态 =====
 const state={
@@ -314,7 +320,7 @@ const state={
  current:null,history:[],roundWins:{left:0,right:0},leadFlips:0,prevLead:0,leadStreakSide:0,leadStreak:0,
  winner:null,earlyKO:false,finishReason:'',resultShown:false,
  speech:{left:null,right:null},uiTime:0,sceneT:0,shake:0,flash:0,shards:[],orbPulse:{left:0,right:0},
- pendingOvertake:null,roundResolved:false,clashStarted:false,freezeHistory:[]
+ pendingOvertake:null,roundResolved:false,clashStarted:false,freezeHistory:[],roundCancels:0,totalCancels:0,ballCounts:{left:0,right:0}
 };
 const audio={ctx:null,master:null};
 function ensureAudio(){
@@ -454,12 +460,13 @@ function startBattle(leftId,rightId){
  state.screen='battle';state.paused=false;state.speed=1;state.history=[];state.roundWins={left:0,right:0};state.leadFlips=0;state.prevLead=0;state.leadStreakSide=0;state.leadStreak=0;
  state.frozenSide=0;state.breakFreeAt=0;state.freezeShown={left:false,right:false};state.determinedSide=0;state.crownSide=0;state.overrunSide=0;state.defeatedSide=0;
  state.finishT=0;state.resultShown=false;state.winner=null;state.earlyKO=false;state.finishReason='';state.shards=[];state.pendingOvertake=null;state.roundResolved=false;state.clashStarted=false;state.freezeHistory=[];
+ balls=[];ballFx=[];ballSpawnAcc={left:0,right:0};ballSfxCd=0;state.roundCancels=0;state.totalCancels=0;state.ballCounts={left:0,right:0};
  $('selectScreen').classList.add('hidden');$('resultScreen').classList.add('hidden');$('battleUI').classList.remove('hidden');$('pauseOverlay').classList.add('hidden');
  $('btnPause').textContent='⏸ 暂停';$('btnSpeed').textContent='⚡ 1×';$('btnSpeed').classList.remove('active');
  applyColors();ensureAudio();sfx('start');beginRound(1);
 }
 function beginRound(n){
- state.round=n;state.roundT=0;state.phase='battle';state.finishT=0;state.roundResolved=false;state.cloud=0.12;state.front=0.5;state.cinematic=0;state.clashStarted=false;
+ state.round=n;state.roundT=0;state.phase='battle';state.finishT=0;state.roundResolved=false;state.cloud=0.12;state.front=0.5;state.cinematic=0;state.clashStarted=false;state.roundCancels=0;
  const L=ALGOS[state.leftId],R=ALGOS[state.rightId];
  const lv=L.evaluate(n),rv=R.evaluate(n);
  state.current={left:lv,right:rv,winner:lv.value>rv.value?'left':(rv.value>lv.value?'right':'tie')};
@@ -537,6 +544,7 @@ function updateBattle(dt){
  }
  state.shake=Math.max(0,state.shake-dt*2.8);
  state.flash=Math.max(0,state.flash-dt*2.4);
+ if(state.phase==='battle'||state.phase==='finish')updateBallBattle(dt);
 }
 function finishRoundResolution(){
  const c=state.current;if(!c)return;
@@ -562,7 +570,7 @@ function finishRoundResolution(){
  if(isClassic&&state.round===15)extra=' · 阶乘完成反超！';
  if(isClassic&&state.round===16)extra=' · 终极回合，阶乘全面压制！';
  const leadText=winner==='left'?'左方领先':(winner==='right'?'右方领先':'势均力敌');
- setLog('第 '+state.round+' 回合结束 · '+leadText+extra+' · '+ALGOS[state.leftId].name+' '+mainText(c.left)+'  VS  '+ALGOS[state.rightId].name+' '+mainText(c.right));
+ setLog('第 '+state.round+' 回合结束 · '+leadText+extra+' · '+mainText(c.left)+'  VS  '+mainText(c.right)+' · 本回合弹球抵消 '+(state.roundCancels||0)+' 球');
  renderPips();
  const finalRound=state.round>=state.maxRounds;
  const early=state.round>=3&&Math.abs(state.logRatio)>=4;
@@ -634,6 +642,7 @@ function showResult(){
  stats+='<div class="statBox"><span>最终数值倍率</span><b>'+esc(ratioText)+'</b></div>';
  stats+='<div class="statBox"><span>领先易手次数</span><b>'+state.leadFlips+' 次</b></div>';
  stats+='<div class="statBox"><span>回合领先数</span><b>'+L.icon+' '+state.roundWins.left+' : '+state.roundWins.right+' '+R.icon+'</b></div>';
+ stats+='<div class="statBox"><span>累计弹球抵消</span><b>'+(state.totalCancels||0)+' 球</b></div>';
  $('resultStats').innerHTML=stats;
  $('growthChart').innerHTML=buildGrowthChart();
  $('resultScreen').classList.remove('hidden');
@@ -642,7 +651,7 @@ function hideResult(){ $('resultScreen').classList.add('hidden'); }
 function restartSame(){ hideResult(); startBattle(state.leftId,state.rightId); }
 function backToSelect(){
  hideResult();state.screen='select';state.phase='idle';state.paused=false;state.cloud=0;state.front=0.5;state.cinematic=0;state.camZoom=1;
- state.frozenSide=0;state.breakFreeAt=0;state.determinedSide=0;state.crownSide=0;state.overrunSide=0;state.defeatedSide=0;state.shards=[];state.speech.left=null;state.speech.right=null;state.resultShown=false;state.history=[];state.current=null;state.round=0;
+ state.frozenSide=0;state.breakFreeAt=0;state.determinedSide=0;state.crownSide=0;state.overrunSide=0;state.defeatedSide=0;state.shards=[];balls=[];ballFx=[];ballSpawnAcc={left:0,right:0};state.ballCounts={left:0,right:0};state.speech.left=null;state.speech.right=null;state.resultShown=false;state.history=[];state.current=null;state.round=0;
  $('battleUI').classList.add('hidden');$('resultScreen').classList.add('hidden');$('pauseOverlay').classList.add('hidden');$('selectScreen').classList.remove('hidden');
  updateSelectionUI();
 }
@@ -659,7 +668,7 @@ function cycleSpeed(){
 }
 function nextRoundDebug(){ if(state.screen==='battle'&&state.phase==='battle'){ state.roundT=5.06; } }
 
-// ===== 场景绘制：背景、粒子洪流、战线 =====
+// ===== 场景绘制：夕阳背景与算法弹球物理战场 =====
 const STARS=[];{const r=seeded(1917);for(let i=0;i<76;i++)STARS.push({x:r(),y:r()*0.48,size:0.7+r()*1.6,tw:r()*TAU,sp:0.4+r()*1.3});}
 const CLOUDS=[];{const r=seeded(2201);for(let i=0;i<12;i++)CLOUDS.push({x:r(),y:0.06+r()*0.39,w:0.13+r()*0.24,h:0.012+r()*0.022,sp:0.0015+r()*0.004,tone:i%3,seed:r()*TAU});}
 const AMBIENT=[];{const r=seeded(8844);for(let i=0;i<52;i++)AMBIENT.push({x:r(),y:0.16+r()*0.72,s:0.6+r()*1.8,ph:r()*TAU,sp:0.12+r()*0.45,warm:r()>0.32});}
@@ -878,6 +887,170 @@ function drawAmbientSwirl(t){
   const ang=t*(side===0?.11:-.11)+i*2.399+rr*.003;
   const x=cx+Math.cos(ang)*rr*1.45,y=cy+Math.sin(ang)*rr*.62;
   ctx.globalAlpha=.12+.16*((i%7)/7);ctx.fillStyle=pal[i%pal.length];ctx.beginPath();ctx.arc(x,y,1.4+(i%4)*.5,0,TAU);ctx.fill();
+ }
+ ctx.restore();
+}
+// ===== 算法弹球：不同外观弹球 + 物理挤压 + 对撞抵消 =====
+function getBallSprite(id){
+ let c=ballSpriteCache[id]; if(c)return c;
+ c=document.createElement('canvas');c.width=c.height=96;
+ const x=c.getContext('2d'),a=ALGOS[id],st=(a.ball&&a.ball.style)||'orb',col=a.color,light=a.color2,dark=a.dark;
+ const gl=x.createRadialGradient(48,48,3,48,48,45);
+ gl.addColorStop(0,rgba(light,.82));gl.addColorStop(.26,rgba(col,.38));gl.addColorStop(.62,rgba(col,.13));gl.addColorStop(1,rgba(col,0));
+ x.fillStyle=gl;x.fillRect(0,0,96,96);
+ x.lineJoin='round';x.lineCap='round';
+ function ballGrad(r0,r1){const g=x.createRadialGradient(41,40,r0,48,48,r1);g.addColorStop(0,'#fffbe8');g.addColorStop(.24,light);g.addColorStop(.72,col);g.addColorStop(1,dark);return g;}
+ if(st==='orb'){
+  x.beginPath();x.arc(48,48,18,0,TAU);x.fillStyle=ballGrad(2,20);x.fill();x.strokeStyle='rgba(255,255,255,.86)';x.lineWidth=2.4;x.stroke();
+  x.beginPath();x.arc(42,41,4.2,0,TAU);x.fillStyle='rgba(255,255,255,.86)';x.fill();
+ }else if(st==='ring'){
+  x.strokeStyle=light;x.lineWidth=6.4;x.beginPath();x.arc(48,48,15.2,0,TAU);x.stroke();
+  x.strokeStyle=col;x.lineWidth=2.6;x.beginPath();x.arc(48,48,19.4,0,TAU);x.stroke();
+  x.beginPath();x.arc(48,48,7.4,0,TAU);x.fillStyle=ballGrad(0,8);x.fill();x.fillStyle='rgba(255,255,255,.86)';x.beginPath();x.arc(45.6,45.2,2.1,0,TAU);x.fill();
+ }else if(st==='spiral'){
+  x.beginPath();x.arc(48,48,17,0,TAU);x.fillStyle=ballGrad(2,19);x.fill();x.strokeStyle=light;x.lineWidth=2.4;x.stroke();
+  x.strokeStyle='rgba(255,255,255,.86)';x.lineWidth=2.5;
+  x.beginPath();x.arc(48,48,12.5,.3,3.9);x.stroke();
+  x.beginPath();x.arc(48,48,6.8,2.2,5.8);x.stroke();
+  x.fillStyle='rgba(255,255,255,.9)';x.beginPath();x.arc(48,48,2.6,0,TAU);x.fill();
+ }else if(st==='bolt'){
+  x.beginPath();x.moveTo(53,21);x.lineTo(30,52);x.lineTo(44,52);x.lineTo(38,76);x.lineTo(67,43);x.lineTo(52,43);x.lineTo(61,21);x.closePath();
+  x.fillStyle=light;x.fill();x.strokeStyle='rgba(255,255,255,.92)';x.lineWidth=2.6;x.stroke();
+  x.beginPath();x.moveTo(51,29);x.lineTo(39,47);x.lineTo(48,47);x.closePath();x.fillStyle=rgba(col,.9);x.fill();
+ }else if(st==='cube'){
+  x.beginPath();x.moveTo(48,25);x.lineTo(71,48);x.lineTo(48,71);x.lineTo(25,48);x.closePath();x.fillStyle=col;x.fill();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=2.6;x.stroke();
+  x.beginPath();x.moveTo(48,34);x.lineTo(62,48);x.lineTo(48,62);x.lineTo(34,48);x.closePath();x.fillStyle=rgba(light,.7);x.fill();
+  x.strokeStyle=rgba(light,.8);x.lineWidth=1.5;x.beginPath();x.moveTo(48,25);x.lineTo(48,34);x.moveTo(71,48);x.lineTo(62,48);x.moveTo(48,71);x.lineTo(48,62);x.moveTo(25,48);x.lineTo(34,48);x.stroke();
+ }else if(st==='square'){
+  x.save();x.translate(48,48);x.rotate(.18);x.beginPath();x.roundRect(-15,-15,30,30,6);x.fillStyle=ballGrad(2,21);x.fill();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=2.5;x.stroke();
+  x.beginPath();x.roundRect(-8,-8,16,16,3);x.fillStyle=rgba(light,.6);x.fill();x.restore();
+ }else if(st==='dot'){
+  x.beginPath();x.arc(48,48,13.5,0,TAU);x.fillStyle=ballGrad(2,15);x.fill();x.strokeStyle=light;x.lineWidth=2;x.stroke();
+  x.beginPath();x.arc(43,42,3.4,0,TAU);x.fillStyle='rgba(255,255,255,.85)';x.fill();
+ }else if(st==='binary'){
+  x.beginPath();x.arc(48,48,17,0,TAU);x.fillStyle=col;x.fill();x.strokeStyle=light;x.lineWidth=3;x.stroke();
+  x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=1.6;x.beginPath();x.arc(48,48,10,0,TAU);x.stroke();
+  x.fillStyle='#fff';x.beginPath();x.arc(43,48,2.7,0,TAU);x.fill();x.beginPath();x.arc(54,48,2.7,0,TAU);x.fill();
+ }else if(st==='spike'){
+  x.beginPath();for(let i=0;i<20;i++){const a=i/20*TAU-Math.PI/2,r=i%2?11.5:23;const px=48+Math.cos(a)*r,py=48+Math.sin(a)*r;if(i===0)x.moveTo(px,py);else x.lineTo(px,py);}x.closePath();x.fillStyle=col;x.fill();x.strokeStyle=light;x.lineWidth=2.4;x.stroke();
+  x.beginPath();x.arc(48,48,8.4,0,TAU);x.fillStyle=ballGrad(0,9);x.fill();x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=1.8;x.stroke();
+ }else if(st==='dragon'){
+  x.beginPath();for(let i=0;i<18;i++){const a=i/18*TAU-Math.PI/2,r=i%2?16:25;const px=48+Math.cos(a)*r,py=48+Math.sin(a)*r;if(i===0)x.moveTo(px,py);else x.lineTo(px,py);}x.closePath();x.fillStyle=light;x.fill();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=2.4;x.stroke();
+  x.beginPath();x.arc(48,48,15.5,0,TAU);x.fillStyle=ballGrad(1,17);x.fill();x.strokeStyle=dark;x.lineWidth=2.6;x.stroke();
+  x.beginPath();x.arc(43,42,4.2,0,TAU);x.fillStyle='rgba(255,255,255,.88)';x.fill();
+ }else{
+  x.beginPath();x.arc(48,48,17,0,TAU);x.fillStyle=ballGrad(2,19);x.fill();x.strokeStyle=light;x.lineWidth=2.2;x.stroke();
+ }
+ ballSpriteCache[id]=c; return c;
+}
+function spawnBall(side,opts){
+ const algo=ALGOS[side==='left'?state.leftId:state.rightId],st=algo.ball||{},m=arenaMetrics();
+ const handSx=side==='left'?m.leftX+m.charPx*.30:m.rightX-m.charPx*.30;
+ const handSy=m.islY-m.charPx*.52+(Math.random()-.5)*m.charPx*.08;
+ const targetSx=side==='left'?m.rightX:m.leftX;
+ const targetSy=m.islY-m.charPx*.38+(Math.random()-.5)*H*.46;
+ const from=screenToWorld(handSx,handSy),target=screenToWorld(targetSx,targetSy);
+ let ang=Math.atan2(target.y-from.y,target.x-from.x)+(Math.random()-.5)*.36;
+ const speed=(W<700?230:282)*(st.speed||1)*(.82+Math.random()*.36)*(.86+state.energy*.36);
+ const r=(st.r||4.6)*(W<700?.86:1);
+ const b={id:ballSeq++,side:side,algoId:algo.id,x:from.x,y:from.y,px:from.x,py:from.y,vx:Math.cos(ang)*speed,vy:Math.sin(ang)*speed,r:r,mass:st.mass||1,life:0,maxLife:24+Math.random()*10,rot:Math.random()*TAU,vr:(Math.random()-.5)*2.5,dead:false};
+ if(opts){for(const k in opts)b[k]=opts[k];b.px=b.x;b.py=b.y;}
+ balls.push(b); return b;
+}
+function spawnBallCancel(a,b){
+ state.roundCancels=(state.roundCancels||0)+1; state.totalCancels=(state.totalCancels||0)+1;
+ if(ballFx.length<120) ballFx.push({x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,life:.34,max:.34,r:Math.max(a.r,b.r)+7,color:ALGOS[a.algoId].color2,color2:ALGOS[b.algoId].color2});
+ if(state.sceneT>ballSfxCd){ ballSfxCd=state.sceneT+.18; sfx('hit'); }
+ if(Math.random()<.08)state.shake=Math.max(state.shake,.12);
+}
+function resolveBallPair(ia,ib){
+ const a=balls[ia],b=balls[ib]; if(!a||!b||a.dead||b.dead)return;
+ let dx=b.x-a.x,dy=b.y-a.y; const minD=a.r+b.r;
+ if(Math.abs(dx)>minD||Math.abs(dy)>minD)return;
+ let d=Math.hypot(dx,dy); if(d>=minD)return;
+ if(a.side!==b.side){ a.dead=true;b.dead=true;spawnBallCancel(a,b); return; }
+ if(d<.001){dx=Math.random()-.5;dy=Math.random()-.5;d=Math.hypot(dx,dy)||1;}
+ const nx=dx/d,ny=dy/d,over=minD-d;
+ const wa=b.mass/(a.mass+b.mass),wb=a.mass/(a.mass+b.mass);
+ a.x-=nx*over*wa;a.y-=ny*over*wa;b.x+=nx*over*wb;b.y+=ny*over*wb;
+ const rvx=b.vx-a.vx,rvy=b.vy-a.vy,vn=rvx*nx+rvy*ny;
+ if(vn<0){ const imp=-(1.18)*vn/(1/a.mass+1/b.mass); a.vx-=nx*imp/a.mass;a.vy-=ny*imp/a.mass;b.vx+=nx*imp/b.mass;b.vy+=ny*imp/b.mass; }
+}
+function updateBallPhysics(dt){
+ if(!balls.length&&!ballFx.length)return;
+ for(let i=ballFx.length-1;i>=0;i--){const f=ballFx[i];f.life-=dt;if(f.life<=0)ballFx.splice(i,1);}
+ if(!balls.length){state.ballCounts.left=0;state.ballCounts.right=0;return;}
+ const cx=W*.5,cy=H*.43,core=Math.min(W,H)*.48;
+ const swirlBase=14+state.energy*78+Math.min(85,balls.length*.065);
+ const minX=W*.024,maxX=W*.976,minY=H*.024,maxY=H*.84;
+ for(let i=0;i<balls.length;i++){
+  const b=balls[i]; if(b.dead)continue;
+  b.life+=dt;
+  const dx=b.x-cx,dy=b.y-cy,rr=Math.hypot(dx,dy)||1,coreF=Math.exp(-(rr/core)*(rr/core)),sw=swirlBase*coreF;
+  b.vx+=(-dy/rr)*sw*dt+(dx/rr)*Math.sin(state.sceneT*1.25+b.id*.63)*15*coreF*dt;
+  b.vy+=(dx/rr)*sw*dt+(dy/rr)*Math.cos(state.sceneT*1.05+b.id*.71)*15*coreF*dt;
+  b.vx*=Math.pow(.9985,dt*60);b.vy*=Math.pow(.9985,dt*60);
+  const sp2=b.vx*b.vx+b.vy*b.vy;if(sp2>1500*1500){const sc=1500/Math.sqrt(sp2);b.vx*=sc;b.vy*=sc;}
+  b.px=b.x;b.py=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=b.vr*dt;
+  if(b.x<minX){b.x=minX;b.vx=Math.abs(b.vx)*.78;}else if(b.x>maxX){b.x=maxX;b.vx=-Math.abs(b.vx)*.78;}
+  if(b.y<minY){b.y=minY;b.vy=Math.abs(b.vy)*.78;}else if(b.y>maxY){b.y=maxY;b.vy=-Math.abs(b.vy)*.78;}
+ }
+ // 空间网格：同阵营弹球物理挤开，异阵营碰撞直接抵消
+ const cell=30,grid=new Map();
+ for(let i=0;i<balls.length;i++){const b=balls[i];if(b.dead)continue;const k=((b.x/cell)|0)+','+((b.y/cell)|0);let arr=grid.get(k);if(!arr){arr=[];grid.set(k,arr);}arr.push(i);}
+ const offs=[[0,0],[1,0],[1,1],[0,1],[-1,1]];
+ for(const entry of grid){
+  const arr=entry[1],pr=entry[0].split(','),gx=Number(pr[0]),gy=Number(pr[1]);
+  for(const off of offs){
+   if(off[0]===0&&off[1]===0){ for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++)resolveBallPair(arr[i],arr[j]); }
+   else{const arr2=grid.get((gx+off[0])+','+(gy+off[1]));if(!arr2)continue;for(let i=0;i<arr.length;i++)for(let j=0;j<arr2.length;j++)resolveBallPair(arr[i],arr2[j]);}
+  }
+ }
+ for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.dead||b.life>b.maxLife)balls.splice(i,1);}
+ const lim=ballLimit(); if(balls.length>lim)balls.splice(0,balls.length-lim);
+ let lc=0,rc=0;for(const b of balls){if(b.side==='left')lc++;else rc++;}
+ state.ballCounts.left=lc;state.ballCounts.right=rc;
+}
+function updateBallBattle(dt){
+ if(!state.current)return;
+ let factor=0;
+ if(state.phase==='battle'){const t=state.roundT;factor=t<.85?.30:(t<3.55?1:.55);}
+ const adv=Math.tanh((state.logRatio||0)*1.1),shareL=clamp(.5+adv*.46,.05,.95);
+ const baseRate=W<700?38+state.energy*150:78+state.energy*350;
+ let rateL=baseRate*(.14+.86*shareL)*factor,rateR=baseRate*(.14+.86*(1-shareL))*factor;
+ if(state.frozenSide==='left')rateL=0;else if(state.frozenSide==='right')rateR=0;
+ if(state.phase==='finish'){
+  if(state.winner==='left'){rateL=baseRate*1.7;rateR=0;}else if(state.winner==='right'){rateR=baseRate*1.7;rateL=0;}else{rateL=rateR=0;}
+ }
+ const lim=ballLimit();
+ ballSpawnAcc.left=Math.min(24,ballSpawnAcc.left+rateL*dt);ballSpawnAcc.right=Math.min(24,ballSpawnAcc.right+rateR*dt);
+ let guard=0;
+ while(ballSpawnAcc.left>=1&&balls.length<lim&&guard++<18){ballSpawnAcc.left-=1;spawnBall('left');}
+ while(ballSpawnAcc.right>=1&&balls.length<lim&&guard++<36){ballSpawnAcc.right-=1;spawnBall('right');}
+ const pdt=Math.min(.08,Math.max(dt,.0001)),steps=Math.max(1,Math.min(8,Math.ceil(pdt/.01))),sdt=pdt/steps;
+ for(let k=0;k<steps;k++)updateBallPhysics(sdt);
+}
+function drawBallBattle(t){
+ if(!balls.length&&!ballFx.length)return;
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ // 运动拖尾：每隔几颗绘制，保持性能与速度感
+ ctx.lineCap='round';
+ for(let i=0;i<balls.length;i+=3){
+  const b=balls[i];if(b.dead)continue;const dx=b.x-b.px,dy=b.y-b.py;if(dx*dx+dy*dy<1.2)continue;
+  const algo=ALGOS[b.algoId];ctx.globalAlpha=.28;ctx.strokeStyle=algo.color;ctx.lineWidth=Math.max(1.1,b.r*.58);
+  ctx.beginPath();ctx.moveTo(b.px,b.py);ctx.lineTo(b.x,b.y);ctx.stroke();
+ }
+ ctx.globalAlpha=.97;
+ for(let i=0;i<balls.length;i++){
+  const b=balls[i];if(b.dead)continue;const spr=getBallSprite(b.algoId),size=b.r*5.4;
+  ctx.drawImage(spr,b.x-size*.5,b.y-size*.5,size,size);
+ }
+ ctx.globalAlpha=1;
+ for(const f of ballFx){
+  const a=clamp(f.life/f.max,0,1),rr=f.r*(1.55-a*.72);
+  ctx.globalAlpha=a*.92;ctx.strokeStyle=f.color;ctx.lineWidth=1.6+2.2*a;ctx.beginPath();ctx.arc(f.x,f.y,rr,0,TAU);ctx.stroke();
+  ctx.globalAlpha=a*.75;ctx.fillStyle=f.color2;
+  for(let k=0;k<4;k++){const ang=k*TAU/4+f.x*.017;ctx.fillRect(f.x+Math.cos(ang)*rr*.68,f.y+Math.sin(ang)*rr*.68,2.2,2.2);}
  }
  ctx.restore();
 }
@@ -1211,13 +1384,12 @@ function drawScene(t){
  for(let i=0;i<18;i++){const sx=sr()*W,sy=sr()*H*.32,a=.2+.45*(.5+.5*Math.sin(t*(.7+i*.06)+i));ctx.globalAlpha=a;ctx.fillStyle='#f4f1ff';ctx.fillRect(sx,sy,1.7,1.7);}
  ctx.restore();
  if(state.screen==='select'){drawAmbientSwirl(t);}
- else{drawParticleCloud(t);drawFrontLine(t);}
+ else{drawBallBattle(t);}
  ctx.restore();
  drawAmbientMotes(t);
  drawIslandsAndCharacters(t);
  drawStreams(t);
  drawShards();
- if(state.phase==='finish')drawOverrun(t);
  if(state.flash>0.01){ctx.fillStyle='rgba(255,245,216,'+Math.min(.32,state.flash*.27).toFixed(3)+')';ctx.fillRect(0,0,W,H);}
 }
 
@@ -1236,6 +1408,7 @@ function loop(now){
   state.cloud=Math.max(state.cloud,1);state.cinematic+=(0-state.cinematic)*Math.min(1,rawDt*2);state.camZoom=1;
   state.shake=Math.max(0,state.shake-rawDt*2);state.flash=Math.max(0,state.flash-rawDt*2);
   for(let i=state.shards.length-1;i>=0;i--){const s=state.shards[i];s.life-=rawDt;s.x+=s.vx*rawDt;s.y+=s.vy*rawDt;s.vy+=rawDt*520;s.rot+=s.vr*rawDt;if(s.life<=0)state.shards.splice(i,1);}
+  updateBallPhysics(rawDt);
  }else{state.sceneT+=rawDt;}
  syncSpeech();
  drawScene(state.sceneT);
@@ -1271,7 +1444,7 @@ buildAlgoCards();
 updateSelectionUI();
 resize();
 bindEvents();
-window.__arena={state:state,ALGOS:ALGOS,ALGO_ORDER:ALGO_ORDER,startBattle:startBattle,beginRound:beginRound,updateBattle:updateBattle,finishRoundResolution:finishRoundResolution,startFinish:startFinish,showResult:showResult,backToSelect:backToSelect,togglePause:togglePause,cycleSpeed:cycleSpeed,restartSame:restartSame,formatHuge:formatHuge,mainText:mainText,drawScene:drawScene};
+window.__arena={state:state,ALGOS:ALGOS,ALGO_ORDER:ALGO_ORDER,startBattle:startBattle,beginRound:beginRound,updateBattle:updateBattle,finishRoundResolution:finishRoundResolution,startFinish:startFinish,showResult:showResult,backToSelect:backToSelect,togglePause:togglePause,cycleSpeed:cycleSpeed,restartSame:restartSame,formatHuge:formatHuge,mainText:mainText,drawScene:drawScene,getBalls:function(){return balls;},getBallFx:function(){return ballFx;},spawnBall:spawnBall,updateBallPhysics:updateBallPhysics,updateBallBattle:updateBallBattle,getBallSprite:getBallSprite};
 requestAnimationFrame(loop);
 })();
 </script>
