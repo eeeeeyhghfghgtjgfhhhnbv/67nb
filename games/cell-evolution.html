@@ -124,9 +124,12 @@ button:hover{background:#164058;border-color:#4fc3f7}
 .cxSp span{color:#7fa9bd;font-size:10px}
 .cxSp.lock{opacity:.5}
 .cxSp em{font-style:normal;color:#ffd54f;font-size:10px;margin-left:4px}
+#radarWrap{position:fixed;left:14px;bottom:104px;width:142px;z-index:8;pointer-events:none}
+#radar{display:block;width:142px;height:142px;border-radius:16px;border:1px solid rgba(92,225,240,.35);background:rgba(5,18,28,.9);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#radarLabel{font-size:10px;color:#7fa9bd;text-align:center;margin-top:3px;text-shadow:0 0 4px #000}
 @media (max-width:640px){
  #hud{font-size:11px;line-height:1.55;top:6px;left:8px}
- #hint{top:156px;left:8px;right:8px;width:auto;max-width:none;font-size:11px;padding:8px 28px 8px 10px}
+ #hint{top:178px;left:8px;right:8px;width:auto;max-width:none;font-size:11px;padding:8px 28px 8px 10px}
  #bar{bottom:calc(8px + env(safe-area-inset-bottom,0px));gap:5px}
  #bar button{padding:5px 8px;font-size:11px}
  #joy{left:12px;bottom:calc(94px + env(safe-area-inset-bottom,0px));width:104px;height:104px}
@@ -139,9 +142,12 @@ button:hover{background:#164058;border-color:#4fc3f7}
  #toast{bottom:calc(108px + env(safe-area-inset-bottom,0px));font-size:11px}
  #evoMutate{right:10px;bottom:10px;font-size:10px;padding:5px 8px}
  #evo .node b{font-size:12px}
+ #radarWrap{left:8px;bottom:calc(214px + env(safe-area-inset-bottom,0px));width:106px}
+ #radar{width:106px;height:106px;border-radius:12px}
+ #radarLabel{font-size:9px}
  #evoClose{bottom:12px}
  #evo h2{font-size:13px;top:8px;letter-spacing:0}
- #evoMeter{top:136px;right:8px;width:158px;padding:7px 9px}
+ #evoMeter{top:176px;right:8px;width:158px;padding:7px 9px}
  .emTop{font-size:10px}#emOpen{font-size:10px;padding:5px 6px}
  #treeHud{top:34px;right:8px;width:172px;padding:8px;border-radius:12px}
  .thTop{font-size:11px;margin-bottom:5px}#treeCount{display:none}
@@ -182,6 +188,7 @@ button:hover{background:#164058;border-color:#4fc3f7}
 <div id="activeBar"></div>
 <div id="toast"></div>
 <div id="evoMeter"><div class="emTop"><span id="emLabel">🧬 进化值 0/100</span><span id="emCount"></span></div><div class="emBar"><i id="emFill"></i></div><button id="emOpen">🧬 打开生命之树</button></div>
+<div id="radarWrap"><canvas id="radar" width="160" height="160"></canvas><div id="radarLabel">🧭 气候雷达</div></div>
 <div id="evo">
  <canvas id="evoc"></canvas>
  <h2>🧬 生命之树 · 终极进化页</h2>
@@ -442,6 +449,40 @@ function climateAtWorld(x,y){
   const def=CLIMATE_TYPES[type];
   return {type:type,name:def.name,color:def.color,desc:def.desc,atkMul:def.atkMul,defMul:def.defMul,spdMul:def.spdMul,repMul:def.repMul,regen:def.regen,temp:temp,moist:moist};
 }
+// ===== 天气事件与营养微粒 =====
+const WEATHER_TYPES={
+ calm:{name:"原汤微风",icon:"🌤",color:"#8fe6ff",desc:"气候保持稳定",dur:12,mods:{},regen:0},
+ warm:{name:"暖潮",icon:"🔥",color:"#ff9e5e",desc:"攻击 +8% · 移速 +5%",dur:38,mods:{atkMul:1.08,spdMul:1.05},regen:0},
+ cold:{name:"寒潮",icon:"❄",color:"#8ecbff",desc:"防御 +10% · 移速 -6%",dur:38,mods:{defMul:1.10,spdMul:0.94},regen:0},
+ rain:{name:"雨季",icon:"🌧",color:"#6bd3d0",desc:"繁殖 +12% · 缓慢回复 +0.03",dur:38,mods:{repMul:1.12,spdMul:0.97},regen:0.03},
+ drought:{name:"旱季",icon:"🏜",color:"#e8b26a",desc:"移速 +8% · 防御 -4%",dur:38,mods:{spdMul:1.08,defMul:0.96},regen:0},
+ spore:{name:"孢子季",icon:"🍃",color:"#9ad56f",desc:"繁殖 +16% · 防御 +4% · 回复 +0.02",dur:38,mods:{repMul:1.16,defMul:1.04},regen:0.02}
+};
+const WEATHER_SEQUENCE=["warm","calm","cold","calm","rain","calm","drought","calm","spore","calm"];
+let weatherIndex=-1, currentWeather="calm", weatherT=10, weatherFlash=0;
+function weatherDef(){ return WEATHER_TYPES[currentWeather]||WEATHER_TYPES.calm; }
+function weatherMul(key){ const w=weatherDef(); return w.mods&&w.mods[key]!=null?w.mods[key]:1; }
+function weatherRegen(){ return weatherDef().regen||0; }
+function resetWeather(){ weatherIndex=-1; currentWeather="calm"; weatherT=10; weatherFlash=0; }
+function setWeather(id,announce){
+  if(!WEATHER_TYPES[id]) id="calm";
+  currentWeather=id; weatherT=WEATHER_TYPES[id].dur; weatherFlash=1.1;
+  if(announce&&typeof showToast==="function"){ const w=WEATHER_TYPES[id]; showToast("天气转变："+w.icon+" "+w.name+" — "+w.desc,3200); }
+}
+function nextWeather(){ weatherIndex=(weatherIndex+1)%WEATHER_SEQUENCE.length; setWeather(WEATHER_SEQUENCE[weatherIndex],true); }
+function updateWeather(dt){ weatherT-=dt; if(weatherT<=0) nextWeather(); if(weatherFlash>0) weatherFlash=Math.max(0,weatherFlash-dt); }
+let nutrients=[], nutrientsEaten=0, nutrientSpawnT=0;
+const NUTRIENT_COLORS={hot:"#ffb36b",cold:"#9ad9ff",wet:"#78e0c6",dry:"#ffd27a",mild:"#9be37a"};
+function spawnNutrient(x,y,kind){
+  if(!player||nutrients.length>=50) return;
+  const cc=climateAtWorld(x,y);
+  nutrients.push({x:x,y:y,r:kind==="big"?3.4:2.2,kind:kind||"small",color:NUTRIENT_COLORS[cc.type]||"#9be37a",phase:Math.random()*TAU});
+}
+function seedNutrients(){
+  nutrients=[]; nutrientsEaten=0; nutrientSpawnT=1.6;
+  if(!player) return;
+  for(let i=0;i<26;i++){ const a=Math.random()*TAU, rad=140+Math.random()*900; spawnNutrient(player.x+Math.cos(a)*rad,player.y+Math.sin(a)*rad,Math.random()<0.18?"big":"small"); }
+}
 function climMul(f,key){
   let v=(f&&f.climate&&f.climate[key]!=null)?f.climate[key]:1;
   if(f&&f.isPlayer){
@@ -450,6 +491,7 @@ function climMul(f,key){
     adv=Math.max(adv,lin("adapt",0));
     if(adv>0) v=1+(v-1)*(1-Math.min(0.9,adv));
   }
+  v*=weatherMul(key);
   return v;
 }
 let EXTINCT=false, zoomMul=1, paused=false, timeScale=1, simT=0, kills=0, skillPts=0;
@@ -637,7 +679,8 @@ function applyEnemyMutation(f,id){
 function init(){
   factions=[]; playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; evoFlash=0; EXTINCT=false;
   hitFx=[]; floaters=[]; fxRings=[]; shieldT=0; rageT=0; freezeT=0;
-  player=mkFaction(0,"你","#5ce1f0",0,0,true); player.climate=climateAtWorld(0,0); factions.push(player); spawnCells(player,14);
+  resetWeather();
+  player=mkFaction(0,"你","#5ce1f0",0,0,true); player.climate=climateAtWorld(0,0); factions.push(player); spawnCells(player,14); seedNutrients();
   nextFactionId=1; enemySpawnT=10+Math.random()*10; regionT=0;
   for(let i=0;i<6;i++) spawnEnemyFar();
 }
@@ -1132,13 +1175,15 @@ function updateHud(){
   const enemyColonies=factions.filter(f=>!f.isPlayer&&f.cells.length>0).length;
   let nearest=Infinity; for(const f of factions){ if(f.isPlayer||!f.cells.length) continue; nearest=Math.min(nearest,Math.hypot(f.x-player.x,f.y-player.y)); }
   const nearTxt=enemyColonies?Math.round(nearest)+" 单位":"无";
+  const wd=weatherDef(); const wRemain=Math.max(0,Math.ceil(weatherT));
   const mutNames=mutations.slice(-3).map(id=>{ const m=mutationById(id); return m?m.icon+m.name:id; });
   const mutLine=mutations.length?("🧬 突变 "+mutations.length+"/"+MUTATIONS.length+"："+mutNames.join(" · ")+(mutations.length>3?" …":"")):("🧬 突变 0/"+MUTATIONS.length+"（🧬 基因突变 💠5/次）");
   const html=
-    "🦠 细胞 "+player.cells.length+" &nbsp; 击杀 "+kills+" &nbsp; 💠 技能点 "+skillPts+"<br>"+
+    "🦠 细胞 "+player.cells.length+" &nbsp; 击杀 "+kills+" &nbsp; 💠 技能点 "+skillPts+" &nbsp; 🌿 营养 "+nutrientsEaten+"<br>"+
     "🧬 速度 "+player.traits.speed.toFixed(2)+" · 攻击 "+player.traits.atk.toFixed(2)+" · 防御 "+player.traits.def.toFixed(2)+" · 繁殖 "+player.traits.rep.toFixed(2)+(playerDir?" · 方向: "+DIRS[playerDir].n:"")+"<br>"+
     "🧫 物种: "+stageName+(lineageMods()?" · "+lineageMods().icon+lineageMods().name:"")+"（已进化 "+evolutionCount+" 次 · 点亮 "+pickedCount+" 个支线节点）<br>"+
     "🌡 当前气候: "+cl.name+"（"+cl.desc+(pickedSpecial("adapt")>0?" · 适应减半":"")+"）<br>"+
+    "🌦 天气: "+wd.icon+" "+wd.name+"（"+wd.desc+"） · 剩余 "+wRemain+"s<br>"+
     "⏳ 自动分裂 "+player.splitT.toFixed(1)+"s · ⏱ 时间 ×"+timeScale+" · 🔍 缩放 ×"+cam.zoom.toFixed(2)+"<br>"+
     "👾 敌群 "+enemyColonies+"（最近 "+nearTxt+"）<br>"+
     mutLine+"<br>"+
@@ -1243,6 +1288,7 @@ let climT=0;
 function step(dt){
   if(EXTINCT) return;
   simT+=dt;
+  updateWeather(dt);
   if(shieldT>0) shieldT=Math.max(0,shieldT-dt);
   if(rageT>0) rageT=Math.max(0,rageT-dt);
   if(freezeT>0) freezeT=Math.max(0,freezeT-dt);
@@ -1253,7 +1299,7 @@ function step(dt){
   // 气候与基因带来的持续回复
   for(const f of factions){
     if(!f.cells.length) continue;
-    let regen=(f.climate?f.climate.regen:0);
+    let regen=(f.climate?f.climate.regen:0)+weatherRegen();
     if(f.isPlayer){ if(hasMut("photosynthesis")) regen+=0.12; if(pickedSpecial("regen")>0) regen+=0.10; regen+=lin("regen",0); }
     else if(enemyHasMut(f,"photosynthesis")) regen+=0.12;
     if(regen>0){ for(const c of f.cells){ if(c.hp<c.maxHp) c.hp=Math.min(c.maxHp,c.hp+regen*dt); } }
@@ -1321,6 +1367,21 @@ function step(dt){
       }
     }
   }
+  // 营养微粒：缓慢漂移、被附近细胞吸收并回复生命
+  for(let i=nutrients.length-1;i>=0;i--){ const n=nutrients[i]; n.x+=Math.sin(simT*0.6+n.phase)*7*dt; n.y+=Math.cos(simT*0.45+n.phase*1.2)*5*dt; }
+  nutrientSpawnT-=dt;
+  if(nutrientSpawnT<=0){ nutrientSpawnT=0.9; if(nutrients.length<30){ const a=Math.random()*TAU, rad=180+Math.random()*1050; spawnNutrient(player.x+Math.cos(a)*rad,player.y+Math.sin(a)*rad,Math.random()<0.16?"big":"small"); } }
+  if(nutrients.length){
+    for(let i=nutrients.length-1;i>=0;i--){
+      const n=nutrients[i]; let eater=null;
+      for(const f of factions){
+        if(!f.cells.length) continue;
+        for(const c of f.cells){ if(c.dead) continue; if(Math.hypot(c.x-n.x,c.y-n.y)<15+n.r){ c.hp=Math.min(c.maxHp,c.hp+(f.isPlayer?(n.kind==="big"?0.45:0.22):0.10)); eater=f; break; } }
+        if(eater) break;
+      }
+      if(eater){ if(eater.isPlayer){ nutrientsEaten++; addFloater(n.x,n.y,"+营养","#9be37a"); } nutrients.splice(i,1); }
+    }
+  }
   // ===== 战斗：空间网格 + 攻击/防御/生命/冷却 =====
   const buckets=new Map(); const all=[];
   for(const f of factions){ for(const c of f.cells){ if(c.dead) continue; c.owner=f; all.push(c); const key=((c.x/32)|0)+","+((c.y/32)|0); let arr=buckets.get(key); if(!arr){ arr=[]; buckets.set(key,arr); } arr.push(c); } }
@@ -1341,6 +1402,7 @@ function step(dt){
       target.dead=true;
       if(c.owner.isPlayer){
         kills++; skillPts++; addFloater(target.x,target.y,"+1💠","#8fe6ff");
+        if(nutrients.length<46) spawnNutrient(target.x,target.y,"small");
         if(hasMut("vampire")) c.hp=Math.min(c.maxHp,c.hp+0.55);
         const ls=lin("lifesteal",0); if(ls>0) c.hp=Math.min(c.maxHp,c.hp+ls);
       } else if(enemyHasMut(c.owner,"vampire")){
@@ -1376,6 +1438,27 @@ function updateCamera(dt){
   cam.y=Math.max(player.y-by,Math.min(player.y+by,cam.y));
 }
 
+function drawWeatherFx(){
+  const id=currentWeather, t=simT; g.save();
+  if(id==="rain"){
+    g.strokeStyle="rgba(150,220,255,.28)"; g.lineWidth=1.1;
+    for(let i=0;i<70;i++){ const x=(i*83+t*150)%W; const y=(i*47+t*490)%H; g.beginPath(); g.moveTo(x,y); g.lineTo(x-5,y+17); g.stroke(); }
+  } else if(id==="cold"){
+    g.fillStyle="rgba(220,245,255,.45)";
+    for(let i=0;i<58;i++){ const x=(i*137+Math.sin(t*0.7+i*1.7)*22+W)%W; const y=(i*71+t*(26+(i%4)*9))%H; g.beginPath(); g.arc(x,y,1.2+(i%3)*0.8,0,TAU); g.fill(); }
+  } else if(id==="warm"){
+    for(let i=0;i<38;i++){ const x=(i*97+Math.sin(t*0.8+i)*36+W)%W; const y=H-((i*53+t*(24+(i%5)*6))%H); g.fillStyle="rgba(255,170,100,"+(0.14+0.12*Math.sin(t*2+i))+")"; g.beginPath(); g.arc(x,y,1.5+(i%3)*0.9,0,TAU); g.fill(); }
+  } else if(id==="drought"){
+    g.fillStyle="rgba(235,195,130,.24)";
+    for(let i=0;i<48;i++){ const x=(i*113+t*(40+(i%4)*12))%W; const y=(i*59+Math.sin(t*0.5+i)*20+H)%H; g.beginPath(); g.arc(x,y,1+(i%3)*0.7,0,TAU); g.fill(); }
+  } else if(id==="spore"){
+    for(let i=0;i<44;i++){ const x=(i*109+Math.sin(t*0.6+i*0.9)*40+W)%W; const y=(i*67+Math.cos(t*0.4+i*1.1)*35+H)%H; const rr=1.6+(i%4)*0.7; g.fillStyle="rgba(160,230,120,.16)"; g.beginPath(); g.arc(x,y,rr*3.2,0,TAU); g.fill(); g.fillStyle="rgba(190,245,150,.4)"; g.beginPath(); g.arc(x,y,rr,0,TAU); g.fill(); }
+  } else {
+    g.fillStyle="rgba(190,235,255,.14)";
+    for(let i=0;i<26;i++){ const x=(i*151+t*9)%W; const y=(i*89+Math.sin(t*0.3+i)*18+H)%H; g.beginPath(); g.arc(x,y,1.2+(i%3)*0.5,0,TAU); g.fill(); }
+  }
+  g.restore();
+}
 function draw(){
   {
     const gr=g.createRadialGradient(W/2,H/2,60,W/2,H/2,Math.max(W,H)*0.75);
@@ -1402,6 +1485,8 @@ function draw(){
     }
   })();
   g.save(); g.translate(W/2,H/2); g.scale(cam.zoom,cam.zoom); g.translate(-cam.x,-cam.y);
+  // 营养微粒：随水漂动的可吸收光点
+  for(const n of nutrients){ const pulse=0.78+0.22*Math.sin(simT*3.4+n.phase); const rr=n.r*pulse; g.save(); g.globalAlpha=0.16; g.fillStyle=n.color; g.beginPath(); g.arc(n.x,n.y,rr*1.9,0,TAU); g.fill(); g.restore(); g.save(); g.fillStyle=n.color; g.beginPath(); g.arc(n.x,n.y,rr,0,TAU); g.fill(); g.strokeStyle="rgba(255,255,255,.55)"; g.lineWidth=1; g.stroke(); g.restore(); }
   // 菌落领地光晕
   for(const f of factions){
     if(!f.cells.length) continue;
@@ -1450,6 +1535,8 @@ function draw(){
   // 显微水体漂浮微粒
   if(!window.__specks2){ window.__specks2=[]; for(let i=0;i<90;i++) window.__specks2.push([Math.random(),Math.random(),Math.random()*1.8+0.5,Math.random()*0.00008+0.00002]); }
   for(const s of window.__specks2){ s[0]+=s[3]; if(s[0]>1)s[0]=0; g.fillStyle="rgba(180,230,255,"+(0.05+0.12*s[2]/2.3)+")"; g.beginPath(); g.arc(s[0]*W,s[1]*H,s[2],0,TAU); g.fill(); }
+  drawWeatherFx();
+  if(weatherFlash>0 && !EXTINCT){ const wrgb=toRgb(weatherDef().color||"#8fe6ff"); g.fillStyle="rgba("+wrgb[0]+","+wrgb[1]+","+wrgb[2]+","+(Math.min(0.16,weatherFlash*0.13))+")"; g.fillRect(0,0,W,H); }
   if(freezeT>0 && !EXTINCT){ g.fillStyle="rgba(120,80,190,.08)"; g.fillRect(0,0,W,H); }
   if(EXTINCT){
     g.fillStyle="rgba(0,0,0,.72)"; g.fillRect(0,0,W,H);
@@ -1459,13 +1546,50 @@ function draw(){
   }
 }
 
+// ===== 气候雷达 =====
+const radarCv=document.getElementById("radar"), radarCtx=radarCv?radarCv.getContext("2d"):null;
+const RADAR_RANGE=2400;
+let radarBgCanvas=null, radarBgAt=0, radarBgX=1e9, radarBgY=1e9, radarBgWeather="";
+function rebuildRadarBg(){
+  if(!radarCv) return;
+  const size=42;
+  if(!radarBgCanvas){ radarBgCanvas=document.createElement("canvas"); radarBgCanvas.width=size; radarBgCanvas.height=size; }
+  const x=radarBgCanvas.getContext("2d"); const img=x.createImageData(size,size);
+  for(let j=0;j<size;j++) for(let i=0;i<size;i++){
+    const wx=player.x+(i/(size-1)-0.5)*RADAR_RANGE*2;
+    const wy=player.y+(j/(size-1)-0.5)*RADAR_RANGE*2;
+    const cc=climateAtWorld(wx,wy); const rgb=toRgb(cc.color); const k=(j*size+i)*4;
+    img.data[k]=rgb[0]; img.data[k+1]=rgb[1]; img.data[k+2]=rgb[2]; img.data[k+3]=205;
+  }
+  x.putImageData(img,0,0); radarBgAt=performance.now(); radarBgX=player.x; radarBgY=player.y; radarBgWeather=currentWeather;
+}
+function drawRadar(){
+  if(!radarCtx||!player||!radarCv) return;
+  const now=performance.now();
+  if(!radarBgCanvas||now-radarBgAt>900||Math.hypot(player.x-radarBgX,player.y-radarBgY)>260||radarBgWeather!==currentWeather) rebuildRadarBg();
+  const w=radarCv.width, h=radarCv.height, c=radarCtx;
+  c.clearRect(0,0,w,h); c.save(); c.beginPath(); c.rect(0,0,w,h); c.clip();
+  c.fillStyle="#06141d"; c.fillRect(0,0,w,h);
+  if(radarBgCanvas){ c.globalAlpha=0.92; c.imageSmoothingEnabled=true; c.drawImage(radarBgCanvas,0,0,w,h); c.globalAlpha=1; }
+  const vg=c.createRadialGradient(w/2,h/2,w*0.12,w/2,h/2,w*0.58); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.5)"); c.fillStyle=vg; c.fillRect(0,0,w,h);
+  c.strokeStyle="rgba(143,230,255,.16)"; c.lineWidth=1;
+  for(const rr of [0.25,0.5,0.75]){ c.beginPath(); c.arc(w/2,h/2,w/2*rr,0,TAU); c.stroke(); }
+  c.beginPath(); c.moveTo(w/2,8); c.lineTo(w/2,h-8); c.moveTo(8,h/2); c.lineTo(w-8,h/2); c.stroke();
+  for(const n of nutrients){ const dx=n.x-player.x, dy=n.y-player.y; if(Math.abs(dx)>RADAR_RANGE||Math.abs(dy)>RADAR_RANGE) continue; const x=w/2+dx/RADAR_RANGE*(w/2-7), y=h/2+dy/RADAR_RANGE*(h/2-7); c.fillStyle="rgba(150,235,130,.68)"; c.beginPath(); c.arc(x,y,1.2,0,TAU); c.fill(); }
+  for(const f of factions){ if(f.isPlayer||!f.cells.length) continue; let nx=(f.x-player.x)/RADAR_RANGE, ny=(f.y-player.y)/RADAR_RANGE; const m=Math.max(Math.abs(nx),Math.abs(ny)); const far=m>0.93; if(far){ nx=nx/m*0.93; ny=ny/m*0.93; } const x=w/2+nx*(w/2-8), y=h/2+ny*(h/2-8); c.globalAlpha=far?0.5:0.95; c.fillStyle="#ff6b6b"; c.beginPath(); c.arc(x,y,far?2.3:3.2,0,TAU); c.fill(); c.globalAlpha=1; }
+  c.fillStyle="#5ce1f0"; c.beginPath(); c.arc(w/2,h/2,4,0,TAU); c.fill(); c.strokeStyle="rgba(255,255,255,.92)"; c.lineWidth=1.5; c.stroke();
+  const wd=weatherDef(); c.strokeStyle=wd.color||"#8fe6ff"; c.globalAlpha=0.5+0.25*Math.sin(simT*2); c.lineWidth=2; c.strokeRect(1,1,w-2,h-2); c.globalAlpha=1;
+  c.restore();
+  const rl=document.getElementById("radarLabel"); if(rl){ const txt="🧭 气候雷达 · "+wd.name; if(rl.textContent!==txt) rl.textContent=txt; }
+}
+
 // ===== 移动端触控与操作提示 =====
 (function setupControls(){
   const joy=document.getElementById("joy"), knob=document.getElementById("joyKnob");
   const hint=document.getElementById("hint"), hintText=document.getElementById("hintText"), hintClose=document.getElementById("hintClose");
   hintText.innerHTML=IS_TOUCH
-    ? "<b>移动</b>：左下摇杆 · <b>缩放</b>：双指捏合 / 双击重置<br><b>玩法</b>：击杀敌人得💠 → 点 🧬 生命之树 → 点亮支线 → 进化值满100后点「进化」→ 按分支变成真实物种<br><b>气候</b>：不同颜色区域效果不同 · 🧬 突变 5💠/次"
-    : "<b>移动</b>：WASD / 方向键 · <b>分裂</b>：空格<br><b>缩放</b>：滚轮 · <b>玩法</b>：击杀敌人得💠 → 点技能 → 点满 8 项进化；🧬 突变 5💠/次";
+    ? "<b>移动</b>：左下摇杆 · <b>缩放</b>：双指捏合 / 双击重置<br><b>玩法</b>：击杀敌人得💠 → 点 🧬 生命之树 → 点亮支线 → 进化值满100后点「进化」→ 按分支变成真实物种<br><b>环境</b>：不同气候与天气效果不同 · 🌿 营养微粒可回复生命 · 🧬 突变 5💠/次"
+    : "<b>移动</b>：WASD / 方向键 · <b>分裂</b>：空格<br><b>缩放</b>：滚轮 · <b>玩法</b>：击杀敌人得💠 → 点 🧬 生命之树 → 点亮支线 → 进化值满100后点「进化」→ 按分支变成真实物种<br><b>环境</b>：气候与天气会改变攻防速繁 · 🌿 营养微粒可回复生命 · 🧬 突变 5💠/次";
   if(IS_TOUCH) joy.classList.add("on");
   let hideTimer=setTimeout(()=>{ hint.style.opacity="0"; setTimeout(()=>{ hint.style.display="none"; },600); },14000);
   function hideHint(){ hint.style.display="none"; clearTimeout(hideTimer); }
@@ -1547,6 +1671,7 @@ try{
 }catch(e){}
 cam.x=player.x; cam.y=player.y; cam.zoom=Math.max(0.06,Math.min(8,W/(10*24)))*zoomMul;
 player.climate=climateAtWorld(player.x,player.y);
+seedNutrients();
 refreshPlayerCellStats(0);
 updateHud(); updateEvoMeter();
 setInterval(()=>{ if(EXTINCT) return; try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({version:3,x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul,mutations,evolutionValue,evolutionCount,playerSpecies,evolutionHistory,discoveredSpecies})); }catch(e){} },3000);
@@ -1570,6 +1695,7 @@ function loop(t){
   updateCamera(dt);
   updateActiveBar();
   updateHud();
+  drawRadar();
   draw();
   requestAnimationFrame(loop);
 }
