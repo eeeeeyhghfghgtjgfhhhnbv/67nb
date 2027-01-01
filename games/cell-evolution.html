@@ -130,7 +130,7 @@ button:hover{background:#164058;border-color:#4fc3f7}
 #radarLabel{font-size:10px;color:#7fa9bd;text-align:center;margin-top:3px;text-shadow:0 0 4px #000}
 @media (max-width:640px){
  #hud{font-size:11px;line-height:1.55;top:6px;left:8px}
- #hint{top:178px;left:8px;right:8px;width:auto;max-width:none;font-size:11px;padding:8px 28px 8px 10px}
+ #hint{top:198px;left:8px;right:8px;width:auto;max-width:none;font-size:11px;padding:8px 28px 8px 10px}
  #bar{bottom:calc(8px + env(safe-area-inset-bottom,0px));gap:5px}
  #bar button{padding:5px 8px;font-size:11px}
  #joy{left:12px;bottom:calc(94px + env(safe-area-inset-bottom,0px));width:104px;height:104px}
@@ -148,7 +148,7 @@ button:hover{background:#164058;border-color:#4fc3f7}
  #radarLabel{font-size:9px}
  #evoClose{bottom:12px}
  #evo h2{font-size:13px;top:8px;letter-spacing:0}
- #evoMeter{top:176px;right:8px;width:158px;padding:7px 9px}
+ #evoMeter{top:196px;right:8px;width:158px;padding:7px 9px}
  .emTop{font-size:10px}#emOpen{font-size:10px;padding:5px 6px}
  #treeHud{top:34px;right:8px;width:172px;padding:8px;border-radius:12px}
  .thTop{font-size:11px;margin-bottom:5px}#treeCount{display:none}
@@ -484,6 +484,65 @@ function seedNutrients(){
   if(!player) return;
   for(let i=0;i<26;i++){ const a=Math.random()*TAU, rad=140+Math.random()*900; spawnNutrient(player.x+Math.cos(a)*rad,player.y+Math.sin(a)*rad,Math.random()<0.18?"big":"small"); }
 }
+// ===== 演化纪元与顶级掠食者 Boss =====
+const EPOCHS=[
+ {id:"origin",name:"原汤时代",icon:"🧫",color:"#8fe6ff",desc:"生命在温暖的原始海洋中诞生。",goal:{type:"kills",target:5,label:"击杀敌方细胞"},reward:{skillPts:3,evo:15}},
+ {id:"cambrian",name:"寒武纪",icon:"🦐",color:"#ffb74d",desc:"多细胞动物大爆发，掠食者开始出现。",goal:{type:"nodes",target:12,label:"点亮生命之树节点"},reward:{skillPts:4,evo:20}},
+ {id:"land",name:"登陆时代",icon:"🌿",color:"#7ddc9a",desc:"植物与节肢动物踏上陆地，生命征服新大陆。",goal:{type:"evolutions",target:1,label:"完成物种进化"},reward:{skillPts:5,evo:25}},
+ {id:"forest",name:"森林时代",icon:"🌲",color:"#9be37a",desc:"维管植物形成森林，巨虫与两栖类称霸。",goal:{type:"discovered",target:8,label:"发现真实物种"},reward:{skillPts:6,evo:30}},
+ {id:"megafauna",name:"巨兽时代",icon:"🦣",color:"#ffd54f",desc:"巨型动物与顶级掠食者登上舞台。",goal:{type:"boss",target:1,label:"击败顶级掠食者"},reward:{skillPts:8,evo:40}}
+];
+const BOSS_ROSTER=[
+ {name:"奇虾",sci:"Anomalocaris canadensis",icon:"🦐"},
+ {name:"邓氏鱼",sci:"Dunkleosteus terrelli",icon:"🐟"},
+ {name:"异齿龙",sci:"Dimetrodon grandis",icon:"🦎"},
+ {name:"霸王龙",sci:"Tyrannosaurus rex",icon:"🦖"},
+ {name:"巨齿鲨",sci:"Otodus megalodon",icon:"🦈"},
+ {name:"猛犸象",sci:"Mammuthus primigenius",icon:"🦣"}
+];
+let epochIndex=0, epochCheckT=0, boss=null, bossKills=0, bossSpawnT=38;
+function epochValue(ep){
+  if(!ep||!ep.goal) return 0;
+  if(ep.goal.type==="kills") return kills;
+  if(ep.goal.type==="nodes") return Object.keys(picked).length;
+  if(ep.goal.type==="evolutions") return evolutionCount;
+  if(ep.goal.type==="discovered") return Object.keys(discoveredSpecies).length;
+  if(ep.goal.type==="boss") return bossKills;
+  return 0;
+}
+function checkEpochProgress(){
+  if(epochIndex>=EPOCHS.length) return;
+  let advanced=false, msgs=[], guard=0;
+  while(epochIndex<EPOCHS.length&&guard++<6){
+    const ep=EPOCHS[epochIndex], val=epochValue(ep);
+    if(val<ep.goal.target) break;
+    const rw=ep.reward||{}; skillPts+=rw.skillPts||0; evolutionValue+=rw.evo||0;
+    msgs.push("🏆 纪元达成："+ep.name+"（奖励 💠"+(rw.skillPts||0)+"、进化值+"+(rw.evo||0)+"）");
+    epochIndex++; advanced=true;
+    if(bossSpawnT>12) bossSpawnT=12;
+  }
+  if(advanced){
+    if(player) addRing(player.x,player.y,"#ffd54f",330,1.25);
+    showToast(msgs.join("  "),4200);
+    updateHud(); updateEvoMeter();
+  }
+}
+function spawnBoss(){
+  if(boss||EXTINCT||!player) return null;
+  const r=BOSS_ROSTER[(bossKills+Math.floor(epochIndex/2))%BOSS_ROSTER.length];
+  const ang=Math.random()*TAU, dist=420+Math.random()*240;
+  const id=nextFactionId++;
+  const f=mkFaction(id,"顶级掠食者·"+r.name,"#ff5c5c",player.x+Math.cos(ang)*dist,player.y+Math.sin(ang)*dist,false);
+  f.isBoss=true; f.bossName=r.name; f.bossSci=r.sci; f.bossIcon=r.icon; f.evoDir="animal"; f.stage=2; f.dir="atk";
+  f.traits.atk=1.45+epochIndex*0.12; f.traits.def=1.35+epochIndex*0.10; f.traits.speed=1.12+epochIndex*0.03; f.traits.rep=0.8;
+  f.mutations=["thick_membrane","vampire"]; f.mutT=9999; f.climate=climateAtWorld(f.x,f.y);
+  factions.push(f); spawnCells(f,10+epochIndex*2);
+  for(const c of f.cells){ c.maxHp=cellMaxHp(f); c.hp=c.maxHp; }
+  boss=f; bossSpawnT=76;
+  showToast("☠ 顶级掠食者出现："+f.bossIcon+" "+f.bossName+"（"+r.sci+"）",4200);
+  addRing(f.x,f.y,"#ff5c5c",230,1.1);
+  return f;
+}
 function climMul(f,key){
   let v=(f&&f.climate&&f.climate[key]!=null)?f.climate[key]:1;
   if(f&&f.isPlayer){
@@ -655,6 +714,7 @@ function attackCd(f){ const spd=Math.max(0.5,f.traits.speed||1); let cd=Math.max
 function cellMaxHp(f){
   let hp=1.6+Math.max(0,f.traits.def-1)*1.5+formStageOf(f)*0.25;
   if(f.isPlayer) hp*=lin("hp",1);
+  if(f.isBoss) hp*=2.4;
   if((f.isPlayer&&hasMut("thick_membrane"))||(!f.isPlayer&&enemyHasMut(f,"thick_membrane"))) hp*=1.25;
   return hp;
 }
@@ -692,6 +752,7 @@ function spawnEnemyFar(){
   f.dir=["speed","atk","def","rep"][Math.floor(Math.random()*4)];
   f.traits[f.dir]+=0.15+Math.random()*0.20;
   f.stage=0; f.climate=climateAtWorld(x,y); f.mutT=8+Math.random()*10;
+  const epNow=epochIndex||0; f.traits.atk+=epNow*0.04; f.traits.def+=epNow*0.04; f.traits.speed+=epNow*0.02;
   factions.push(f); spawnCells(f,10);
   return f;
 }
@@ -705,6 +766,7 @@ function init(){
   factions=[]; playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; evoFlash=0; EXTINCT=false;
   hitFx=[]; floaters=[]; fxRings=[]; shieldT=0; rageT=0; freezeT=0; speciesSkillCd=0; speciesBuff={id:null,t:0,max:0}; abilityZones=[];
   resetWeather();
+  epochIndex=0; epochCheckT=0; boss=null; bossKills=0; bossSpawnT=38; updateEvoMeter&&updateEvoMeter();
   player=mkFaction(0,"你","#5ce1f0",0,0,true); player.climate=climateAtWorld(0,0); factions.push(player); spawnCells(player,14); seedNutrients();
   nextFactionId=1; enemySpawnT=10+Math.random()*10; regionT=0;
   for(let i=0;i<6;i++) spawnEnemyFar();
@@ -986,6 +1048,7 @@ function evolveFromTree(){
   evolutionHistory.push({name:stageName,sci:out.species.sci,big:out.big,cladeKey:out.cladeKey,cladeZh:out.clade.zh,speciesIdx:out.speciesIdx,time:Math.round(simT)});
   if(evolutionHistory.length>40) evolutionHistory.shift();
   speciesSkillCd=0; speciesBuff={id:null,t:0,max:0}; abilityZones=[];
+  if(!boss) bossSpawnT=Math.min(bossSpawnT,8);
   DIRS[out.big].eff(player.traits); refreshPlayerCellStats(0.8); evoFlash=1.4; rebuildActiveBar();
   addRing(player.x,player.y,EVO_DATA[out.big].color,260,1.2);
   updateHud(); updateTreeUi(); updateEvoMeter(); drawTree(); if(evoOpen&&treeSelected) showTreeInfo(treeSelected);
@@ -1202,6 +1265,11 @@ function updateHud(){
   let nearest=Infinity; for(const f of factions){ if(f.isPlayer||!f.cells.length) continue; nearest=Math.min(nearest,Math.hypot(f.x-player.x,f.y-player.y)); }
   const nearTxt=enemyColonies?Math.round(nearest)+" 单位":"无";
   const wd=weatherDef(); const wRemain=Math.max(0,Math.ceil(weatherT));
+  const epi=epochIndex<EPOCHS.length?EPOCHS[epochIndex]:null;
+  const epVal=epi?Math.min(epochValue(epi),epi.goal.target):0;
+  const epLine=epi?("🏆 纪元: "+epi.icon+" "+epi.name+" · "+epi.goal.label+" "+epVal+"/"+epi.goal.target):"🏆 纪元: 🌟 终极生命 · 全部纪元已达成";
+  let bossTxt="";
+  if(boss&&boss.cells.length){ let bhp=0,bmh=0; for(const c of boss.cells){ bhp+=c.hp; bmh+=c.maxHp; } bossTxt=" · ☠ Boss "+boss.bossIcon+boss.bossName+" "+Math.max(0,Math.round(bhp/Math.max(0.01,bmh)*100))+"%"; }
   const mutNames=mutations.slice(-3).map(id=>{ const m=mutationById(id); return m?m.icon+m.name:id; });
   const mutLine=mutations.length?("🧬 突变 "+mutations.length+"/"+MUTATIONS.length+"："+mutNames.join(" · ")+(mutations.length>3?" …":"")):("🧬 突变 0/"+MUTATIONS.length+"（🧬 基因突变 💠5/次）");
   const html=
@@ -1210,8 +1278,9 @@ function updateHud(){
     "🧫 物种: "+stageName+(lineageMods()?" · "+lineageMods().icon+lineageMods().name:"")+"（已进化 "+evolutionCount+" 次 · 点亮 "+pickedCount+" 个支线节点）<br>"+
     "🌡 当前气候: "+cl.name+"（"+cl.desc+(pickedSpecial("adapt")>0?" · 适应减半":"")+"）<br>"+
     "🌦 天气: "+wd.icon+" "+wd.name+"（"+wd.desc+"） · 剩余 "+wRemain+"s<br>"+
+    epLine+"<br>"+
     "⏳ 自动分裂 "+player.splitT.toFixed(1)+"s · ⏱ 时间 ×"+timeScale+" · 🔍 缩放 ×"+cam.zoom.toFixed(2)+"<br>"+
-    "👾 敌群 "+enemyColonies+"（最近 "+nearTxt+"）<br>"+
+    "👾 敌群 "+enemyColonies+"（最近 "+nearTxt+"）"+bossTxt+"<br>"+
     mutLine+"<br>"+
     "<span style=\"opacity:.72\">"+(IS_TOUCH?"🕹 左下摇杆移动 · 双指缩放 · 点 🧬 生命之树":"⌨ WASD/方向键移动 · 空格分裂 · 滚轮缩放 · 🧬 生命之树")+"</span>";
   if(html!==lastHudHtml){ document.getElementById("hud").innerHTML=html; lastHudHtml=html; }
@@ -1358,6 +1427,8 @@ function step(dt){
   if(EXTINCT) return;
   simT+=dt;
   updateWeather(dt);
+  if(!boss && !EXTINCT){ bossSpawnT-=dt; if(bossSpawnT<=0) spawnBoss(); }
+  epochCheckT+=dt; if(epochCheckT>0.5){ epochCheckT=0; checkEpochProgress(); }
   if(shieldT>0) shieldT=Math.max(0,shieldT-dt);
   if(rageT>0) rageT=Math.max(0,rageT-dt);
   if(freezeT>0) freezeT=Math.max(0,freezeT-dt);
@@ -1491,6 +1562,15 @@ function step(dt){
   for(const f of factions){ if(f.cells.some(c=>c.dead)) f.cells=f.cells.filter(c=>!c.dead); }
   // 被消灭的敌对群落移出，之后会在远处重新生成
   factions=factions.filter(f=>f.isPlayer||f.cells.length>0);
+  if(boss&&boss.cells.length===0){
+    const nm=boss.bossName, bi=boss.bossIcon||"☠";
+    const rwS=4+epochIndex, rwE=15+epochIndex*5;
+    bossKills++; skillPts+=rwS; evolutionValue+=rwE;
+    showToast("☠ 击败顶级掠食者 "+bi+" "+nm+"！奖励 💠"+rwS+"、进化值+"+rwE,4600);
+    if(player) addRing(player.x,player.y,"#ffd54f",360,1.4);
+    boss=null; bossSpawnT=70;
+    updateHud(); updateEvoMeter();
+  }
   if(player.cells.length===0 && !EXTINCT){
     EXTINCT=true;
     try{ localStorage.removeItem("cell_evo_v2_save"); }catch(e){}
@@ -1585,11 +1665,25 @@ function draw(){
     ga.addColorStop(1,rgbaStr(f.color,0));
     g.fillStyle=ga; g.beginPath(); g.arc(mx,my,rr,0,TAU); g.fill();
   }
+  // 顶级掠食者 Boss 光环、血条与名字
+  for(const f of factions){
+    if(!f.isBoss||!f.cells.length) continue;
+    let mx=0,my=0; for(const c of f.cells){ mx+=c.x; my+=c.y; } mx/=f.cells.length; my/=f.cells.length;
+    const rr=92+Math.sqrt(f.cells.length)*16;
+    const ga=g.createRadialGradient(mx,my,rr*0.12,mx,my,rr); ga.addColorStop(0,"rgba(255,80,80,.22)"); ga.addColorStop(0.6,"rgba(255,80,80,.08)"); ga.addColorStop(1,"rgba(255,80,80,0)");
+    g.fillStyle=ga; g.beginPath(); g.arc(mx,my,rr,0,TAU); g.fill();
+    g.save(); g.globalAlpha=0.55+0.25*Math.sin(simT*4); g.strokeStyle="#ffd54f"; g.lineWidth=3; g.setLineDash([10,7]); g.beginPath(); g.arc(mx,my,rr*0.78,0,TAU); g.stroke(); g.restore();
+    let hp=0,mh=0; for(const c of f.cells){ hp+=c.hp; mh+=c.maxHp; } const pct=Math.max(0,Math.min(1,hp/Math.max(0.01,mh)));
+    const bw=96, bx=mx-bw/2, by=my-rr*0.78-12;
+    g.fillStyle="rgba(0,0,0,.6)"; g.fillRect(bx,by,bw,5); g.fillStyle="#ff5252"; g.fillRect(bx,by,bw*pct,5); g.strokeStyle="rgba(255,213,79,.8)"; g.lineWidth=1; g.strokeRect(bx,by,bw,5);
+    g.font="bold "+(13/cam.zoom)+"px system-ui"; g.textAlign="center"; g.textBaseline="bottom"; g.lineWidth=3/cam.zoom; g.strokeStyle="rgba(2,8,14,.9)"; const blab=f.bossIcon+" "+f.bossName+" · 顶级掠食者"; g.strokeText(blab,mx,by-3/cam.zoom); g.fillStyle="#ffd54f"; g.fillText(blab,mx,by-3/cam.zoom); g.textAlign="left"; g.textBaseline="alphabetic";
+  }
   // 细胞：按方向与形态使用不同程序化贴图
   for(const f of factions){
     const dir=f.isPlayer?playerDir:(f.evoDir||null);
     const st=f.isPlayer?stage:(f.stage||0);
-    const szBase=f.isPlayer?(24+Math.min(3,st)*1.4):(15+Math.min(3,st)*2);
+    let szBase=f.isPlayer?(24+Math.min(3,st)*1.4):(15+Math.min(3,st)*2);
+    if(f.isBoss) szBase*=1.35;
     const tex=getCellTex(f.color,dir,st);
     for(let ci=0; ci<f.cells.length; ci++){
       const c=f.cells[ci];
@@ -1663,7 +1757,7 @@ function drawRadar(){
   for(const rr of [0.25,0.5,0.75]){ c.beginPath(); c.arc(w/2,h/2,w/2*rr,0,TAU); c.stroke(); }
   c.beginPath(); c.moveTo(w/2,8); c.lineTo(w/2,h-8); c.moveTo(8,h/2); c.lineTo(w-8,h/2); c.stroke();
   for(const n of nutrients){ const dx=n.x-player.x, dy=n.y-player.y; if(Math.abs(dx)>RADAR_RANGE||Math.abs(dy)>RADAR_RANGE) continue; const x=w/2+dx/RADAR_RANGE*(w/2-7), y=h/2+dy/RADAR_RANGE*(h/2-7); c.fillStyle="rgba(150,235,130,.68)"; c.beginPath(); c.arc(x,y,1.2,0,TAU); c.fill(); }
-  for(const f of factions){ if(f.isPlayer||!f.cells.length) continue; let nx=(f.x-player.x)/RADAR_RANGE, ny=(f.y-player.y)/RADAR_RANGE; const m=Math.max(Math.abs(nx),Math.abs(ny)); const far=m>0.93; if(far){ nx=nx/m*0.93; ny=ny/m*0.93; } const x=w/2+nx*(w/2-8), y=h/2+ny*(h/2-8); c.globalAlpha=far?0.5:0.95; c.fillStyle="#ff6b6b"; c.beginPath(); c.arc(x,y,far?2.3:3.2,0,TAU); c.fill(); c.globalAlpha=1; }
+  for(const f of factions){ if(f.isPlayer||!f.cells.length) continue; let nx=(f.x-player.x)/RADAR_RANGE, ny=(f.y-player.y)/RADAR_RANGE; const m=Math.max(Math.abs(nx),Math.abs(ny)); const far=m>0.93; if(far){ nx=nx/m*0.93; ny=ny/m*0.93; } const x=w/2+nx*(w/2-8), y=h/2+ny*(h/2-8); if(f.isBoss){ c.globalAlpha=far?0.75:1; c.fillStyle="#ff4d4d"; c.beginPath(); c.arc(x,y,far?3.8:5.2,0,TAU); c.fill(); c.strokeStyle="#ffd54f"; c.lineWidth=1.6; c.beginPath(); c.arc(x,y,far?6:8,0,TAU); c.stroke(); } else { c.globalAlpha=far?0.5:0.95; c.fillStyle="#ff6b6b"; c.beginPath(); c.arc(x,y,far?2.3:3.2,0,TAU); c.fill(); } c.globalAlpha=1; }
   c.fillStyle="#5ce1f0"; c.beginPath(); c.arc(w/2,h/2,4,0,TAU); c.fill(); c.strokeStyle="rgba(255,255,255,.92)"; c.lineWidth=1.5; c.stroke();
   const wd=weatherDef(); c.strokeStyle=wd.color||"#8fe6ff"; c.globalAlpha=0.5+0.25*Math.sin(simT*2); c.lineWidth=2; c.strokeRect(1,1,w-2,h-2); c.globalAlpha=1;
   c.restore();
@@ -1743,6 +1837,8 @@ try{
     if(Array.isArray(sv.mutations)) mutations=sv.mutations.filter(id=>MUTATIONS.some(m=>m.id===id));
     if(sv.picked){ const clean={}; for(const k in sv.picked){ if(EVO_NODE_MAP[k]) clean[k]=1; } picked=clean; }
     evolutionValue=Number(sv.evolutionValue)||0; evolutionCount=Number(sv.evolutionCount)||0; speciesSkillCd=Number(sv.speciesSkillCd)||0;
+    if(sv.epochIndex!=null) epochIndex=Math.max(0,Math.min(EPOCHS.length,Number(sv.epochIndex)||0));
+    bossKills=Number(sv.bossKills)||0;
     if(Array.isArray(sv.evolutionHistory)) evolutionHistory=sv.evolutionHistory.slice(-40);
     if(sv.discoveredSpecies&&typeof sv.discoveredSpecies==="object"){ discoveredSpecies={}; for(const k in sv.discoveredSpecies){ if(typeof k==="string"&&k.indexOf("|")>0) discoveredSpecies[k]=1; } }
     for(const k in picked){ const nd=EVO_NODE_MAP[k]; if(nd&&nd.kind==="species") discoverSpecies(nd.big,nd.cladeKey,nd.speciesIdx); }
