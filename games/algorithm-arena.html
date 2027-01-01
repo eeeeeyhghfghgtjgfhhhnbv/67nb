@@ -120,7 +120,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;outline:none}
 .resultEyebrow{font-family:Consolas,monospace;font-size:11px;letter-spacing:3px;color:#ffcf6a;font-weight:800}
 .resultTitle{font-size:clamp(24px,3.6vw,38px);font-weight:900;line-height:1.2;margin:3px 0 5px;color:#ffe27a;text-shadow:0 3px 0 #5a2a17,0 0 24px rgba(255,170,70,.28)}
 .resultSub{font-size:12.5px;line-height:1.6;color:#c5d6f0}
-.resultStats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0 12px}
+.resultStats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:14px 0 12px}
 .statBox{padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(166,195,245,.15);min-width:0}
 .statBox span{display:block;font-size:10px;color:#91a9cb;letter-spacing:.5px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .statBox b{display:block;font-size:clamp(12px,1.5vw,16px);font-weight:900;color:#f1f7ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -320,7 +320,7 @@ const state={
  current:null,history:[],roundWins:{left:0,right:0},leadFlips:0,prevLead:0,leadStreakSide:0,leadStreak:0,
  winner:null,earlyKO:false,finishReason:'',resultShown:false,
  speech:{left:null,right:null},uiTime:0,sceneT:0,shake:0,flash:0,shards:[],orbPulse:{left:0,right:0},
- pendingOvertake:null,roundResolved:false,clashStarted:false,freezeHistory:[],roundCancels:0,totalCancels:0,ballCounts:{left:0,right:0}
+ pendingOvertake:null,roundResolved:false,clashStarted:false,freezeHistory:[],roundCancels:0,totalCancels:0,ballCounts:{left:0,right:0},charHit:{left:0,right:0},characterHits:{left:0,right:0},roundCharHits:{left:0,right:0}
 };
 const audio={ctx:null,master:null};
 function ensureAudio(){
@@ -460,13 +460,13 @@ function startBattle(leftId,rightId){
  state.screen='battle';state.paused=false;state.speed=1;state.history=[];state.roundWins={left:0,right:0};state.leadFlips=0;state.prevLead=0;state.leadStreakSide=0;state.leadStreak=0;
  state.frozenSide=0;state.breakFreeAt=0;state.freezeShown={left:false,right:false};state.determinedSide=0;state.crownSide=0;state.overrunSide=0;state.defeatedSide=0;
  state.finishT=0;state.resultShown=false;state.winner=null;state.earlyKO=false;state.finishReason='';state.shards=[];state.pendingOvertake=null;state.roundResolved=false;state.clashStarted=false;state.freezeHistory=[];
- balls=[];ballFx=[];ballSpawnAcc={left:0,right:0};ballSfxCd=0;state.roundCancels=0;state.totalCancels=0;state.ballCounts={left:0,right:0};
+ balls=[];ballFx=[];ballSpawnAcc={left:0,right:0};ballSfxCd=0;charSfxCd=0;state.roundCancels=0;state.totalCancels=0;state.ballCounts={left:0,right:0};state.charHit={left:0,right:0};state.characterHits={left:0,right:0};state.roundCharHits={left:0,right:0};
  $('selectScreen').classList.add('hidden');$('resultScreen').classList.add('hidden');$('battleUI').classList.remove('hidden');$('pauseOverlay').classList.add('hidden');
  $('btnPause').textContent='⏸ 暂停';$('btnSpeed').textContent='⚡ 1×';$('btnSpeed').classList.remove('active');
  applyColors();ensureAudio();sfx('start');beginRound(1);
 }
 function beginRound(n){
- state.round=n;state.roundT=0;state.phase='battle';state.finishT=0;state.roundResolved=false;state.cloud=0.12;state.front=0.5;state.cinematic=0;state.clashStarted=false;state.roundCancels=0;
+ state.round=n;state.roundT=0;state.phase='battle';state.finishT=0;state.roundResolved=false;state.cloud=0.12;state.front=0.5;state.cinematic=0;state.clashStarted=false;state.roundCancels=0;state.roundCharHits={left:0,right:0};
  const L=ALGOS[state.leftId],R=ALGOS[state.rightId];
  const lv=L.evaluate(n),rv=R.evaluate(n);
  state.current={left:lv,right:rv,winner:lv.value>rv.value?'left':(rv.value>lv.value?'right':'tie')};
@@ -544,6 +544,7 @@ function updateBattle(dt){
  }
  state.shake=Math.max(0,state.shake-dt*2.8);
  state.flash=Math.max(0,state.flash-dt*2.4);
+ if(state.charHit){state.charHit.left=Math.max(0,state.charHit.left-dt);state.charHit.right=Math.max(0,state.charHit.right-dt);}
  if(state.phase==='battle'||state.phase==='finish')updateBallBattle(dt);
 }
 function finishRoundResolution(){
@@ -570,7 +571,7 @@ function finishRoundResolution(){
  if(isClassic&&state.round===15)extra=' · 阶乘完成反超！';
  if(isClassic&&state.round===16)extra=' · 终极回合，阶乘全面压制！';
  const leadText=winner==='left'?'左方领先':(winner==='right'?'右方领先':'势均力敌');
- setLog('第 '+state.round+' 回合结束 · '+leadText+extra+' · '+mainText(c.left)+'  VS  '+mainText(c.right)+' · 本回合弹球抵消 '+(state.roundCancels||0)+' 球');
+ setLog('第 '+state.round+' 回合结束 · '+leadText+extra+' · '+mainText(c.left)+'  VS  '+mainText(c.right)+' · 抵消 '+(state.roundCancels||0)+' 球 · 命中角色 '+((state.roundCharHits.left||0)+(state.roundCharHits.right||0))+' 次');
  renderPips();
  const finalRound=state.round>=state.maxRounds;
  const early=state.round>=3&&Math.abs(state.logRatio)>=4;
@@ -643,6 +644,7 @@ function showResult(){
  stats+='<div class="statBox"><span>领先易手次数</span><b>'+state.leadFlips+' 次</b></div>';
  stats+='<div class="statBox"><span>回合领先数</span><b>'+L.icon+' '+state.roundWins.left+' : '+state.roundWins.right+' '+R.icon+'</b></div>';
  stats+='<div class="statBox"><span>累计弹球抵消</span><b>'+(state.totalCancels||0)+' 球</b></div>';
+ stats+='<div class="statBox"><span>弹球命中角色</span><b>'+((state.characterHits.left||0)+(state.characterHits.right||0))+' 次</b></div>';
  $('resultStats').innerHTML=stats;
  $('growthChart').innerHTML=buildGrowthChart();
  $('resultScreen').classList.remove('hidden');
@@ -651,7 +653,7 @@ function hideResult(){ $('resultScreen').classList.add('hidden'); }
 function restartSame(){ hideResult(); startBattle(state.leftId,state.rightId); }
 function backToSelect(){
  hideResult();state.screen='select';state.phase='idle';state.paused=false;state.cloud=0;state.front=0.5;state.cinematic=0;state.camZoom=1;
- state.frozenSide=0;state.breakFreeAt=0;state.determinedSide=0;state.crownSide=0;state.overrunSide=0;state.defeatedSide=0;state.shards=[];balls=[];ballFx=[];ballSpawnAcc={left:0,right:0};state.ballCounts={left:0,right:0};state.speech.left=null;state.speech.right=null;state.resultShown=false;state.history=[];state.current=null;state.round=0;
+ state.frozenSide=0;state.breakFreeAt=0;state.determinedSide=0;state.crownSide=0;state.overrunSide=0;state.defeatedSide=0;state.shards=[];balls=[];ballFx=[];ballSpawnAcc={left:0,right:0};state.ballCounts={left:0,right:0};state.charHit={left:0,right:0};state.speech.left=null;state.speech.right=null;state.resultShown=false;state.history=[];state.current=null;state.round=0;
  $('battleUI').classList.add('hidden');$('resultScreen').classList.add('hidden');$('pauseOverlay').classList.add('hidden');$('selectScreen').classList.remove('hidden');
  updateSelectionUI();
 }
@@ -947,13 +949,14 @@ function spawnBall(side,opts){
  const algo=ALGOS[side==='left'?state.leftId:state.rightId],st=algo.ball||{},m=arenaMetrics();
  const handSx=side==='left'?m.leftX+m.charPx*.30:m.rightX-m.charPx*.30;
  const handSy=m.islY-m.charPx*.52+(Math.random()-.5)*m.charPx*.08;
- const targetSx=side==='left'?m.rightX:m.leftX;
- const targetSy=m.islY-m.charPx*.38+(Math.random()-.5)*H*.46;
+ // 优先朝战场中间发射，再由追踪系统锁定敌方法球或敌人角色
+ const targetSx=W*.5+(Math.random()-.5)*W*.16;
+ const targetSy=H*.43+(Math.random()-.5)*H*.34;
  const from=screenToWorld(handSx,handSy),target=screenToWorld(targetSx,targetSy);
  let ang=Math.atan2(target.y-from.y,target.x-from.x)+(Math.random()-.5)*.36;
  const speed=(W<700?230:282)*(st.speed||1)*(.82+Math.random()*.36)*(.86+state.energy*.36);
  const r=(st.r||4.6)*(W<700?.86:1);
- const b={id:ballSeq++,side:side,algoId:algo.id,x:from.x,y:from.y,px:from.x,py:from.y,vx:Math.cos(ang)*speed,vy:Math.sin(ang)*speed,r:r,mass:st.mass||1,life:0,maxLife:24+Math.random()*10,rot:Math.random()*TAU,vr:(Math.random()-.5)*2.5,dead:false};
+ const b={id:ballSeq++,side:side,algoId:algo.id,x:from.x,y:from.y,px:from.x,py:from.y,vx:Math.cos(ang)*speed,vy:Math.sin(ang)*speed,r:r,mass:st.mass||1,cruise:speed,home:st.home||1,life:0,maxLife:24+Math.random()*10,rot:Math.random()*TAU,vr:(Math.random()-.5)*2.5,dead:false};
  if(opts){for(const k in opts)b[k]=opts[k];b.px=b.x;b.py=b.y;}
  balls.push(b); return b;
 }
@@ -962,6 +965,15 @@ function spawnBallCancel(a,b){
  if(ballFx.length<120) ballFx.push({x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,life:.34,max:.34,r:Math.max(a.r,b.r)+7,color:ALGOS[a.algoId].color2,color2:ALGOS[b.algoId].color2});
  if(state.sceneT>ballSfxCd){ ballSfxCd=state.sceneT+.18; sfx('hit'); }
  if(Math.random()<.08)state.shake=Math.max(state.shake,.12);
+}
+let charSfxCd=0;
+function spawnCharHit(side,b){
+ state.charHit[side]=Math.max(state.charHit[side]||0,.4);
+ state.characterHits[side]=(state.characterHits[side]||0)+1;
+ state.roundCharHits[side]=(state.roundCharHits[side]||0)+1;
+ state.shake=Math.max(state.shake,.38);state.flash=Math.max(state.flash,.2);
+ if(ballFx.length<140)ballFx.push({x:b.x,y:b.y,life:.45,max:.45,r:b.r+22,color:ALGOS[b.algoId].color2,color2:'#fff5cf'});
+ if(state.sceneT>charSfxCd){charSfxCd=state.sceneT+.12;sfx('hit');}
 }
 function resolveBallPair(ia,ib){
  const a=balls[ia],b=balls[ib]; if(!a||!b||a.dead||b.dead)return;
@@ -983,9 +995,45 @@ function updateBallPhysics(dt){
  const cx=W*.5,cy=H*.43,core=Math.min(W,H)*.48;
  const swirlBase=14+state.energy*78+Math.min(85,balls.length*.065);
  const minX=W*.024,maxX=W*.976,minY=H*.024,maxY=H*.84;
+ // 统计双方剩余法球与质心；只要敌方法球还存在，就优先追踪并抵消法球
+ const count={left:0,right:0},sum={left:{x:0,y:0},right:{x:0,y:0}};
+ for(let i=0;i<balls.length;i++){const b=balls[i];if(b.dead)continue;count[b.side]++;sum[b.side].x+=b.x;sum[b.side].y+=b.y;}
+ const tcell=90,tgrid=new Map();
+ for(let i=0;i<balls.length;i++){const b=balls[i];if(b.dead)continue;const k=((b.x/tcell)|0)+','+((b.y/tcell)|0);let arr=tgrid.get(k);if(!arr){arr=[];tgrid.set(k,arr);}arr.push(i);}
+ const m=arenaMetrics(),z=state.camZoom||1;
+ const charWorld={left:screenToWorld(m.rightX,m.islY-m.charPx*.44),right:screenToWorld(m.leftX,m.islY-m.charPx*.44)};
+ const charScreen={left:{x:m.leftX,y:m.islY-m.charPx*.44},right:{x:m.rightX,y:m.islY-m.charPx*.44}};
  for(let i=0;i<balls.length;i++){
   const b=balls[i]; if(b.dead)continue;
   b.life+=dt;
+  const enemySide=b.side==='left'?'right':'left',enemyCount=count[enemySide]||0;
+  let targetType='char',tx=0,ty=0;
+  if(enemyCount>0){
+   targetType='ball';
+   const gx=(b.x/tcell)|0,gy=(b.y/tcell)|0; let best=null,bd=Infinity;
+   for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){
+    const arr=tgrid.get((gx+ox)+','+(gy+oy));if(!arr)continue;
+    for(let k=0;k<arr.length;k++){
+     const o=balls[arr[k]];if(!o||o.dead||o.side===b.side)continue;
+     const ddx=o.x-b.x,ddy=o.y-b.y,dd=ddx*ddx+ddy*ddy;if(dd<bd){bd=dd;best=o;}
+    }
+   }
+   if(best){tx=best.x;ty=best.y;}
+   else {tx=sum[enemySide].x/enemyCount;ty=sum[enemySide].y/enemyCount;}
+  }else{
+   tx=charWorld[b.side].x;ty=charWorld[b.side].y;
+  }
+  // 追踪转向：有敌方法球追法球，没有法球则追敌方角色；速度大小保持巡航速度
+  const dxT=tx-b.x,dyT=ty-b.y,dl=Math.hypot(dxT,dyT)||1;
+  const cruise=b.cruise||282;
+  const steer=(targetType==='ball'?3.15:2.35)*(b.home||1)*(0.86+state.energy*.32);
+  const k=Math.min(1,steer*dt);
+  b.vx+=((dxT/dl)*cruise-b.vx)*k;
+  b.vy+=((dyT/dl)*cruise-b.vy)*k;
+  // 尽量从战场中间经过：离中心太远时给一个朝中心的轻推
+  const cdx=cx-b.x,cdy=cy-b.y,cd=Math.hypot(cdx,cdy)||1;
+  if(cd>Math.min(W,H)*.20){const pull=(targetType==='ball'?34:14)*(0.7+state.energy*.5)*dt;b.vx+=(cdx/cd)*pull;b.vy+=(cdy/cd)*pull;}
+  // 中央涡旋
   const dx=b.x-cx,dy=b.y-cy,rr=Math.hypot(dx,dy)||1,coreF=Math.exp(-(rr/core)*(rr/core)),sw=swirlBase*coreF;
   b.vx+=(-dy/rr)*sw*dt+(dx/rr)*Math.sin(state.sceneT*1.25+b.id*.63)*15*coreF*dt;
   b.vy+=(dx/rr)*sw*dt+(dy/rr)*Math.cos(state.sceneT*1.05+b.id*.71)*15*coreF*dt;
@@ -994,20 +1042,26 @@ function updateBallPhysics(dt){
   b.px=b.x;b.py=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=b.vr*dt;
   if(b.x<minX){b.x=minX;b.vx=Math.abs(b.vx)*.78;}else if(b.x>maxX){b.x=maxX;b.vx=-Math.abs(b.vx)*.78;}
   if(b.y<minY){b.y=minY;b.vy=Math.abs(b.vy)*.78;}else if(b.y>maxY){b.y=maxY;b.vy=-Math.abs(b.vy)*.78;}
+  // 没有敌方法球时：命中敌方角色
+  if(targetType==='char'){
+   const bsx=W*.5+(b.x-W*.5)*z,bsy=H*.47+(b.y-H*.47)*z,cs=charScreen[enemySide];
+   const hitR=m.charPx*.31+b.r*z*1.3;
+   if(Math.hypot(bsx-cs.x,bsy-cs.y)<hitR){b.dead=true;spawnCharHit(enemySide,b);continue;}
+  }
  }
- // 空间网格：同阵营弹球物理挤开，异阵营碰撞直接抵消
- const cell=30,grid=new Map();
- for(let i=0;i<balls.length;i++){const b=balls[i];if(b.dead)continue;const k=((b.x/cell)|0)+','+((b.y/cell)|0);let arr=grid.get(k);if(!arr){arr=[];grid.set(k,arr);}arr.push(i);}
+ // 碰撞网格：同阵营物理挤开，异阵营接触抵消
+ const cell=30,cgrid=new Map();
+ for(let i=0;i<balls.length;i++){const b=balls[i];if(b.dead)continue;const k=((b.x/cell)|0)+','+((b.y/cell)|0);let arr=cgrid.get(k);if(!arr){arr=[];cgrid.set(k,arr);}arr.push(i);}
  const offs=[[0,0],[1,0],[1,1],[0,1],[-1,1]];
- for(const entry of grid){
+ for(const entry of cgrid){
   const arr=entry[1],pr=entry[0].split(','),gx=Number(pr[0]),gy=Number(pr[1]);
   for(const off of offs){
-   if(off[0]===0&&off[1]===0){ for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++)resolveBallPair(arr[i],arr[j]); }
-   else{const arr2=grid.get((gx+off[0])+','+(gy+off[1]));if(!arr2)continue;for(let i=0;i<arr.length;i++)for(let j=0;j<arr2.length;j++)resolveBallPair(arr[i],arr2[j]);}
+   if(off[0]===0&&off[1]===0){for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++)resolveBallPair(arr[i],arr[j]);}
+   else{const arr2=cgrid.get((gx+off[0])+','+(gy+off[1]));if(!arr2)continue;for(let i=0;i<arr.length;i++)for(let j=0;j<arr2.length;j++)resolveBallPair(arr[i],arr2[j]);}
   }
  }
  for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.dead||b.life>b.maxLife)balls.splice(i,1);}
- const lim=ballLimit(); if(balls.length>lim)balls.splice(0,balls.length-lim);
+ const lim=ballLimit();if(balls.length>lim)balls.splice(0,balls.length-lim);
  let lc=0,rc=0;for(const b of balls){if(b.side==='left')lc++;else rc++;}
  state.ballCounts.left=lc;state.ballCounts.right=rc;
 }
@@ -1282,6 +1336,7 @@ function drawShards(){
 function poseForSide(side){
  if(state.screen==='select')return 'idle';
  if(state.frozenSide===side)return 'frozen';
+ if(state.charHit&&state.charHit[side]>0&&state.phase==='battle')return 'strain';
  if(state.phase==='finish'){
   if(state.defeatedSide===side)return 'defeated';
   if(state.crownSide===side)return 'crown';
@@ -1312,7 +1367,9 @@ function drawIslandsAndCharacters(t){
  for(let i=0;i<2;i++){
   const side=sides[i],x=side==='left'?leftX:rightX,algo=ALGOS[side==='left'?state.leftId:state.rightId];
   const defeated=state.phase==='finish'&&state.defeatedSide===side;
-  const shakeX=defeated?Math.sin(t*25+i)*2.2:0;
+  const hitT=sel?0:((state.charHit&&state.charHit[side])||0);
+  const hitShake=hitT>0?Math.sin(t*62+(side==='left'?0:1.9))*7*Math.min(1,hitT/.32):0;
+  const shakeX=(defeated?Math.sin(t*25+i)*2.2:0)+hitShake;
   if(state.determinedSide===side&&state.phase==='battle'&&state.roundT<2.2){
    ctx.save();ctx.globalCompositeOperation='lighter';
    const g=ctx.createRadialGradient(x,islY-charPx*.45,4,x,islY-charPx*.45,charPx*1.1);g.addColorStop(0,rgba(algo.color2,.24));g.addColorStop(1,rgba(algo.color2,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,islY-charPx*.45,charPx*1.1,0,TAU);ctx.fill();ctx.restore();
@@ -1321,6 +1378,12 @@ function drawIslandsAndCharacters(t){
   const pose=poseForSide(side);
   drawMascot(ctx,algo,x+shakeX,islY-5*islScale,charPx/100,pose,t,side);
   if(!sel&&state.frozenSide===side){drawIceBlock(x+shakeX,islY-charPx*.54,charPx*1.06,t);}
+  if(hitT>0){
+   ctx.save();ctx.globalCompositeOperation='lighter';const hy=islY-charPx*.46;
+   const hg=ctx.createRadialGradient(x+shakeX,hy,2,x+shakeX,hy,charPx*.72);hg.addColorStop(0,'rgba(255,240,190,.42)');hg.addColorStop(.45,'rgba(255,120,90,.2)');hg.addColorStop(1,'rgba(255,90,70,0)');
+   ctx.fillStyle=hg;ctx.beginPath();ctx.arc(x+shakeX,hy,charPx*.72,0,TAU);ctx.fill();
+   ctx.strokeStyle='rgba(255,225,160,'+(Math.min(1,hitT/.3)*.85).toFixed(3)+')';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(x+shakeX,hy,charPx*.36+(.4-hitT)*charPx*.65,0,TAU);ctx.stroke();ctx.restore();
+  }
  }
 }
 function drawStreams(t){
@@ -1408,6 +1471,7 @@ function loop(now){
   state.cloud=Math.max(state.cloud,1);state.cinematic+=(0-state.cinematic)*Math.min(1,rawDt*2);state.camZoom=1;
   state.shake=Math.max(0,state.shake-rawDt*2);state.flash=Math.max(0,state.flash-rawDt*2);
   for(let i=state.shards.length-1;i>=0;i--){const s=state.shards[i];s.life-=rawDt;s.x+=s.vx*rawDt;s.y+=s.vy*rawDt;s.vy+=rawDt*520;s.rot+=s.vr*rawDt;if(s.life<=0)state.shards.splice(i,1);}
+  if(state.charHit){state.charHit.left=Math.max(0,state.charHit.left-rawDt);state.charHit.right=Math.max(0,state.charHit.right-rawDt);}
   updateBallPhysics(rawDt);
  }else{state.sceneT+=rawDt;}
  syncSpeech();
