@@ -236,8 +236,8 @@ button:hover{background:#164058;border-color:#4fc3f7}
  </div>
  <div id="treeInfo"><div id="tiTitle">选择一个方向开始演化</div><div id="tiSub">真实物种数据 · iNaturalist / NCBI</div><div id="tiCompat"></div><div id="tiImgWrap"><img id="tiImg" alt=""></div><div id="tiCredit"></div><div id="tiBody">点击节点会消耗 💠 技能点、增加右上角进化值，并在点击「进化」时根据你所点的分支决定物种。</div><div id="tiSpecies"></div><div id="tiHistory"></div></div>
  <div id="uniPanel">
-  <div id="uniHead"><b>🌐 万能进化图</b><span id="uniProg">0 / 38</span><button id="uniClose" aria-label="收起万能进化图">×</button></div>
-  <div id="uniHint">不受任何演化方向限制：无论选了哪条主支线，这里的节点始终可以点亮。</div>
+  <div id="uniHead"><b>🌐 万能进化图</b><span id="uniProg">0 / 53</span><button id="uniClose" aria-label="收起万能进化图">×</button></div>
+  <div id="uniHint">不受任何演化方向限制：无论选了哪条主支线，这里的节点始终可以点亮。每点亮 5 个节点还会提升 1 级万能共鸣（全属性 +2%）。</div>
   <div id="uniInfo">点击节点消耗 💠 技能点，获得永久万能加成。</div>
   <div id="uniBody"></div>
   <div id="uniSummary"></div>
@@ -760,15 +760,32 @@ const UNIVERSAL_NODES=[
  {id:"u_repair",group:"survival",icon:"🩹",name:"胞膜修复",cost:3,desc:"每秒回复 +0.07",mods:{regen:0.07}},
  {id:"u_symbio",group:"survival",icon:"🤝",name:"共生免疫",cost:4,desc:"最大生命 +10%，击杀回复 0.10 生命",mods:{hp:1.10,lifesteal:0.10}},
  {id:"u_gene_transfer",group:"special",icon:"🔁",name:"基因水平转移",cost:4,desc:"此后每次点亮生命树节点额外获得 1 点进化值",mods:{evoBonus:1}},
- {id:"u_niche",group:"special",icon:"🌍",name:"生态位扩张",cost:5,desc:"此后每次击杀敌人额外获得 1 点技能点",mods:{skillBonus:1}}
+ {id:"u_niche",group:"special",icon:"🌍",name:"生态位扩张",cost:5,desc:"此后每次击杀敌人额外获得 1 点技能点",mods:{skillBonus:1}},
+ {id:"u_photosystem2",group:"metab",icon:"☀",name:"双光系统",cost:4,desc:"每秒回复 +0.08，气候影响降低 8%",mods:{regen:0.08,adapt:0.08}},
+ {id:"u_carbon_fix",group:"metab",icon:"🌱",name:"固碳循环",cost:4,desc:"最大生命 +8%，每秒回复 +0.05",mods:{hp:1.08,regen:0.05}},
+ {id:"u_compartment",group:"structure",icon:"🧩",name:"细胞器分工",cost:4,desc:"攻击速度 +8%，繁殖 +6%",mods:{atkSpeed:1.08,rep:1.06}},
+ {id:"u_matrix",group:"structure",icon:"🕸",name:"细胞外基质",cost:4,desc:"最大生命 +10%，防御 +6%",mods:{hp:1.10,def:1.06}},
+ {id:"u_alternation",group:"reproduction",icon:"🔄",name:"世代交替",cost:4,desc:"繁殖 +10%，气候影响降低 8%",mods:{rep:1.10,adapt:0.08}},
+ {id:"u_embryo",group:"reproduction",icon:"🥚",name:"胚胎发育",cost:4,desc:"最大生命 +10%，繁殖 +8%",mods:{hp:1.10,rep:1.08}},
+ {id:"u_dormancy",group:"adapt",icon:"❄",name:"极端休眠",cost:4,desc:"气候影响降低 20%，防御 +8%",mods:{adapt:0.20,def:1.08}},
+ {id:"u_homeostasis",group:"adapt",icon:"⚖",name:"稳态调节",cost:4,desc:"每秒回复 +0.06，最大生命 +6%",mods:{regen:0.06,hp:1.06}},
+ {id:"u_vision",group:"motor",icon:"👁",name:"成像视觉",cost:4,desc:"攻击 +8%，攻击速度 +6%",mods:{atk:1.08,atkSpeed:1.06}},
+ {id:"u_social",group:"motor",icon:"💬",name:"群体通讯",cost:4,desc:"繁殖 +8%，移速 +6%",mods:{rep:1.08,speed:1.06}},
+ {id:"u_immune_memory",group:"survival",icon:"🧠",name:"免疫记忆",cost:4,desc:"防御 +10%，击杀回复 0.12 生命",mods:{def:1.10,lifesteal:0.12}},
+ {id:"u_regeneration",group:"survival",icon:"🩹",name:"全身再生",cost:5,desc:"每秒回复 +0.10，最大生命 +10%",mods:{regen:0.10,hp:1.10}},
+ {id:"u_endosymbiosis",group:"special",icon:"🤝",name:"内共生飞跃",cost:6,desc:"最大生命 +12%，每秒回复 +0.06，气候影响降低 10%",mods:{hp:1.12,regen:0.06,adapt:0.10}},
+ {id:"u_multicellular",group:"special",icon:"🪸",name:"多细胞飞跃",cost:6,desc:"最大生命 +12%，攻击/防御/繁殖 +8%",mods:{hp:1.12,atk:1.08,def:1.08,rep:1.08}},
+ {id:"u_meta",group:"special",icon:"🌌",name:"元进化",cost:8,desc:"全属性 +8%，每秒回复 +0.05，气候影响降低 10%",mods:{hp:1.08,atk:1.08,def:1.08,speed:1.08,rep:1.08,regen:0.05,adapt:0.10}}
 ];
-const UNI_MILESTONES=[{n:6,sp:2,evo:10},{n:12,sp:3,evo:15},{n:18,sp:4,evo:20},{n:24,sp:5,evo:25},{n:30,sp:6,evo:30},{n:38,sp:8,evo:40}];
-let uniMilestoneIdx=0;
+const UNI_MILESTONES=[{n:5,sp:2,evo:8},{n:10,sp:3,evo:12},{n:16,sp:4,evo:16},{n:24,sp:5,evo:22},{n:34,sp:6,evo:28},{n:44,sp:7,evo:34},{n:53,sp:10,evo:45}];
+let uniMilestoneIdx=0, universalResonance=0;
 let universalPicked={};
 let universalMods={hp:1,atk:1,def:1,speed:1,rep:1,atkSpeed:1,regen:0,lifesteal:0,adapt:0,extraSplit:0,evoBonus:0,skillBonus:0};
 function recalcUniversalBonuses(){
   const b={hp:1,atk:1,def:1,speed:1,rep:1,atkSpeed:1,regen:0,lifesteal:0,adapt:0,extraSplit:0,evoBonus:0,skillBonus:0};
   for(const n of UNIVERSAL_NODES){ if(!universalPicked[n.id]) continue; for(const k in n.mods){ if(k==="hp"||k==="atk"||k==="def"||k==="speed"||k==="rep"||k==="atkSpeed") b[k]*=n.mods[k]; else b[k]+=n.mods[k]; } }
+  const cnt=Object.keys(universalPicked).length; universalResonance=Math.floor(cnt/5);
+  if(universalResonance>0){ const rm=1+0.02*universalResonance; for(const k of ["hp","atk","def","speed","rep","atkSpeed"]) b[k]*=rm; b.regen+=0.01*universalResonance; b.adapt+=0.01*universalResonance; }
   universalMods=b;
 }
 function uni(key,def){ return universalMods[key]!=null?universalMods[key]:def; }
@@ -1172,7 +1189,8 @@ function universalSummaryText(){
   if(uni("extraSplit",0)>0) parts.push("分裂+"+Math.round(uni("extraSplit",0))+"细胞");
   if(uni("evoBonus",0)>0) parts.push("节点进化值+"+Math.round(uni("evoBonus",0)));
   if(uni("skillBonus",0)>0) parts.push("击杀技能点+"+Math.round(uni("skillBonus",0)));
-  return parts.length?("当前万能加成："+parts.join(" · ")):"尚未获得万能加成。";
+  const resNote=universalResonance>0?("万能共鸣 Lv."+universalResonance+"（全属性 +"+(universalResonance*2)+"%） · "):"";
+  return resNote+(parts.length?("当前万能加成："+parts.join(" · ")):"尚未获得万能加成。");
 }
 function renderUniversalPanel(){
   const body=document.getElementById("uniBody"); if(!body) return;
