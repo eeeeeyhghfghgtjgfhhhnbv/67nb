@@ -25,16 +25,37 @@ button:hover{background:#164058;border-color:#4fc3f7}
 #evo .node.lock{opacity:.35}
 #evo .node b{display:block;font-size:13px;color:#8fe6ff}
 #evoClose{position:absolute;bottom:18px;left:50%;transform:translateX(-50%)}
+#btnMutate{background:#2b1b4a;border-color:#8f6bff;color:#e7dcff}
+#btnMutate:hover{background:#3a2563;border-color:#b59cff}
+#evoMutate{position:absolute;right:18px;bottom:18px;background:#2b1b4a;border-color:#8f6bff;color:#e7dcff}
+#activeBar{position:fixed;right:12px;bottom:92px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;z-index:11;max-width:min(170px,45vw)}
+.activeSkill{padding:5px 10px;border-radius:10px;border:1px solid #8f6bff;background:rgba(24,18,48,.86);color:#e7dcff;font-size:12px;box-shadow:0 0 10px rgba(143,107,255,.18)}
+#toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:rgba(6,20,30,.92);border:1px solid rgba(92,225,240,.35);color:#cfeaff;font-size:12px;z-index:35;pointer-events:none;opacity:0;transition:opacity .25s;max-width:80vw;text-align:center}
+#mutModal{position:fixed;inset:0;background:rgba(2,8,14,.78);display:none;align-items:center;justify-content:center;z-index:40;padding:16px;box-sizing:border-box}
+#mutCard{width:min(430px,94vw);border-radius:22px;padding:22px 20px 18px;background:linear-gradient(160deg,#102f46,#07151f 68%);border:1px solid rgba(160,125,255,.6);box-shadow:0 0 46px rgba(143,107,255,.28),inset 0 0 30px rgba(92,225,240,.05);text-align:center;color:#e8f8ff;box-sizing:border-box}
+#mutCard.passive{border-color:rgba(92,225,240,.7);box-shadow:0 0 46px rgba(92,225,240,.22)}
+#mutCard.active{border-color:rgba(255,171,64,.8);box-shadow:0 0 46px rgba(255,143,64,.24)}
+#mutType{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;letter-spacing:1px;background:rgba(92,225,240,.12);color:#8fe6ff;border:1px solid rgba(92,225,240,.35)}
+#mutCard.active #mutType{background:rgba(255,171,64,.12);color:#ffb74d;border-color:rgba(255,171,64,.4)}
+#mutIcon{font-size:44px;line-height:1;margin:12px 0 4px}
+#mutName{font-size:24px;font-weight:700;margin:4px 0 8px;color:#fff}
+#mutDesc{font-size:13px;line-height:1.75;color:#b9d8e8;margin-bottom:16px;min-height:46px}
+#mutNote{font-size:11px;color:#7fa9bd;margin-bottom:14px}
+#mutOk{min-width:120px}
 @media (max-width:640px){
  #hud{font-size:11px;line-height:1.55;top:6px;left:8px}
- #hint{top:104px;left:8px;right:8px;width:auto;max-width:none;font-size:11px;padding:8px 28px 8px 10px}
+ #hint{top:120px;left:8px;right:8px;width:auto;max-width:none;font-size:11px;padding:8px 28px 8px 10px}
  #bar{bottom:calc(8px + env(safe-area-inset-bottom,0px));gap:5px}
  #bar button{padding:5px 8px;font-size:11px}
  #joy{left:12px;bottom:calc(94px + env(safe-area-inset-bottom,0px));width:104px;height:104px}
  #joyKnob{width:44px;height:44px;margin:-22px 0 0 -22px}
  #joyTag{left:28px;bottom:calc(70px + env(safe-area-inset-bottom,0px))}
  #evo h2{font-size:15px;letter-spacing:1px}
- #evo .node{width:90px;padding:6px 7px;font-size:11px}
+ #evo .node{width:76px;padding:5px 4px;font-size:10px;line-height:1.35}
+ #activeBar{right:8px;bottom:calc(132px + env(safe-area-inset-bottom,0px));gap:5px}
+ .activeSkill{font-size:10px;padding:4px 7px;max-width:130px}
+ #toast{bottom:calc(108px + env(safe-area-inset-bottom,0px));font-size:11px}
+ #evoMutate{right:10px;bottom:10px;font-size:10px;padding:5px 8px}
  #evo .node b{font-size:12px}
  #evoClose{bottom:12px}
 }
@@ -49,8 +70,12 @@ button:hover{background:#164058;border-color:#4fc3f7}
  <button id="btnSplit">✂ 分裂</button>
  <button id="btnSpeed">⏩ 时间 ×1</button>
  <button id="btnPause">⏸ 暂停</button>
+ <button id="btnMutate">🧬 基因突变 💠5</button>
 </div>
-<div id="evo"><canvas id="evoc"></canvas><h2>🧬 进化技能树（中心向外延伸）</h2><button id="evoClose">返回地图</button></div>
+<div id="activeBar"></div>
+<div id="toast"></div>
+<div id="evo"><canvas id="evoc"></canvas><h2>🧬 进化技能树（中心向外延伸）</h2><button id="evoClose">返回地图</button><button id="evoMutate">🧬 基因突变（💠5）</button></div>
+<div id="mutModal"><div id="mutCard"><div id="mutType">被动基因</div><div id="mutIcon">🧬</div><div id="mutName"></div><div id="mutDesc"></div><div id="mutNote"></div><button id="mutOk">收下</button></div></div>
 <script>
 const cv=document.getElementById("cv"),g=cv.getContext("2d");
 const evoEl=document.getElementById("evo"),evoCv=document.getElementById("evoc"),eg=evoCv.getContext("2d");
@@ -271,25 +296,45 @@ addEventListener("wheel",e=>{ zoomMul=clampZoomMul(zoomMul*(e.deltaY>0?0.9:1.1))
 addEventListener("keydown",e=>{ keys[e.key.toLowerCase()]=true; if(e.code==="Space"){ manualSplit(); e.preventDefault(); } if(e.key.toLowerCase()==="r" && EXTINCT){ restartRun(); } if(e.key==="Escape" && evoOpen){ closeEvo(); } });
 addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 
-// ===== 技能树（中心放射） =====
-const SKILLS=[
- {id:"animal_speed",n:"鞭毛·速度",dir:"animal",x:0,y:-130,cost:0,d:"速度+25%",eff:t=>{t.speed+=0.25}},
- {id:"animal_atk",n:"伪足·攻击",dir:"animal",x:130,y:0,cost:0,d:"攻击+25%",eff:t=>{t.atk+=0.25}},
- {id:"animal_def",n:"表膜·防御",dir:"animal",x:0,y:130,cost:0,d:"防御+25%",eff:t=>{t.def+=0.25}},
- {id:"animal_rep",n:"出芽·复制",dir:"animal",x:-130,y:0,cost:0,d:"复制+25%",eff:t=>{t.rep+=0.25}},
- {id:"plant_speed",n:"趋光·速度",dir:"plant",x:0,y:-130,cost:0,d:"速度+25%",eff:t=>{t.speed+=0.25}},
- {id:"plant_atk",n:"叶绿·攻击",dir:"plant",x:130,y:0,cost:0,d:"攻击+25%",eff:t=>{t.atk+=0.25}},
- {id:"plant_def",n:"细胞壁·防御",dir:"plant",x:0,y:130,cost:0,d:"防御+25%",eff:t=>{t.def+=0.25}},
- {id:"plant_rep",n:"孢子·复制",dir:"plant",x:-130,y:0,cost:0,d:"复制+25%",eff:t=>{t.rep+=0.25}},
- {id:"virus_speed",n:"穿入·速度",dir:"virus",x:0,y:-130,cost:0,d:"速度+25%",eff:t=>{t.speed+=0.25}},
- {id:"virus_atk",n:"溶酶·攻击",dir:"virus",x:130,y:0,cost:0,d:"攻击+25%",eff:t=>{t.atk+=0.25}},
- {id:"virus_def",n:"包膜·防御",dir:"virus",x:0,y:130,cost:0,d:"防御+25%",eff:t=>{t.def+=0.25}},
- {id:"virus_rep",n:"复制·复制",dir:"virus",x:-130,y:0,cost:0,d:"复制+25%",eff:t=>{t.rep+=0.25}},
- {id:"microbe_speed",n:"游动·速度",dir:"microbe",x:0,y:-130,cost:0,d:"速度+25%",eff:t=>{t.speed+=0.25}},
- {id:"microbe_atk",n:"毒素·攻击",dir:"microbe",x:130,y:0,cost:0,d:"攻击+25%",eff:t=>{t.atk+=0.25}},
- {id:"microbe_def",n:"荚膜·防御",dir:"microbe",x:0,y:130,cost:0,d:"防御+25%",eff:t=>{t.def+=0.25}},
- {id:"microbe_rep",n:"分裂·复制",dir:"microbe",x:-130,y:0,cost:0,d:"复制+25%",eff:t=>{t.rep+=0.25}},
-];
+// ===== 技能树（8 分支 × 2 阶） =====
+// 四条主轴：上=速度 / 右=攻击 / 下=防御 / 左=复制；每条分支有 I、II 两阶。
+// 所有技能都需要技能点；技能点来自击败敌人（每击杀 1 个敌方细胞 +1💠）。
+const SKILL_SPEC={
+ animal:{
+  speed:{n:["鞭毛·疾游","超速游动"],d:["速度+20%","速度+35%"],eff:[t=>{t.speed+=0.20;},t=>{t.speed+=0.35;}]},
+  atk:{n:["伪足·掠食","群体掠食"],d:["攻击+20%","攻击+35%"],eff:[t=>{t.atk+=0.20;},t=>{t.atk+=0.35;}]},
+  def:{n:["表膜·韧性","甲壳·护体"],d:["防御+20%","防御+35%"],eff:[t=>{t.def+=0.20;},t=>{t.def+=0.35;}]},
+  rep:{n:["出芽·分裂","爆裂繁殖"],d:["复制+20%","复制+35%"],eff:[t=>{t.rep+=0.20;},t=>{t.rep+=0.35;}]}
+ },
+ plant:{
+  speed:{n:["趋光·漂流","光合·疾长"],d:["速度+20%","速度+35%"],eff:[t=>{t.speed+=0.20;},t=>{t.speed+=0.35;}]},
+  atk:{n:["叶绿·穿刺","荆棘·绞杀"],d:["攻击+20%","攻击+35%"],eff:[t=>{t.atk+=0.20;},t=>{t.atk+=0.35;}]},
+  def:{n:["细胞壁·加固","木质素屏障"],d:["防御+20%","防御+35%"],eff:[t=>{t.def+=0.20;},t=>{t.def+=0.35;}]},
+  rep:{n:["孢子·散播","克隆群落"],d:["复制+20%","复制+35%"],eff:[t=>{t.rep+=0.20;},t=>{t.rep+=0.35;}]}
+ },
+ virus:{
+  speed:{n:["穿入·游走","包膜·滑行"],d:["速度+20%","速度+35%"],eff:[t=>{t.speed+=0.20;},t=>{t.speed+=0.35;}]},
+  atk:{n:["溶酶·侵蚀","基因·裂解"],d:["攻击+20%","攻击+35%"],eff:[t=>{t.atk+=0.20;},t=>{t.atk+=0.35;}]},
+  def:{n:["包膜·隐匿","衣壳·硬化"],d:["防御+20%","防御+35%"],eff:[t=>{t.def+=0.20;},t=>{t.def+=0.35;}]},
+  rep:{n:["复制·爆发","裂解循环"],d:["复制+20%","复制+35%"],eff:[t=>{t.rep+=0.20;},t=>{t.rep+=0.35;}]}
+ },
+ microbe:{
+  speed:{n:["游动·推进","菌毛·冲刺"],d:["速度+20%","速度+35%"],eff:[t=>{t.speed+=0.20;},t=>{t.speed+=0.35;}]},
+  atk:{n:["毒素·分泌","抗生素·杀伤"],d:["攻击+20%","攻击+35%"],eff:[t=>{t.atk+=0.20;},t=>{t.atk+=0.35;}]},
+  def:{n:["荚膜·屏障","芽孢·休眠"],d:["防御+20%","防御+35%"],eff:[t=>{t.def+=0.20;},t=>{t.def+=0.35;}]},
+  rep:{n:["分裂·加速","菌落爆发"],d:["复制+20%","复制+35%"],eff:[t=>{t.rep+=0.20;},t=>{t.rep+=0.35;}]}
+ }
+};
+const AXES={speed:[0,-1],atk:[1,0],def:[0,1],rep:[-1,0]};
+const SKILL_R=[120,250];
+const SKILLS=[];
+Object.keys(SKILL_SPEC).forEach(dir=>{
+  Object.keys(AXES).forEach(axis=>{
+    const sp=SKILL_SPEC[dir][axis], ax=AXES[axis], base=dir+"_"+axis;
+    SKILLS.push({id:base+"1",n:sp.n[0],dir,axis,x:ax[0]*SKILL_R[0],y:ax[1]*SKILL_R[0],cost:1,d:sp.d[0],eff:sp.eff[0]});
+    SKILLS.push({id:base+"2",req:base+"1",n:sp.n[1],dir,axis,x:ax[0]*SKILL_R[1],y:ax[1]*SKILL_R[1],cost:2,d:sp.d[1],eff:sp.eff[1]});
+  });
+});
 let picked={};
 const DIRS={
  plant:{n:"植物",c:"#7ddc9a",stages:["微型藻类","绿藻群落","海带林"],eff:t=>{t.def+=0.15;t.rep+=0.10;}},
@@ -300,11 +345,57 @@ const DIRS={
 let playerDir=null, stage=0, stageName="阿米巴原虫", evoFlash=0;
 const EVO_ENEMY_AT=[35,70,120];
 
+// ===== 基因突变（永久被动 / 主动技能，5💠 随机抽取一次） =====
+let mutations=[], activeCooldowns={}, shieldT=0, rageT=0, freezeT=0;
+let hitFx=[], floaters=[], fxRings=[];
+const MUT_COST=5;
+const MUTATIONS=[
+ {id:"thick_membrane",type:"passive",icon:"🛡",name:"厚膜基因",desc:"所有己方细胞的最大生命 +25%，更能抗住围攻。"},
+ {id:"photosynthesis",type:"passive",icon:"☀",name:"光合共生",desc:"己方细胞持续缓慢恢复生命（每秒 +0.12）。"},
+ {id:"vampire",type:"passive",icon:"🩸",name:"吞噬基因",desc:"己方细胞击杀敌人时，回复自身 0.55 点生命。"},
+ {id:"extra_nucleus",type:"passive",icon:"🧬",name:"双核基因",desc:"每次分裂额外产生 1 个细胞。"},
+ {id:"predator_instinct",type:"passive",icon:"🦷",name:"掠食本能",desc:"攻击永久 +30%。",onGet:()=>{player.traits.atk+=0.3;}},
+ {id:"iron_shell",type:"passive",icon:"🪨",name:"铁甲基因",desc:"防御永久 +30%。",onGet:()=>{player.traits.def+=0.3;}},
+ {id:"swift_genes",type:"passive",icon:"💨",name:"疾行基因",desc:"速度永久 +25%。",onGet:()=>{player.traits.speed+=0.25;}},
+ {id:"fast_metabolism",type:"passive",icon:"♻",name:"高速代谢",desc:"繁殖永久 +25%，自动分裂更快。",onGet:()=>{player.traits.rep+=0.25;}},
+ {id:"burst_split",type:"active",icon:"✂",name:"应急分裂",cd:12,desc:"立即分裂出 6 个新细胞。"},
+ {id:"shockwave",type:"active",icon:"💥",name:"脉冲震荡",cd:18,desc:"对周围 200 范围内的所有敌人造成伤害，击杀同样获得技能点。"},
+ {id:"heal_pulse",type:"active",icon:"💚",name:"再生脉冲",cd:20,desc:"立即为所有己方细胞回复 60% 生命。"},
+ {id:"shield",type:"active",icon:"🔰",name:"胞膜护盾",cd:22,desc:"6 秒内己方细胞受到的伤害降低 85%。"},
+ {id:"rage",type:"active",icon:"🔥",name:"狂化基因",cd:28,desc:"8 秒内己方细胞造成的伤害翻倍，移动速度提高。"},
+ {id:"time_stop",type:"active",icon:"⏳",name:"时间凝滞",cd:30,desc:"4 秒内敌人无法移动、分裂或攻击。"}
+];
+function hasMut(id){ return mutations.indexOf(id)!==-1; }
+function mutationById(id){ return MUTATIONS.find(m=>m.id===id); }
+
+
+// ===== 战斗属性与细胞生成 =====
+function formStageOf(f){ return f.isPlayer?stage:(f.stage||0); }
+function attackCd(f){ const spd=Math.max(0.5,f.traits.speed||1); return Math.max(0.26,0.66/Math.pow(spd,0.55)); }
+function cellMaxHp(f){
+  let hp=1.6+Math.max(0,f.traits.def-1)*1.5+formStageOf(f)*0.25;
+  if(f.isPlayer && hasMut("thick_membrane")) hp*=1.25;
+  return hp;
+}
+function newCell(f,x,y){ const mh=cellMaxHp(f); return {x,y,vx:0,vy:0,hp:mh,maxHp:mh,cd:Math.random()*0.35,hitT:0,ang:0,dead:false}; }
+function calcDamage(att,def){
+  let base=0.6+att.traits.atk*0.55;
+  base*=1+formStageOf(att)*0.06;
+  if(att.isPlayer && rageT>0) base*=2;
+  const reduction=Math.max(0.5,1+(def.traits.def-1)*0.45);
+  let dmg=base/reduction;
+  if(def.isPlayer && shieldT>0) dmg*=0.15;
+  return Math.max(0.12,dmg);
+}
+function addRing(x,y,color,maxR,life){ fxRings.push({x,y,color,maxR,life,maxLife:life}); }
+function addFloater(x,y,text,color){ floaters.push({x,y,text,color:color||"#8fe6ff",life:0.9,maxLife:0.9}); }
+
 // ===== 阵营与开局 =====
 function mkFaction(id,name,color,x,y,isPlayer){ color=color||"#9fb8c8"; return {id,name,color,x,y,cells:[],traits:{speed:1,atk:1,def:1,rep:1},terr:0,isPlayer:!!isPlayer,dir:null,evoDir:null,stage:0,splitT:0,aiDir:Math.random()<.5?1:-1}; }
-function spawnCells(f,n){ for(let i=0;i<n;i++) f.cells.push({x:f.x+(Math.random()-.5)*22,y:f.y+(Math.random()-.5)*22,vx:0,vy:0,hp:1,ang:0}); }
+function spawnCells(f,n){ for(let i=0;i<n;i++) f.cells.push(newCell(f,f.x+(Math.random()-.5)*22,f.y+(Math.random()-.5)*22)); }
 function init(){
   factions=[]; playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; evoFlash=0; EXTINCT=false;
+  hitFx=[]; floaters=[]; fxRings=[]; shieldT=0; rageT=0; freezeT=0;
   player=mkFaction(0,"你","#5ce1f0",0,0,true); factions.push(player); spawnCells(player,14);
   const cols=["#ff7043","#a5d6a7","#ce93d8","#ffd54f","#f06292"];
   const bigs=["animal","plant","virus","microbe"];
@@ -317,14 +408,20 @@ function init(){
 
 // ===== 分裂（自动 CD + 手动） =====
 function doSplit(f,n){
-  for(let i=0;i<n;i++){ if(!f.cells.length) break; const c=f.cells[Math.floor(Math.random()*f.cells.length)]; if(c) f.cells.push({x:c.x+(Math.random()-.5)*30,y:c.y+(Math.random()-.5)*30,vx:0,vy:0,hp:1,ang:0}); }
+  for(let i=0;i<n;i++){ if(!f.cells.length) break; const c=f.cells[Math.floor(Math.random()*f.cells.length)]; if(c) f.cells.push(newCell(f,c.x+(Math.random()-.5)*30,c.y+(Math.random()-.5)*30)); }
 }
-function manualSplit(){ if(paused||EXTINCT)return; doSplit(player,Math.max(1,Math.round(2*player.traits.rep))); updateHud(); }
+function splitCount(f){ let n=Math.max(1,Math.round((f.isPlayer?2:1)*f.traits.rep)); if(f.isPlayer && hasMut("extra_nucleus")) n+=1; return n; }
+function manualSplit(){ if(paused||EXTINCT)return; doSplit(player,splitCount(player)); updateHud(); }
 document.getElementById("btnSplit").onclick=manualSplit;
 document.getElementById("btnPause").onclick=()=>{ paused=!paused; document.getElementById("btnPause").textContent=paused?"▶ 继续":"⏸ 暂停"; };
 document.getElementById("btnSpeed").onclick=()=>{ const S=[0.25,0.5,1,2,4,10,50]; timeScale=S[(S.indexOf(timeScale)+1)%S.length]; document.getElementById("btnSpeed").textContent="⏩ 时间 ×"+timeScale; };
+document.getElementById("btnMutate").onclick=()=>tryMutate();
+document.getElementById("evoMutate").onclick=()=>tryMutate();
 
-// ===== 技能点满 → 进化 =====
+// ===== 点满当前形态 8 个技能 → 进化 =====
+function refreshPlayerCellStats(heal){
+  for(const c of player.cells){ const mh=cellMaxHp(player); c.maxHp=mh; if(heal) c.hp=Math.min(mh,c.hp+heal); else c.hp=Math.min(mh,c.hp); }
+}
 function maybeEvolve(){
   if(!playerDir||EXTINCT) return false;
   const need=SKILLS.filter(x=>x.dir===playerDir);
@@ -336,6 +433,7 @@ function maybeEvolve(){
     need.forEach(x=>{ picked[x.id]=0; });
     evoFlash=1.4;
     if(player) player.evoDir=playerDir;
+    refreshPlayerCellStats(0.6);
     updateHud();
     return true;
   }
@@ -343,9 +441,10 @@ function maybeEvolve(){
 }
 function restartRun(){
   playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; skillPts=0; kills=0; evoFlash=0; paused=false; timeScale=1; zoomMul=1; EXTINCT=false; setJoystick(0,0,false); moveVec.x=0; moveVec.y=0;
+  mutations=[]; activeCooldowns={}; shieldT=0; rageT=0; freezeT=0; hitFx=[]; floaters=[]; fxRings=[];
   document.getElementById("btnSpeed").textContent="⏩ 时间 ×1";
   document.getElementById("btnPause").textContent="⏸ 暂停";
-  init();
+  init(); rebuildActiveBar();
   cam.x=player.x; cam.y=player.y; cam.zoom=Math.max(0.06,Math.min(8,W/(10*24)))*zoomMul;
   updateHud();
 }
@@ -382,17 +481,30 @@ document.getElementById("evoClose").onclick=closeEvo;
   evoEl.appendChild(wrap);
 })();
 const DIRMAP={}; SKILLS.forEach(s=>DIRMAP[s.id]=s.dir);
+function treeScale(evoW,evoH){
+  const kx=(evoW/2-48)/SKILL_R[1];
+  const ky=(evoH/2-86)/SKILL_R[1];
+  return Math.max(0.35,Math.min(1,kx,ky));
+}
 function drawEvo(){
   const r=evoEl.getBoundingClientRect(); evoCv.width=Math.max(1,r.width); evoCv.height=Math.max(1,r.height);
   eg.clearRect(0,0,evoCv.width,evoCv.height);
-  const cx=evoCv.width/2, cy=evoCv.height/2;
-  // 连线
-  SKILLS.forEach(s=>{ if(playerDir&&DIRMAP[s.id]!==playerDir)return; const px=s.req?SKILLS.find(x=>x.id===s.req):null; const x1=px?cx+px.x:cx, y1=px?cy+px.y:cy, x2=cx+s.x, y2=cy+s.y;
-    eg.strokeStyle=(picked[s.id]||picked[s.req]||!s.req)?"#4fc3f7":"#1d3a4d"; eg.lineWidth=picked[s.id]?3:1.5; eg.beginPath(); eg.moveTo(x1,y1); eg.lineTo(x2,y2); eg.stroke(); });
+  const cx=evoCv.width/2, cy=evoCv.height/2, k=treeScale(evoCv.width,evoCv.height);
+  const cr=Math.max(28,Math.min(36,evoCv.width*0.085));
+  eg.textAlign="center"; eg.fillStyle="#7fa9bd"; eg.font="12px system-ui";
+  eg.fillText("击败敌人获得 💠 技能点 · 点满 8 项技能自动进化 · 基因突变 💠5/次",cx,58);
+  // 连线：中心 → I 阶 → II 阶
+  SKILLS.forEach(s=>{
+    if(playerDir&&DIRMAP[s.id]!==playerDir)return;
+    const px=s.req?SKILLS.find(x=>x.id===s.req):null;
+    const x1=px?cx+px.x*k:cx, y1=px?cy+px.y*k:cy, x2=cx+s.x*k, y2=cy+s.y*k;
+    const active=picked[s.id]||(s.req&&picked[s.req])||!s.req;
+    eg.strokeStyle=active?"#4fc3f7":"#1d3a4d"; eg.lineWidth=picked[s.id]?3:1.5; eg.beginPath(); eg.moveTo(x1,y1); eg.lineTo(x2,y2); eg.stroke();
+  });
   // 中心
-  eg.fillStyle="#12405a"; eg.beginPath(); eg.arc(cx,cy,36,0,TAU); eg.fill(); eg.strokeStyle=playerDir?(DIRS[playerDir].c||"#5ce1f0"):"#5ce1f0"; eg.lineWidth=2; eg.stroke();
-  eg.fillStyle="#cfe"; eg.font="13px system-ui"; eg.textAlign="center"; eg.fillText(playerDir?stageName:"原始细胞",cx,cy+4);
-  if(playerDir){ eg.fillStyle="#8fb8c9"; eg.font="11px system-ui"; eg.fillText("下一形态: "+(stage<DIRS[playerDir].stages.length?DIRS[playerDir].stages[stage]:"最终形态"),cx,cy+54); }
+  eg.fillStyle="#12405a"; eg.beginPath(); eg.arc(cx,cy,cr,0,TAU); eg.fill(); eg.strokeStyle=playerDir?(DIRS[playerDir].c||"#5ce1f0"):"#5ce1f0"; eg.lineWidth=2; eg.stroke();
+  eg.fillStyle="#cfe"; eg.font="13px system-ui"; eg.fillText(playerDir?stageName:"原始细胞",cx,cy+4);
+  if(playerDir){ eg.fillStyle="#8fb8c9"; eg.font="11px system-ui"; eg.fillText("下一形态: "+(stage<DIRS[playerDir].stages.length?DIRS[playerDir].stages[stage]:"最终形态"),cx,cy+cr+17); }
   // 节点 UI 用 DOM
   let box=document.getElementById("evoNodes"); if(box)box.remove();
   box=document.createElement("div"); box.id="evoNodes"; evoEl.appendChild(box);
@@ -400,32 +512,139 @@ function drawEvo(){
   SKILLS.forEach(s=>{ if(DIRMAP[s.id]!==playerDir)return;
     const locked=s.req&&!picked[s.req]; const afford=skillPts>=s.cost;
     const d=document.createElement("div"); d.className="node"+(picked[s.id]?" on":"")+((locked||!afford)?" lock":"");
-    d.style.left=(cx+s.x)+"px"; d.style.top=(cy+s.y)+"px";
-    d.innerHTML="<b>"+s.n+"</b><span>"+s.d+"</span><br><span style=\"color:#7dd\">"+(picked[s.id]?"已习得":(s.cost?("💠"+s.cost):"免费"))+"</span>";
-    d.onclick=()=>{ if(locked){alert("需要先解锁前置节点");return;} if(skillPts<s.cost){alert("技能点不足");return;} if(!picked[s.id]){ skillPts-=s.cost; picked[s.id]=1; s.eff(player.traits); maybeEvolve(); drawEvo(); updateHud(); } };
+    d.style.left=(cx+s.x*k)+"px"; d.style.top=(cy+s.y*k)+"px";
+    const state=picked[s.id]?"已习得":(locked?"需前置 I":"💠"+s.cost);
+    d.innerHTML="<b>"+s.n+"</b><span>"+s.d+"</span><br><span style=\"color:"+(picked[s.id]?"#8fe6ff":(afford&&!locked?"#d9c8ff":"#8295a3"))+"\">"+state+"</span>";
+    d.onclick=()=>{
+      if(locked){ showToast("需要先学习前置技能 I"); return; }
+      if(skillPts<s.cost){ showToast("技能点不足：需要 💠"+s.cost+"，击败敌人可获得技能点"); return; }
+      if(!picked[s.id]){ skillPts-=s.cost; picked[s.id]=1; s.eff(player.traits); refreshPlayerCellStats(0); maybeEvolve(); drawEvo(); updateHud(); }
+    };
     box.appendChild(d);
   });
 }
 
 // ===== HUD =====
+let lastHudHtml="";
 function updateHud(){
   if(!player) return;
   const need=playerDir?SKILLS.filter(x=>x.dir===playerDir):[];
   const have=need.filter(x=>picked[x.id]).length;
   const nextForm=playerDir?(stage<DIRS[playerDir].stages.length?DIRS[playerDir].stages[stage]:"最终形态"):"—";
-  document.getElementById("hud").innerHTML=
+  const mutNames=mutations.slice(-3).map(id=>{ const m=mutationById(id); return m?m.icon+m.name:id; });
+  const mutLine=mutations.length?("🧬 突变 "+mutations.length+"/"+MUTATIONS.length+"："+mutNames.join(" · ")+(mutations.length>3?" …":"")):("🧬 突变 0/"+MUTATIONS.length+"（🧬 基因突变 💠5/次）");
+  const html=
     "🦠 细胞 "+player.cells.length+" &nbsp; 击杀 "+kills+" &nbsp; 💠 技能点 "+skillPts+"<br>"+
     "🧬 速度 "+player.traits.speed.toFixed(2)+" · 攻击 "+player.traits.atk.toFixed(2)+" · 防御 "+player.traits.def.toFixed(2)+" · 繁殖 "+player.traits.rep.toFixed(2)+(playerDir?" · 方向: "+DIRS[playerDir].n:"")+"<br>"+
-    "🧫 形态: "+stageName+(playerDir?"（"+have+"/4 技能 → "+nextForm+"）":"（打开 🧬 选择进化方向）")+"<br>"+
+    "🧫 形态: "+stageName+(playerDir?"（"+have+"/8 技能 → "+nextForm+"）":"（打开 🧬 选择进化方向）")+"<br>"+
     "⏳ 自动分裂 "+player.splitT.toFixed(1)+"s · ⏱ 时间 ×"+timeScale+" · 🔍 缩放 ×"+cam.zoom.toFixed(2)+"<br>"+
+    mutLine+"<br>"+
     "<span style=\"opacity:.72\">"+(IS_TOUCH?"🕹 左下摇杆移动 · 双指缩放 · 点 🧬 进化":"⌨ WASD/方向键移动 · 空格分裂 · 滚轮缩放 · 🧬 进化")+"</span>";
+  if(html!==lastHudHtml){ document.getElementById("hud").innerHTML=html; lastHudHtml=html; }
 }
+
+// ===== 基因突变：抽取、弹窗、主动技能栏 =====
+let mutModalOpen=false, mutPrevPaused=false, toastTimer=null;
+const activeBtnMap=new Map();
+let activeIds=[];
+function showToast(msg,ms){
+  const t=document.getElementById("toast"); if(!t) return;
+  t.textContent=msg; t.style.opacity="1";
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{ t.style.opacity="0"; },ms||2200);
+}
+function showMutationModal(m){
+  mutModalOpen=true; mutPrevPaused=paused; paused=true;
+  document.getElementById("btnPause").textContent="▶ 继续";
+  const card=document.getElementById("mutCard"); card.className=m.type;
+  document.getElementById("mutType").textContent=m.type==="passive"?"被动基因 · 永久生效":("主动技能 · 冷却 "+m.cd+" 秒");
+  document.getElementById("mutIcon").textContent=m.icon;
+  document.getElementById("mutName").textContent=m.name;
+  document.getElementById("mutDesc").textContent=m.desc;
+  document.getElementById("mutNote").textContent=m.type==="active"?"获得后可在右侧技能栏点击释放，或按数字键 1~6。":"无需操作，抽取后永久伴随。";
+  document.getElementById("mutModal").style.display="flex";
+}
+function closeMutationModal(){
+  if(!mutModalOpen) return;
+  mutModalOpen=false; document.getElementById("mutModal").style.display="none";
+  paused=mutPrevPaused; document.getElementById("btnPause").textContent=paused?"▶ 继续":"⏸ 暂停";
+  updateHud();
+}
+function rebuildActiveBar(){
+  const bar=document.getElementById("activeBar"); if(!bar) return;
+  bar.innerHTML=""; activeBtnMap.clear(); activeIds=[];
+  for(const m of MUTATIONS){
+    if(m.type!=="active"||!hasMut(m.id)) continue;
+    activeIds.push(m.id);
+    const b=document.createElement("button"); b.className="activeSkill"; b.title=m.desc;
+    b.onclick=()=>useActiveMutation(m.id);
+    bar.appendChild(b); activeBtnMap.set(m.id,{btn:b,last:""});
+  }
+}
+function updateActiveBar(){
+  for(let i=0;i<activeIds.length;i++){
+    const id=activeIds[i], m=mutationById(id), rec=activeBtnMap.get(id); if(!m||!rec) continue;
+    const cd=activeCooldowns[id]||0;
+    const txt=m.icon+" "+m.name+(cd>0?" ("+cd.toFixed(1)+"s)":"")+" ["+(i+1)+"]";
+    if(txt!==rec.last){ rec.btn.textContent=txt; rec.btn.disabled=cd>0; rec.btn.style.opacity=cd>0?0.5:1; rec.last=txt; }
+  }
+}
+function tryMutate(){
+  if(EXTINCT||mutModalOpen) return;
+  if(skillPts<MUT_COST){ showToast("💠 技能点不足：基因突变需要 "+MUT_COST+" 点，击败敌人可获得技能点"); return; }
+  const pool=MUTATIONS.filter(m=>!hasMut(m.id));
+  if(!pool.length){ showToast("已集齐全部 "+MUTATIONS.length+" 种基因突变"); return; }
+  skillPts-=MUT_COST;
+  const m=pool[Math.floor(Math.random()*pool.length)];
+  mutations.push(m.id);
+  if(m.onGet) m.onGet();
+  if(m.type==="active") rebuildActiveBar();
+  showMutationModal(m);
+  updateHud();
+}
+function killEnemiesInRadius(radius,dmg){
+  let total=0, killed=0;
+  for(const f of factions){ if(f.isPlayer) continue;
+    for(const c of f.cells){ if(c.dead) continue;
+      if(Math.hypot(c.x-player.x,c.y-player.y)<=radius){
+        total++; c.hp-=dmg; c.hitT=0.2;
+        if(c.hp<=0){ c.dead=true; killed++; kills++; skillPts++; addFloater(c.x,c.y,"+1💠","#8fe6ff"); }
+      }
+    }
+    f.cells=f.cells.filter(c=>!c.dead);
+  }
+  return {total,killed};
+}
+function useActiveMutation(id){
+  if(EXTINCT||mutModalOpen) return false;
+  const m=mutationById(id); if(!m||m.type!=="active"||!hasMut(id)) return false;
+  const cd=activeCooldowns[id]||0; if(cd>0){ showToast(m.name+" 冷却中："+cd.toFixed(1)+"s"); return false; }
+  let ok=true;
+  if(id==="burst_split"){ doSplit(player,6); addRing(player.x,player.y,"#ffd54f",120,.6); showToast("应急分裂：+6 个细胞"); }
+  else if(id==="shockwave"){ const res=killEnemiesInRadius(200,1.2+player.traits.atk*0.8); addRing(player.x,player.y,"#ff7043",215,.8); showToast("脉冲震荡：命中 "+res.total+" 个敌人"+(res.killed?"，击杀 "+res.killed:"")); }
+  else if(id==="heal_pulse"){ for(const c of player.cells){ c.hp=Math.min(c.maxHp,c.hp+c.maxHp*0.6); } addRing(player.x,player.y,"#7ddc9a",150,.7); showToast("再生脉冲：己方细胞回复 60% 生命"); }
+  else if(id==="shield"){ shieldT=6; addRing(player.x,player.y,"#8fe6ff",130,.6); showToast("胞膜护盾：6 秒内减伤 85%"); }
+  else if(id==="rage"){ rageT=8; addRing(player.x,player.y,"#ff7043",150,.6); showToast("狂化基因：8 秒内伤害翻倍"); }
+  else if(id==="time_stop"){ freezeT=4; addRing(player.x,player.y,"#ce93d8",260,.9); showToast("时间凝滞：敌人停滞 4 秒"); }
+  else ok=false;
+  if(ok){ activeCooldowns[id]=m.cd||15; updateActiveBar(); updateHud(); }
+  return ok;
+}
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&mutModalOpen){ closeMutationModal(); return; } if(/^[1-6]$/.test(e.key)&&!evoOpen&&!mutModalOpen){ const id=activeIds[Number(e.key)-1]; if(id) useActiveMutation(id); } });
+document.getElementById("mutOk").onclick=closeMutationModal;
+document.getElementById("mutModal").onclick=(e)=>{ if(e.target&&e.target.id==="mutModal") closeMutationModal(); };
 
 // ===== 主模拟 =====
 let climT=0;
 function step(dt){
   if(EXTINCT) return;
   simT+=dt;
+  if(shieldT>0) shieldT=Math.max(0,shieldT-dt);
+  if(rageT>0) rageT=Math.max(0,rageT-dt);
+  if(freezeT>0) freezeT=Math.max(0,freezeT-dt);
+  for(const id of activeIds){ if(activeCooldowns[id]>0) activeCooldowns[id]=Math.max(0,activeCooldowns[id]-dt); }
+  if(hasMut("photosynthesis")){ for(const c of player.cells){ c.hp=Math.min(c.maxHp,c.hp+0.12*dt); } }
+  // 气候与敌方进化
   climT+=dt;
   if(climT>6){
     climT=0;
@@ -436,7 +655,10 @@ function step(dt){
       else if(c.m>0.58) f.traits.speed+=0.04;
       else if(c.t<0.35) f.traits.def+=0.04;
       else f.traits.rep+=0.03;
-      if(f.stage<3 && f.evoDir && DIRS[f.evoDir] && f.cells.length>=EVO_ENEMY_AT[f.stage]){ f.stage++; DIRS[f.evoDir].eff(f.traits); }
+      if(f.stage<3 && f.evoDir && DIRS[f.evoDir] && f.cells.length>=EVO_ENEMY_AT[f.stage]){
+        f.stage++; DIRS[f.evoDir].eff(f.traits);
+        for(const cell of f.cells){ const mh=cellMaxHp(f); cell.maxHp=mh; cell.hp=Math.min(mh,cell.hp+0.4); }
+      }
     }
   }
   // 移动：键盘或虚拟摇杆
@@ -446,31 +668,58 @@ function step(dt){
   const L=Math.hypot(dx,dy);
   if(L>0.06){
     const mag=Math.min(1,L); moveVec.x=dx/L*mag; moveVec.y=dy/L*mag;
-    player.x+=moveVec.x*260*dt; player.y+=moveVec.y*260*dt;
+    const moveSpeed=260*(hasMut("swift_genes")?1.25:1)*(rageT>0?1.35:1);
+    player.x+=moveVec.x*moveSpeed*dt; player.y+=moveVec.y*moveSpeed*dt;
   } else { moveVec.x=0; moveVec.y=0; }
+  const frozen=freezeT>0;
   for(const f of factions){
-    if(!f.isPlayer){ const a=Math.atan2(player.y-f.y,player.x-f.x); f.x+=Math.cos(a)*40*dt*f.traits.speed; f.y+=Math.sin(a)*40*dt*f.traits.speed; }
+    if(!f.isPlayer && !frozen){ const a=Math.atan2(player.y-f.y,player.x-f.x); f.x+=Math.cos(a)*40*dt*f.traits.speed; f.y+=Math.sin(a)*40*dt*f.traits.speed; }
     // 自动分裂 CD（6s / rep）
-    f.splitT-=dt; if(f.splitT<=0){ f.splitT=6/f.traits.rep; if(f.cells.length<160) doSplit(f,Math.max(1,Math.round(f.traits.rep))); }
-    // 细胞 boids
-    for(let ci=0; ci<f.cells.length; ci++){
-      const c=f.cells[ci];
-      const tx=f.x+(f.isPlayer?0:Math.cos(ci*1.7)*70), ty=f.y+(f.isPlayer?0:Math.sin(ci*1.7)*70);
-      let ax=tx-c.x, ay=ty-c.y; const dd=Math.hypot(ax,ay)||1; const sp=(f.isPlayer?120:70)*f.traits.speed;
-      c.vx+=(ax/dd*sp-c.vx)*Math.min(1,dt*3); c.vy+=(ay/dd*sp-c.vy)*Math.min(1,dt*3);
-      c.x+=c.vx*dt; c.y+=c.vy*dt; c.ang=Math.atan2(c.vy,c.vx);
+    if(f.isPlayer || !frozen){
+      f.splitT-=dt; if(f.splitT<=0){ f.splitT=6/Math.max(0.2,f.traits.rep); if(f.cells.length<160) doSplit(f,splitCount(f)); }
+    }
+    // 细胞 boids；被时间凝滞的敌人完全停住
+    if(f.isPlayer || !frozen){
+      for(let ci=0; ci<f.cells.length; ci++){
+        const c=f.cells[ci];
+        const tx=f.x+(f.isPlayer?0:Math.cos(ci*1.7)*70), ty=f.y+(f.isPlayer?0:Math.sin(ci*1.7)*70);
+        let ax=tx-c.x, ay=ty-c.y; const dd=Math.hypot(ax,ay)||1; const sp=(f.isPlayer?120:70)*f.traits.speed;
+        c.vx+=(ax/dd*sp-c.vx)*Math.min(1,dt*3); c.vy+=(ay/dd*sp-c.vy)*Math.min(1,dt*3);
+        c.x+=c.vx*dt; c.y+=c.vy*dt; c.ang=Math.atan2(c.vy,c.vx);
+      }
     }
   }
-  // 战斗（1 血即死式：命中就消灭）
-  for(const f of factions){ if(f.isPlayer)continue;
-    for(let i=f.cells.length-1;i>=0;i--){ const e=f.cells[i]; let dead=false;
-      for(let j=player.cells.length-1;j>=0;j--){ const p=player.cells[j]; if(Math.hypot(e.x-p.x,e.y-p.y)<16){ dead=true; player.cells.splice(j,1); kills++; break; } }
-      if(dead){ f.cells.splice(i,1); if(kills%3===0){ skillPts++; } }
+  // ===== 战斗：空间网格 + 攻击/防御/生命/冷却 =====
+  const buckets=new Map(); const all=[];
+  for(const f of factions){ for(const c of f.cells){ if(c.dead) continue; c.owner=f; all.push(c); const key=((c.x/32)|0)+","+((c.y/32)|0); let arr=buckets.get(key); if(!arr){ arr=[]; buckets.set(key,arr); } arr.push(c); } }
+  for(const c of all){ if(c.cd>0) c.cd=Math.max(0,c.cd-dt); if(c.hitT>0) c.hitT=Math.max(0,c.hitT-dt); }
+  for(const c of all){
+    if(c.dead||c.cd>0) continue;
+    if(frozen && !c.owner.isPlayer) continue;
+    const bx=(c.x/32)|0, by=(c.y/32)|0; let target=null;
+    for(let ox=-1;ox<=1&&!target;ox++) for(let oy=-1;oy<=1&&!target;oy++){
+      const arr=buckets.get((bx+ox)+","+(by+oy)); if(!arr) continue;
+      for(const o of arr){ if(o===c||o.dead||o.owner===c.owner) continue; if(Math.hypot(o.x-c.x,o.y-c.y)<18){ target=o; break; } }
+    }
+    if(!target) continue;
+    const dmg=calcDamage(c.owner,target.owner);
+    target.hp-=dmg; target.hitT=0.2; c.cd=attackCd(c.owner);
+    hitFx.push({x:target.x,y:target.y,color:c.owner.color,life:0.26,maxLife:0.26});
+    if(target.hp<=0){
+      target.dead=true;
+      if(c.owner.isPlayer){
+        kills++; skillPts++; addFloater(target.x,target.y,"+1💠","#8fe6ff");
+        if(hasMut("vampire")) c.hp=Math.min(c.maxHp,c.hp+0.55);
+      }
     }
   }
+  for(const f of factions){ if(f.cells.some(c=>c.dead)) f.cells=f.cells.filter(c=>!c.dead); }
   if(player.cells.length===0 && !EXTINCT){ EXTINCT=true; }
   maybeEvolve();
   if(evoFlash>0) evoFlash=Math.max(0,evoFlash-dt);
+  for(const fx of hitFx) fx.life-=dt; hitFx=hitFx.filter(fx=>fx.life>0);
+  for(const fl of floaters) fl.life-=dt; floaters=floaters.filter(fl=>fl.life>0);
+  for(const r of fxRings) r.life-=dt; fxRings=fxRings.filter(r=>r.life>0);
 }
 
 // ===== 镜头：缓动跟随 + 软边界（最多偏离玩家 18% 视口）+ 缩放 =====
@@ -529,6 +778,11 @@ function draw(){
       const rot=st<=0?Math.sin(simT*0.9+ci*0.8+f.id)*0.16:((c.ang||0)+wob);
       const pulse=1+Math.sin(simT*3+ci*0.9+f.id)*(st<=0?0.045:0.02);
       g.save(); g.translate(c.x,c.y); g.rotate(rot); g.scale(pulse,pulse); g.drawImage(tex,-szBase/2,-szBase/2,szBase,szBase); g.restore();
+      if(c.hp<c.maxHp-0.01 && c.maxHp>0){
+        const bw=szBase*0.72, ratio=Math.max(0,c.hp/c.maxHp);
+        g.fillStyle="rgba(0,0,0,.55)"; g.fillRect(c.x-bw/2,c.y-szBase*0.68,bw,3);
+        g.fillStyle=ratio>0.5?"#7ddc9a":(ratio>0.25?"#ffd54f":"#ff6b6b"); g.fillRect(c.x-bw/2,c.y-szBase*0.68,bw*ratio,3);
+      }
     }
   }
   // 进化瞬间的扩散光环
@@ -536,10 +790,18 @@ function draw(){
     const t=1-evoFlash/1.4, rr=24+t*210;
     g.save(); g.globalAlpha=Math.max(0,1-t)*0.85; g.strokeStyle=DIRS[playerDir].c||"#5ce1f0"; g.lineWidth=4; g.beginPath(); g.arc(player.x,player.y,rr,0,TAU); g.stroke(); g.restore();
   }
+  // 主动技能/突变光环
+  for(const r of fxRings){ const t=1-r.life/r.maxLife; g.save(); g.globalAlpha=Math.max(0,1-t)*0.85; g.strokeStyle=r.color; g.lineWidth=3+4*t; g.beginPath(); g.arc(r.x,r.y,Math.max(1,r.maxR*t),0,TAU); g.stroke(); g.restore(); }
+  if(shieldT>0){ g.save(); g.globalAlpha=0.35+0.15*Math.sin(simT*7); g.strokeStyle="#8fe6ff"; g.lineWidth=3; g.beginPath(); g.arc(player.x,player.y,48,0,TAU); g.stroke(); g.restore(); }
+  if(rageT>0){ g.save(); g.globalAlpha=0.35+0.15*Math.sin(simT*9); g.strokeStyle="#ff7043"; g.lineWidth=3; g.beginPath(); g.arc(player.x,player.y,54,0,TAU); g.stroke(); g.restore(); }
+  // 命中反馈与飘字
+  for(const fx of hitFx){ const t=1-fx.life/fx.maxLife; g.save(); g.globalAlpha=Math.max(0,fx.life/fx.maxLife)*0.9; g.strokeStyle=fx.color; g.lineWidth=2.2; g.beginPath(); g.arc(fx.x,fx.y,4+t*16,0,TAU); g.stroke(); g.restore(); }
+  for(const fl of floaters){ const t=1-fl.life/fl.maxLife; g.save(); g.globalAlpha=Math.max(0,fl.life/fl.maxLife); g.fillStyle=fl.color; g.font="bold 12px system-ui"; g.textAlign="center"; g.fillText(fl.text,fl.x,fl.y-4-t*22); g.restore(); }
   g.restore();
   // 显微水体漂浮微粒
   if(!window.__specks2){ window.__specks2=[]; for(let i=0;i<90;i++) window.__specks2.push([Math.random(),Math.random(),Math.random()*1.8+0.5,Math.random()*0.00008+0.00002]); }
   for(const s of window.__specks2){ s[0]+=s[3]; if(s[0]>1)s[0]=0; g.fillStyle="rgba(180,230,255,"+(0.05+0.12*s[2]/2.3)+")"; g.beginPath(); g.arc(s[0]*W,s[1]*H,s[2],0,TAU); g.fill(); }
+  if(freezeT>0 && !EXTINCT){ g.fillStyle="rgba(120,80,190,.08)"; g.fillRect(0,0,W,H); }
   if(EXTINCT){
     g.fillStyle="rgba(0,0,0,.72)"; g.fillRect(0,0,W,H);
     g.textAlign="center"; g.fillStyle="#ff6b6b"; g.font="bold 54px system-ui"; g.fillText("种群灭绝",W/2,H/2-20);
@@ -553,8 +815,8 @@ function draw(){
   const joy=document.getElementById("joy"), knob=document.getElementById("joyKnob");
   const hint=document.getElementById("hint"), hintText=document.getElementById("hintText"), hintClose=document.getElementById("hintClose");
   hintText.innerHTML=IS_TOUCH
-    ? "<b>移动</b>：左下摇杆 · <b>缩放</b>：双指捏合 / 双击重置<br><b>玩法</b>：点 🧬 选方向 → 点满 4 个技能自动进化"
-    : "<b>移动</b>：WASD / 方向键 · <b>分裂</b>：空格<br><b>缩放</b>：滚轮 · <b>玩法</b>：点 🧬 选方向，点满 4 个技能自动进化";
+    ? "<b>移动</b>：左下摇杆 · <b>缩放</b>：双指捏合 / 双击重置<br><b>玩法</b>：击杀敌人得💠 → 点技能 → 点满 8 项进化；🧬 突变 5💠/次"
+    : "<b>移动</b>：WASD / 方向键 · <b>分裂</b>：空格<br><b>缩放</b>：滚轮 · <b>玩法</b>：击杀敌人得💠 → 点技能 → 点满 8 项进化；🧬 突变 5💠/次";
   if(IS_TOUCH) joy.classList.add("on");
   let hideTimer=setTimeout(()=>{ hint.style.opacity="0"; setTimeout(()=>{ hint.style.display="none"; },600); },14000);
   function hideHint(){ hint.style.display="none"; clearTimeout(hideTimer); }
@@ -618,11 +880,13 @@ try{
       stageName=sv.stageName||(stage>0?DIRS[playerDir].stages[stage-1]:"阿米巴原虫");
     }
     if(Number.isFinite(sv.zoomMul)) zoomMul=clampZoomMul(sv.zoomMul);
+    if(Array.isArray(sv.mutations)) mutations=sv.mutations.filter(id=>MUTATIONS.some(m=>m.id===id));
+    rebuildActiveBar();
   }
 }catch(e){}
 cam.x=player.x; cam.y=player.y; cam.zoom=Math.max(0.06,Math.min(8,W/(10*24)))*zoomMul;
 updateHud();
-setInterval(()=>{ try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul})); }catch(e){} },3000);
+setInterval(()=>{ try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul,mutations})); }catch(e){} },3000);
 
 // ===== 排行榜 =====
 (async function(){ const b=document.createElement("button"); b.textContent="🏆 排行榜"; b.onclick=async ()=>{
@@ -641,6 +905,7 @@ function loop(t){
     for(let k=0;k<steps;k++) step(sdt);
   } else if(!paused && EXTINCT){ step(0); }
   updateCamera(dt);
+  updateActiveBar();
   updateHud();
   draw();
   requestAnimationFrame(loop);
