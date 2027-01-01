@@ -542,9 +542,63 @@ const CLIMATE_TYPES={
  dry:{name:"旱地",color:"#ffb74d",desc:"攻击+15% · 速度+5% · 防御-10%",atkMul:1.15,defMul:0.90,spdMul:1.05,repMul:1.00,regen:0},
  mild:{name:"温床",color:"#4fc3f7",desc:"缓慢回复生命",atkMul:1.00,defMul:1.00,spdMul:1.00,repMul:1.00,regen:0.05}
 };
+// ===== 无限地图浮点精度保护：浮动原点 Floating Origin =====
+// 无限地图允许一直远行；绝对坐标变大会导致浮点精度衰减（抖动、碰撞网格错位）。
+// 周期性整体平移世界，让实体坐标始终保持在原点附近的小数值区间；
+// worldOrigin 同步记录累计平移量，确保程序化气候仍然对应同一片世界。
+const WORLD_REBASE_LIMIT=4096;
+const WORLD_REBASE_STEP=1024;
+let worldOriginX=0, worldOriginY=0, worldRebaseCount=0, worldLastRebaseT=0;
+function shiftWorldCoord(o,sx,sy){
+  if(!o)return o;
+  if(Number.isFinite(o.x))o.x-=sx; if(Number.isFinite(o.y))o.y-=sy;
+  if(Number.isFinite(o.px))o.px-=sx; if(Number.isFinite(o.py))o.py-=sy;
+  if(Number.isFinite(o.tx))o.tx-=sx; if(Number.isFinite(o.ty))o.ty-=sy;
+  return o;
+}
+function rebaseWorld(sx,sy){
+  sx=Number(sx); sy=Number(sy);
+  if(!Number.isFinite(sx)||!Number.isFinite(sy)||(sx===0&&sy===0))return false;
+  const moved=new Set();
+  function moveFaction(f){
+    if(!f||moved.has(f))return; moved.add(f);
+    shiftWorldCoord(f,sx,sy);
+    if(Array.isArray(f.cells))for(const c of f.cells)shiftWorldCoord(c,sx,sy);
+  }
+  moveFaction(player);
+  if(Array.isArray(factions))for(const f of factions)moveFaction(f);
+  if(boss)moveFaction(boss);
+  const worldLists=[nutrients,abilityZones,hitFx,floaters,fxRings,sparks];
+  for(const list of worldLists){ if(Array.isArray(list))for(const o of list)shiftWorldCoord(o,sx,sy); }
+  if(cam&&Number.isFinite(cam.x))cam.x-=sx;
+  if(cam&&Number.isFinite(cam.y))cam.y-=sy;
+  worldOriginX+=sx; worldOriginY+=sy; worldRebaseCount++; worldLastRebaseT=simT;
+  return true;
+}
+function maintainWorldPrecision(){
+  if(!player)return false;
+  if(!Number.isFinite(player.x)||!Number.isFinite(player.y)){
+    player.x=Number.isFinite(cam.x)?cam.x:0; player.y=Number.isFinite(cam.y)?cam.y:0;
+    for(const f of factions){ if(!f.cells)continue; for(const c of f.cells){ if(!Number.isFinite(c.x))c.x=player.x; if(!Number.isFinite(c.y))c.y=player.y; if(!Number.isFinite(c.vx))c.vx=0; if(!Number.isFinite(c.vy))c.vy=0; } if(!Number.isFinite(f.x))f.x=player.x; if(!Number.isFinite(f.y))f.y=player.y; }
+  }
+  let fx=player.x, fy=player.y;
+  if(cam&&Number.isFinite(cam.x)&&Math.abs(cam.x)>Math.abs(fx))fx=cam.x;
+  if(cam&&Number.isFinite(cam.y)&&Math.abs(cam.y)>Math.abs(fy))fy=cam.y;
+  let sx=0, sy=0;
+  if(Math.abs(fx)>WORLD_REBASE_LIMIT)sx=Math.round(fx/WORLD_REBASE_STEP)*WORLD_REBASE_STEP;
+  if(Math.abs(fy)>WORLD_REBASE_LIMIT)sy=Math.round(fy/WORLD_REBASE_STEP)*WORLD_REBASE_STEP;
+  if(!sx&&!sy)return false;
+  return rebaseWorld(sx,sy);
+}
+function worldPrecisionStats(){
+  return {originX:worldOriginX,originY:worldOriginY,rebaseCount:worldRebaseCount,lastT:worldLastRebaseT,limit:WORLD_REBASE_LIMIT,playerX:player&&player.x,playerY:player&&player.y,camX:cam&&cam.x,camY:cam&&cam.y};
+}
+window.__cellPrecision={rebaseWorld:rebaseWorld,maintain:maintainWorldPrecision,stats:worldPrecisionStats,shiftCoord:shiftWorldCoord};
 function climateAtWorld(x,y){
-  const temp=fbm2(x/260+3.1,y/260+7.7);
-  const moist=fbm2(x/230-11.3,y/230+19.2);
+  // 使用累计原点还原全局坐标，确保整个世界平移后气候带不会漂移
+  const gx=x+worldOriginX, gy=y+worldOriginY;
+  const temp=fbm2(gx/260+3.1,gy/260+7.7);
+  const moist=fbm2(gx/230-11.3,gy/230+19.2);
   let type="mild";
   if(temp>0.63) type="hot";
   else if(temp<0.37) type="cold";
@@ -1235,6 +1289,7 @@ function applyEnemyMutation(f,id){
 }
 function init(){
   factions=[]; playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; evoFlash=0; EXTINCT=false;
+  worldOriginX=0; worldOriginY=0; worldRebaseCount=0; worldLastRebaseT=0;
   plantEnergy=0; plantEnergyRate=0; virusHosts=[]; virusCurrentHost=null; virusFreeT=0; virusAutoT=0; microbeEscapeT=0; playerNeuroT=0; playerVirusT=0;
   hitFx=[]; floaters=[]; fxRings=[]; sparks=[]; shieldT=0; rageT=0; freezeT=0; speciesSkillCd=0; speciesBuff={id:null,t:0,max:0}; abilityZones=[];
   resetWeather();
@@ -2041,6 +2096,7 @@ let climT=0;
 function step(dt){
   if(EXTINCT) return;
   simT+=dt;
+  maintainWorldPrecision();
   updateWeather(dt);
   if(!boss && !EXTINCT){ bossSpawnT-=dt; if(bossSpawnT<=0) spawnBoss(); }
   epochCheckT+=dt; if(epochCheckT>0.5){ epochCheckT=0; checkEpochProgress(); }
@@ -2273,6 +2329,7 @@ function step(dt){
   for(const fl of floaters) fl.life-=dt; floaters=floaters.filter(fl=>fl.life>0);
   for(const r of fxRings) r.life-=dt; fxRings=fxRings.filter(r=>r.life>0);
   for(const sp of sparks){ sp.life-=dt; sp.x+=sp.vx*dt; sp.y+=sp.vy*dt; sp.vx*=0.955; sp.vy*=0.955; } sparks=sparks.filter(sp=>sp.life>0);
+  maintainWorldPrecision();
 }
 
 // ===== 镜头：缓动跟随 + 软边界（最多偏离玩家 18% 视口）+ 缩放 =====
@@ -2601,6 +2658,9 @@ init();
 try{
   const sv=window.__save;
   if(sv){
+    worldOriginX=Number.isFinite(Number(sv.worldOriginX))?Number(sv.worldOriginX):0;
+    worldOriginY=Number.isFinite(Number(sv.worldOriginY))?Number(sv.worldOriginY):0;
+    worldRebaseCount=Number(sv.worldRebaseCount)||0;
     player.x=Number.isFinite(sv.x)?sv.x:0; player.y=Number.isFinite(sv.y)?sv.y:0;
     if(sv.traits) Object.assign(player.traits,sv.traits);
     skillPts=sv.skillPts||0; kills=sv.kills||0; picked=sv.picked||{};
@@ -2640,7 +2700,7 @@ player.climate=climateAtWorld(player.x,player.y);
 seedNutrients();
 refreshPlayerCellStats(0);
 updateHud(); updateEvoMeter(); updateCommitInfo();
-setInterval(()=>{ if(EXTINCT) return; try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({version:3,x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul,mutations,evolutionValue,evolutionCount,playerSpecies,evolutionHistory,discoveredSpecies,speciesSkillCd,universalPicked,uniMilestoneIdx,committedGroup,commitCladeKey,plantEnergy})); }catch(e){} },3000);
+setInterval(()=>{ if(EXTINCT) return; try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({version:3,x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul,mutations,evolutionValue,evolutionCount,playerSpecies,evolutionHistory,discoveredSpecies,speciesSkillCd,universalPicked,uniMilestoneIdx,committedGroup,commitCladeKey,plantEnergy,worldOriginX,worldOriginY,worldRebaseCount})); }catch(e){} },3000);
 
 // ===== 排行榜 =====
 (async function(){ const b=document.createElement("button"); b.textContent="🏆 排行榜"; b.onclick=async ()=>{
