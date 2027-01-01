@@ -30,6 +30,7 @@ button:hover{background:#164058;border-color:#4fc3f7}
 #evoMutate{position:absolute;right:18px;bottom:18px;background:#2b1b4a;border-color:#8f6bff;color:#e7dcff}
 #activeBar{position:fixed;right:12px;bottom:92px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;z-index:11;max-width:min(170px,45vw)}
 .activeSkill{padding:5px 10px;border-radius:10px;border:1px solid #8f6bff;background:rgba(24,18,48,.86);color:#e7dcff;font-size:12px;box-shadow:0 0 10px rgba(143,107,255,.18)}
+.activeSkill.speciesSkill{border-color:#ffd54f;color:#ffe6a6;background:rgba(48,36,14,.9);box-shadow:0 0 12px rgba(255,213,79,.22)}
 #toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:rgba(6,20,30,.92);border:1px solid rgba(92,225,240,.35);color:#cfeaff;font-size:12px;z-index:35;pointer-events:none;opacity:0;transition:opacity .25s;max-width:80vw;text-align:center}
 #mutModal{position:fixed;inset:0;background:rgba(2,8,14,.78);display:none;align-items:center;justify-content:center;z-index:40;padding:16px;box-sizing:border-box}
 #mutCard{width:min(430px,94vw);border-radius:22px;padding:22px 20px 18px;background:linear-gradient(160deg,#102f46,#07151f 68%);border:1px solid rgba(160,125,255,.6);box-shadow:0 0 46px rgba(143,107,255,.28),inset 0 0 30px rgba(92,225,240,.05);text-align:center;color:#e8f8ff;box-sizing:border-box}
@@ -601,6 +602,7 @@ const EVO_ENEMY_AT=[35,70,120];
 
 // ===== 基因突变（永久被动 / 主动技能，5💠 随机抽取一次） =====
 let mutations=[], activeCooldowns={}, shieldT=0, rageT=0, freezeT=0;
+let speciesSkillCd=0, speciesBuff={id:null,t:0,max:0}, abilityZones=[];
 let hitFx=[], floaters=[], fxRings=[];
 const MUT_COST=5;
 const MUTATIONS=[
@@ -622,6 +624,29 @@ const MUTATIONS=[
 function hasMut(id){ return mutations.indexOf(id)!==-1; }
 function enemyHasMut(f,id){ return !!(f&&f.mutations&&f.mutations.indexOf(id)!==-1); }
 function mutationById(id){ return MUTATIONS.find(m=>m.id===id); }
+// ===== 物种专属主动技能（进化后按主支线解锁，Q 键或技能栏释放） =====
+const CLADE_ABILITY={
+ chordata:"pounce",arthropoda:"pounce",mollusca:"pounce",annelida:"pounce",
+ porifera:"regeneration",cnidaria:"regeneration",platyhelminthes:"regeneration",echinodermata:"regeneration",
+ chlorophyta:"photosynth",charophyta:"photosynth",bryophyta:"photosynth",lycopodiopsida:"photosynth",
+ polypodiopsida:"rootburst",pinopsida:"rootburst",liliopsida:"rootburst",magnoliopsida:"rootburst",
+ archaea:"colony",proteobacteria:"colony",firmicutes:"colony",actinobacteria:"colony",
+ cyanobacteria:"toxin",amoebozoa:"toxin",ciliophora:"toxin",fungi:"toxin",
+ phage:"lyse",tobamovirus:"lyse",orthomyxo:"lyse",corona:"lyse",
+ retro:"cloak",herpes:"cloak",pox:"cloak",giant:"cloak"
+};
+const SPECIES_ABILITIES={
+ pounce:{id:"pounce",name:"掠食突进",icon:"⚡",cd:16,color:"#ffb74d",desc:"2.6秒内移速×2.15、攻击+35%，并撕咬周围敌人。"},
+ regeneration:{id:"regeneration",name:"棘皮再生",icon:"✚",cd:24,color:"#7ddc9a",desc:"立即回复全队55%生命，并获得4秒胞膜护盾。"},
+ photosynth:{id:"photosynth",name:"光合爆发",icon:"☀",cd:20,color:"#9be37a",desc:"立即回复30%生命、产生3个新细胞，并持续回复5秒。"},
+ rootburst:{id:"rootburst",name:"根须爆发",icon:"🌿",cd:22,color:"#7ddc9a",desc:"对260范围内敌人造成伤害并定身2.4秒。"},
+ colony:{id:"colony",name:"菌落爆发",icon:"🧫",cd:24,color:"#8fe6ff",desc:"立即额外分裂6+细胞，并短暂获得护盾。"},
+ toxin:{id:"toxin",name:"毒素云",icon:"☣",cd:26,color:"#b7e86b",desc:"释放持续4秒的毒素云，持续伤害范围内的敌人。"},
+ lyse:{id:"lyse",name:"裂解感染",icon:"🦠",cd:20,color:"#ce93d8",desc:"连锁打击最多6个敌人，击杀时回复生命。"},
+ cloak:{id:"cloak",name:"包膜潜行",icon:"🔮",cd:28,color:"#ce93d8",desc:"5秒内减伤85%，且移速提高35%。"}
+};
+function getSpeciesAbility(){ if(!playerSpecies) return null; const id=CLADE_ABILITY[playerSpecies.cladeKey]; return id?SPECIES_ABILITIES[id]:null; }
+function speciesBuffActive(id){ return speciesBuff.id===id&&speciesBuff.t>0; }
 
 
 // ===== 战斗属性与细胞生成 =====
@@ -638,7 +663,7 @@ function calcDamage(att,def){
   let base=0.6+att.traits.atk*0.55;
   base*=1+formStageOf(att)*0.06;
   base*=climMul(att,"atkMul");
-  if(att.isPlayer){ base*=lin("atk",1); if(rageT>0) base*=2; }
+  if(att.isPlayer){ base*=lin("atk",1); if(rageT>0) base*=2; if(speciesBuffActive("pounce")) base*=1.35; }
   let reduction=Math.max(0.4,(1+(def.traits.def-1)*0.45)*climMul(def,"defMul"));
   if(def.isPlayer) reduction*=lin("def",1);
   let dmg=base/reduction;
@@ -653,7 +678,7 @@ const ENEMY_LIMIT=10, SPAWN_RADIUS_MIN=1600, SPAWN_RADIUS_MAX=5600;
 const ENEMY_COLORS=["#ff7043","#a5d6a7","#ce93d8","#ffd54f","#f06292","#4dd0e1","#b39ddb","#ffab91","#80cbc4","#c5e1a5"];
 const ENEMY_DIRS=["animal","plant","virus","microbe"];
 let nextFactionId=1, enemySpawnT=10+Math.random()*10, regionT=0;
-function mkFaction(id,name,color,x,y,isPlayer){ color=color||"#9fb8c8"; return {id,name,color,x,y,cells:[],traits:{speed:1,atk:1,def:1,rep:1},terr:0,isPlayer:!!isPlayer,dir:null,evoDir:null,stage:0,splitT:0,aiDir:Math.random()<.5?1:-1,mutations:[],mutT:8+Math.random()*10,climate:null}; }
+function mkFaction(id,name,color,x,y,isPlayer){ color=color||"#9fb8c8"; return {id,name,color,x,y,cells:[],traits:{speed:1,atk:1,def:1,rep:1},terr:0,isPlayer:!!isPlayer,dir:null,evoDir:null,stage:0,splitT:0,aiDir:Math.random()<.5?1:-1,mutations:[],mutT:8+Math.random()*10,climate:null,stunT:0}; }
 function spawnCells(f,n){ for(let i=0;i<n;i++) f.cells.push(newCell(f,f.x+(Math.random()-.5)*22,f.y+(Math.random()-.5)*22)); }
 function spawnEnemyFar(){
   const alive=factions.filter(f=>!f.isPlayer).length;
@@ -678,7 +703,7 @@ function applyEnemyMutation(f,id){
 }
 function init(){
   factions=[]; playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; evoFlash=0; EXTINCT=false;
-  hitFx=[]; floaters=[]; fxRings=[]; shieldT=0; rageT=0; freezeT=0;
+  hitFx=[]; floaters=[]; fxRings=[]; shieldT=0; rageT=0; freezeT=0; speciesSkillCd=0; speciesBuff={id:null,t:0,max:0}; abilityZones=[];
   resetWeather();
   player=mkFaction(0,"你","#5ce1f0",0,0,true); player.climate=climateAtWorld(0,0); factions.push(player); spawnCells(player,14); seedNutrients();
   nextFactionId=1; enemySpawnT=10+Math.random()*10; regionT=0;
@@ -960,7 +985,8 @@ function evolveFromTree(){
   discoverSpecies(out.big,out.cladeKey,out.speciesIdx);
   evolutionHistory.push({name:stageName,sci:out.species.sci,big:out.big,cladeKey:out.cladeKey,cladeZh:out.clade.zh,speciesIdx:out.speciesIdx,time:Math.round(simT)});
   if(evolutionHistory.length>40) evolutionHistory.shift();
-  DIRS[out.big].eff(player.traits); refreshPlayerCellStats(0.8); evoFlash=1.4;
+  speciesSkillCd=0; speciesBuff={id:null,t:0,max:0}; abilityZones=[];
+  DIRS[out.big].eff(player.traits); refreshPlayerCellStats(0.8); evoFlash=1.4; rebuildActiveBar();
   addRing(player.x,player.y,EVO_DATA[out.big].color,260,1.2);
   updateHud(); updateTreeUi(); updateEvoMeter(); drawTree(); if(evoOpen&&treeSelected) showTreeInfo(treeSelected);
   showSpeciesModal(out);
@@ -1219,9 +1245,10 @@ function closeMutationModal(){
   paused=mutPrevPaused; document.getElementById("btnPause").textContent=paused?"▶ 继续":"⏸ 暂停";
   updateHud(); if(evoOpen) updateTreeUi();
 }
+let speciesBtn=null;
 function rebuildActiveBar(){
   const bar=document.getElementById("activeBar"); if(!bar) return;
-  bar.innerHTML=""; activeBtnMap.clear(); activeIds=[];
+  bar.innerHTML=""; activeBtnMap.clear(); activeIds=[]; speciesBtn=null;
   for(const m of MUTATIONS){
     if(m.type!=="active"||!hasMut(m.id)) continue;
     activeIds.push(m.id);
@@ -1229,6 +1256,8 @@ function rebuildActiveBar(){
     b.onclick=()=>useActiveMutation(m.id);
     bar.appendChild(b); activeBtnMap.set(m.id,{btn:b,last:""});
   }
+  const ab=getSpeciesAbility();
+  if(ab){ const b=document.createElement("button"); b.className="activeSkill speciesSkill"; b.title=ab.desc; b.onclick=()=>useSpeciesAbility(); bar.appendChild(b); speciesBtn=b; }
 }
 function updateActiveBar(){
   for(let i=0;i<activeIds.length;i++){
@@ -1236,6 +1265,12 @@ function updateActiveBar(){
     const cd=activeCooldowns[id]||0;
     const txt=m.icon+" "+m.name+(cd>0?" ("+cd.toFixed(1)+"s)":"")+" ["+(i+1)+"]";
     if(txt!==rec.last){ rec.btn.textContent=txt; rec.btn.disabled=cd>0; rec.btn.style.opacity=cd>0?0.5:1; rec.last=txt; }
+  }
+  if(speciesBtn){
+    const ab=getSpeciesAbility(); if(ab){
+      const cd=speciesSkillCd||0; const txt=ab.icon+" "+ab.name+(cd>0?" ("+cd.toFixed(1)+"s)":"")+" [Q]";
+      if(txt!==speciesBtn.dataset.last){ speciesBtn.textContent=txt; speciesBtn.disabled=cd>0; speciesBtn.style.opacity=cd>0?0.5:1; speciesBtn.dataset.last=txt; }
+    }
   }
 }
 function tryMutate(){
@@ -1264,6 +1299,22 @@ function killEnemiesInRadius(radius,dmg){
   }
   return {total,killed};
 }
+function abilityHit(cx,cy,radius,mult,color,opts){
+  opts=opts||{}; let total=0,killed=0; const cand=[];
+  for(const f of factions){ if(f.isPlayer) continue; for(const c of f.cells){ if(c.dead) continue; const d=Math.hypot(c.x-cx,c.y-cy); if(d<=radius) cand.push({c:c,f:f,d:d}); } }
+  cand.sort(function(a,b){return a.d-b.d;});
+  if(opts.limit&&cand.length>opts.limit) cand.length=opts.limit;
+  const hitFacs=new Set();
+  for(const t of cand){
+    total++; hitFacs.add(t.f);
+    const dmg=calcDamage(player,t.f)*(mult||1); t.c.hp-=dmg; t.c.hitT=0.22;
+    hitFx.push({x:t.c.x,y:t.c.y,color:color||"#ffb74d",life:0.3,maxLife:0.3});
+    if(t.c.hp<=0&&!t.c.dead){ t.c.dead=true; killed++; kills++; skillPts++; addFloater(t.c.x,t.c.y,"+1💠","#8fe6ff"); if(nutrients.length<46) spawnNutrient(t.c.x,t.c.y,"small"); }
+  }
+  if(opts.stun){ for(const f of hitFacs){ if(f.cells.length) f.stunT=Math.max(f.stunT||0,opts.stun); } }
+  for(const f of hitFacs){ f.cells=f.cells.filter(function(c){return !c.dead;}); }
+  return {total:total,killed:killed};
+}
 function useActiveMutation(id){
   if(EXTINCT||mutModalOpen) return false;
   const m=mutationById(id); if(!m||m.type!=="active"||!hasMut(id)) return false;
@@ -1279,7 +1330,25 @@ function useActiveMutation(id){
   if(ok){ activeCooldowns[id]=m.cd||15; updateActiveBar(); updateHud(); }
   return ok;
 }
-addEventListener("keydown",e=>{ if(e.key==="Escape"&&mutModalOpen){ closeMutationModal(); return; } if(/^[1-6]$/.test(e.key)&&!evoOpen&&!mutModalOpen){ const id=activeIds[Number(e.key)-1]; if(id) useActiveMutation(id); } });
+function useSpeciesAbility(){
+  if(EXTINCT||mutModalOpen||evoOpen) return false;
+  const ab=getSpeciesAbility();
+  if(!ab){ showToast("进化成真实物种后才会解锁物种主动技能"); return false; }
+  if(speciesSkillCd>0){ showToast(ab.name+" 冷却中："+speciesSkillCd.toFixed(1)+"s"); return false; }
+  let ok=true;
+  if(ab.id==="pounce"){ abilityHit(player.x,player.y,180,1.05,ab.color,{}); speciesBuff={id:"pounce",t:2.6,max:2.6}; addRing(player.x,player.y,ab.color,210,.75); showToast("掠食突进：移速×2.15、攻击+35% 持续2.6秒"); }
+  else if(ab.id==="regeneration"){ for(const c of player.cells) c.hp=Math.min(c.maxHp,c.hp+c.maxHp*0.55); shieldT=Math.max(shieldT,4); addRing(player.x,player.y,ab.color,160,.75); showToast("棘皮再生：全队回复55%生命，护盾4秒"); }
+  else if(ab.id==="photosynth"){ for(const c of player.cells) c.hp=Math.min(c.maxHp,c.hp+c.maxHp*0.30); doSplit(player,3); speciesBuff={id:"photosynth",t:5,max:5}; addRing(player.x,player.y,ab.color,170,.7); showToast("光合爆发：回复30%生命 +3细胞，持续回复5秒"); }
+  else if(ab.id==="rootburst"){ const res=abilityHit(player.x,player.y,260,1.35,ab.color,{stun:2.4}); addRing(player.x,player.y,ab.color,280,.9); showToast("根须爆发：命中 "+res.total+" 个敌人，定身2.4秒"); }
+  else if(ab.id==="colony"){ const n=6+Math.min(6,evolutionCount); doSplit(player,n); shieldT=Math.max(shieldT,1.8); addRing(player.x,player.y,ab.color,150,.7); showToast("菌落爆发：+"+n+" 个新细胞"); }
+  else if(ab.id==="toxin"){ abilityZones.push({x:player.x,y:player.y,r:210,life:4,maxLife:4,tick:0.12,mult:0.30,color:ab.color}); addRing(player.x,player.y,ab.color,220,.8); showToast("毒素云：持续4秒伤害范围内敌人"); }
+  else if(ab.id==="lyse"){ const res=abilityHit(player.x,player.y,560,1.75,ab.color,{limit:6}); if(res.killed>0){ for(const c of player.cells) c.hp=Math.min(c.maxHp,c.hp+res.killed*0.18); } addRing(player.x,player.y,ab.color,300,1.0); showToast("裂解感染：连锁命中 "+res.total+" 个敌人"+(res.killed?"，击杀 "+res.killed:"")); }
+  else if(ab.id==="cloak"){ shieldT=Math.max(shieldT,5); speciesBuff={id:"cloak",t:5,max:5}; addRing(player.x,player.y,ab.color,170,.8); showToast("包膜潜行：5秒减伤85%，移速×1.35"); }
+  else ok=false;
+  if(ok){ speciesSkillCd=Math.max(8,ab.cd-Math.min(8,evolutionCount*0.8)); updateActiveBar(); updateHud(); }
+  return ok;
+}
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&mutModalOpen){ closeMutationModal(); return; } if(/^[1-6]$/.test(e.key)&&!evoOpen&&!mutModalOpen){ const id=activeIds[Number(e.key)-1]; if(id) useActiveMutation(id); } if((e.key==="q"||e.key==="Q")&&!e.repeat&&!evoOpen&&!mutModalOpen&&!codexOpen&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||"")){ useSpeciesAbility(); } });
 document.getElementById("mutOk").onclick=closeMutationModal;
 document.getElementById("mutModal").onclick=(e)=>{ if(e.target&&e.target.id==="mutModal") closeMutationModal(); };
 
@@ -1292,6 +1361,8 @@ function step(dt){
   if(shieldT>0) shieldT=Math.max(0,shieldT-dt);
   if(rageT>0) rageT=Math.max(0,rageT-dt);
   if(freezeT>0) freezeT=Math.max(0,freezeT-dt);
+  if(speciesSkillCd>0) speciesSkillCd=Math.max(0,speciesSkillCd-dt);
+  if(speciesBuff.t>0){ speciesBuff.t=Math.max(0,speciesBuff.t-dt); if(speciesBuff.t<=0) speciesBuff.id=null; }
   for(const id of activeIds){ if(activeCooldowns[id]>0) activeCooldowns[id]=Math.max(0,activeCooldowns[id]-dt); }
   // 不规则气候：定期更新每个群落所在的区域气候
   regionT+=dt;
@@ -1300,7 +1371,7 @@ function step(dt){
   for(const f of factions){
     if(!f.cells.length) continue;
     let regen=(f.climate?f.climate.regen:0)+weatherRegen();
-    if(f.isPlayer){ if(hasMut("photosynthesis")) regen+=0.12; if(pickedSpecial("regen")>0) regen+=0.10; regen+=lin("regen",0); }
+    if(f.isPlayer){ if(hasMut("photosynthesis")) regen+=0.12; if(pickedSpecial("regen")>0) regen+=0.10; regen+=lin("regen",0); if(speciesBuffActive("photosynth")) regen+=0.18; }
     else if(enemyHasMut(f,"photosynthesis")) regen+=0.12;
     if(regen>0){ for(const c of f.cells){ if(c.hp<c.maxHp) c.hp=Math.min(c.maxHp,c.hp+regen*dt); } }
   }
@@ -1344,29 +1415,36 @@ function step(dt){
   const L=Math.hypot(dx,dy);
   if(L>0.06){
     const mag=Math.min(1,L); moveVec.x=dx/L*mag; moveVec.y=dy/L*mag;
-    const moveSpeed=260*(hasMut("swift_genes")?1.25:1)*(rageT>0?1.35:1)*climMul(player,"spdMul")*lin("speed",1);
+    const moveSpeed=260*(hasMut("swift_genes")?1.25:1)*(rageT>0?1.35:1)*climMul(player,"spdMul")*lin("speed",1)*(speciesBuff.id==="pounce"?2.15:1)*(speciesBuff.id==="cloak"?1.35:1);
     player.x+=moveVec.x*moveSpeed*dt; player.y+=moveVec.y*moveSpeed*dt;
   } else { moveVec.x=0; moveVec.y=0; }
   const frozen=freezeT>0;
   for(const f of factions){
-    if(!f.isPlayer && !frozen){ const a=Math.atan2(player.y-f.y,player.x-f.x); const spd=40*f.traits.speed*climMul(f,"spdMul"); f.x+=Math.cos(a)*spd*dt; f.y+=Math.sin(a)*spd*dt; }
+    if(f.stunT>0) f.stunT=Math.max(0,f.stunT-dt);
+    if(!f.isPlayer && !frozen && !(f.stunT>0)){ const a=Math.atan2(player.y-f.y,player.x-f.x); const spd=40*f.traits.speed*climMul(f,"spdMul"); f.x+=Math.cos(a)*spd*dt; f.y+=Math.sin(a)*spd*dt; }
     // 自动分裂 CD（6s / (rep × 气候繁殖倍率)）
-    if(f.isPlayer || !frozen){
+    if(f.isPlayer || (!frozen && !(f.stunT>0))){
       if(f.splitT<=0 && f.cells.length===0) f.splitT=1;
       f.splitT-=dt;
       if(f.splitT<=0){ const repMul=f.traits.rep*(f.isPlayer?lin("rep",1):1); f.splitT=6/Math.max(0.2,repMul*climMul(f,"repMul")); if(f.cells.length<160) doSplit(f,splitCount(f)); }
     }
-    // 细胞 boids；被时间凝滞的敌人完全停住
-    if(f.isPlayer || !frozen){
+    // 细胞 boids；被时间凝滞/定身的敌人完全停住
+    if(f.isPlayer || (!frozen && !(f.stunT>0))){
       for(let ci=0; ci<f.cells.length; ci++){
         const c=f.cells[ci];
         const tx=f.x+(f.isPlayer?0:Math.cos(ci*1.7)*70), ty=f.y+(f.isPlayer?0:Math.sin(ci*1.7)*70);
-        let ax=tx-c.x, ay=ty-c.y; const dd=Math.hypot(ax,ay)||1; const sp=(f.isPlayer?120:70)*f.traits.speed*climMul(f,"spdMul")*(f.isPlayer?lin("speed",1):1);
+        let ax=tx-c.x, ay=ty-c.y; const dd=Math.hypot(ax,ay)||1; const sp=(f.isPlayer?120:70)*f.traits.speed*climMul(f,"spdMul")*(f.isPlayer?lin("speed",1):1)*(f.isPlayer&&speciesBuff.id==="pounce"?1.55:1);
         c.vx+=(ax/dd*sp-c.vx)*Math.min(1,dt*3); c.vy+=(ay/dd*sp-c.vy)*Math.min(1,dt*3);
         c.x+=c.vx*dt; c.y+=c.vy*dt; c.ang=Math.atan2(c.vy,c.vx);
       }
     }
   }
+  // 物种主动技能留下的持续区域（毒素云等）
+  for(const z of abilityZones){
+    z.life-=dt; z.tick-=dt;
+    if(z.tick<=0){ z.tick=0.35; abilityHit(z.x,z.y,z.r,z.mult,z.color,{}); }
+  }
+  abilityZones=abilityZones.filter(function(z){return z.life>0;});
   // 营养微粒：缓慢漂移、被附近细胞吸收并回复生命
   for(let i=nutrients.length-1;i>=0;i--){ const n=nutrients[i]; n.x+=Math.sin(simT*0.6+n.phase)*7*dt; n.y+=Math.cos(simT*0.45+n.phase*1.2)*5*dt; }
   nutrientSpawnT-=dt;
@@ -1388,7 +1466,7 @@ function step(dt){
   for(const c of all){ if(c.cd>0) c.cd=Math.max(0,c.cd-dt); if(c.hitT>0) c.hitT=Math.max(0,c.hitT-dt); }
   for(const c of all){
     if(c.dead||c.cd>0) continue;
-    if(frozen && !c.owner.isPlayer) continue;
+    if((frozen||((c.owner.stunT||0)>0)) && !c.owner.isPlayer) continue;
     const bx=(c.x/32)|0, by=(c.y/32)|0; let target=null;
     for(let ox=-1;ox<=1&&!target;ox++) for(let oy=-1;oy<=1&&!target;oy++){
       const arr=buckets.get((bx+ox)+","+(by+oy)); if(!arr) continue;
@@ -1487,6 +1565,14 @@ function draw(){
   g.save(); g.translate(W/2,H/2); g.scale(cam.zoom,cam.zoom); g.translate(-cam.x,-cam.y);
   // 营养微粒：随水漂动的可吸收光点
   for(const n of nutrients){ const pulse=0.78+0.22*Math.sin(simT*3.4+n.phase); const rr=n.r*pulse; g.save(); g.globalAlpha=0.16; g.fillStyle=n.color; g.beginPath(); g.arc(n.x,n.y,rr*1.9,0,TAU); g.fill(); g.restore(); g.save(); g.fillStyle=n.color; g.beginPath(); g.arc(n.x,n.y,rr,0,TAU); g.fill(); g.strokeStyle="rgba(255,255,255,.55)"; g.lineWidth=1; g.stroke(); g.restore(); }
+  // 持续技能区域（毒素云等）
+  for(const z of abilityZones){
+    const a=Math.max(0,Math.min(1,z.life/0.6));
+    const grd=g.createRadialGradient(z.x,z.y,z.r*0.1,z.x,z.y,z.r);
+    grd.addColorStop(0,rgbaStr(z.color,0.15*a)); grd.addColorStop(0.65,rgbaStr(z.color,0.06*a)); grd.addColorStop(1,rgbaStr(z.color,0));
+    g.fillStyle=grd; g.beginPath(); g.arc(z.x,z.y,z.r,0,TAU); g.fill();
+    g.strokeStyle=rgbaStr(z.color,0.36*a); g.lineWidth=2; g.beginPath(); g.arc(z.x,z.y,z.r*(0.82+0.16*Math.sin(simT*4)),0,TAU); g.stroke();
+  }
   // 菌落领地光晕
   for(const f of factions){
     if(!f.cells.length) continue;
@@ -1527,6 +1613,7 @@ function draw(){
   // 主动技能/突变光环
   for(const r of fxRings){ const t=1-r.life/r.maxLife; g.save(); g.globalAlpha=Math.max(0,1-t)*0.85; g.strokeStyle=r.color; g.lineWidth=3+4*t; g.beginPath(); g.arc(r.x,r.y,Math.max(1,r.maxR*t),0,TAU); g.stroke(); g.restore(); }
   if(shieldT>0){ g.save(); g.globalAlpha=0.35+0.15*Math.sin(simT*7); g.strokeStyle="#8fe6ff"; g.lineWidth=3; g.beginPath(); g.arc(player.x,player.y,48,0,TAU); g.stroke(); g.restore(); }
+  if(speciesBuff.t>0){ const ab=getSpeciesAbility(); const bcol=ab?ab.color:"#ffd54f"; g.save(); g.globalAlpha=0.25+0.15*Math.sin(simT*8); g.strokeStyle=bcol; g.lineWidth=3.2; g.beginPath(); g.arc(player.x,player.y,60+5*Math.sin(simT*5),0,TAU); g.stroke(); g.restore(); }
   if(rageT>0){ g.save(); g.globalAlpha=0.35+0.15*Math.sin(simT*9); g.strokeStyle="#ff7043"; g.lineWidth=3; g.beginPath(); g.arc(player.x,player.y,54,0,TAU); g.stroke(); g.restore(); }
   // 命中反馈与飘字
   for(const fx of hitFx){ const t=1-fx.life/fx.maxLife; g.save(); g.globalAlpha=Math.max(0,fx.life/fx.maxLife)*0.9; g.strokeStyle=fx.color; g.lineWidth=2.2; g.beginPath(); g.arc(fx.x,fx.y,4+t*16,0,TAU); g.stroke(); g.restore(); }
@@ -1588,8 +1675,8 @@ function drawRadar(){
   const joy=document.getElementById("joy"), knob=document.getElementById("joyKnob");
   const hint=document.getElementById("hint"), hintText=document.getElementById("hintText"), hintClose=document.getElementById("hintClose");
   hintText.innerHTML=IS_TOUCH
-    ? "<b>移动</b>：左下摇杆 · <b>缩放</b>：双指捏合 / 双击重置<br><b>玩法</b>：击杀敌人得💠 → 点 🧬 生命之树 → 点亮支线 → 进化值满100后点「进化」→ 按分支变成真实物种<br><b>环境</b>：不同气候与天气效果不同 · 🌿 营养微粒可回复生命 · 🧬 突变 5💠/次"
-    : "<b>移动</b>：WASD / 方向键 · <b>分裂</b>：空格<br><b>缩放</b>：滚轮 · <b>玩法</b>：击杀敌人得💠 → 点 🧬 生命之树 → 点亮支线 → 进化值满100后点「进化」→ 按分支变成真实物种<br><b>环境</b>：气候与天气会改变攻防速繁 · 🌿 营养微粒可回复生命 · 🧬 突变 5💠/次";
+    ? "<b>移动</b>：左下摇杆 · <b>缩放</b>：双指捏合 / 双击重置<br><b>玩法</b>：击杀敌人得💠 → 点 🧬 生命之树 → 点亮支线 → 进化值满100后点「进化」→ 按分支变成真实物种<br><b>环境</b>：不同气候与天气效果不同 · 🌿 营养微粒可回复生命 · ⚡ 进化后按 Q 释放物种技能 · 🧬 突变 5💠/次"
+    : "<b>移动</b>：WASD / 方向键 · <b>分裂</b>：空格<br><b>缩放</b>：滚轮 · <b>玩法</b>：击杀敌人得💠 → 点 🧬 生命之树 → 点亮支线 → 进化值满100后点「进化」→ 按分支变成真实物种<br><b>环境</b>：气候与天气会改变攻防速繁 · 🌿 营养微粒可回复生命 · ⚡ 进化后按 Q 释放物种技能 · 🧬 突变 5💠/次";
   if(IS_TOUCH) joy.classList.add("on");
   let hideTimer=setTimeout(()=>{ hint.style.opacity="0"; setTimeout(()=>{ hint.style.display="none"; },600); },14000);
   function hideHint(){ hint.style.display="none"; clearTimeout(hideTimer); }
@@ -1655,7 +1742,7 @@ try{
     if(Number.isFinite(sv.zoomMul)) zoomMul=clampZoomMul(sv.zoomMul);
     if(Array.isArray(sv.mutations)) mutations=sv.mutations.filter(id=>MUTATIONS.some(m=>m.id===id));
     if(sv.picked){ const clean={}; for(const k in sv.picked){ if(EVO_NODE_MAP[k]) clean[k]=1; } picked=clean; }
-    evolutionValue=Number(sv.evolutionValue)||0; evolutionCount=Number(sv.evolutionCount)||0;
+    evolutionValue=Number(sv.evolutionValue)||0; evolutionCount=Number(sv.evolutionCount)||0; speciesSkillCd=Number(sv.speciesSkillCd)||0;
     if(Array.isArray(sv.evolutionHistory)) evolutionHistory=sv.evolutionHistory.slice(-40);
     if(sv.discoveredSpecies&&typeof sv.discoveredSpecies==="object"){ discoveredSpecies={}; for(const k in sv.discoveredSpecies){ if(typeof k==="string"&&k.indexOf("|")>0) discoveredSpecies[k]=1; } }
     for(const k in picked){ const nd=EVO_NODE_MAP[k]; if(nd&&nd.kind==="species") discoverSpecies(nd.big,nd.cladeKey,nd.speciesIdx); }
@@ -1674,7 +1761,7 @@ player.climate=climateAtWorld(player.x,player.y);
 seedNutrients();
 refreshPlayerCellStats(0);
 updateHud(); updateEvoMeter();
-setInterval(()=>{ if(EXTINCT) return; try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({version:3,x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul,mutations,evolutionValue,evolutionCount,playerSpecies,evolutionHistory,discoveredSpecies})); }catch(e){} },3000);
+setInterval(()=>{ if(EXTINCT) return; try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({version:3,x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul,mutations,evolutionValue,evolutionCount,playerSpecies,evolutionHistory,discoveredSpecies,speciesSkillCd})); }catch(e){} },3000);
 
 // ===== 排行榜 =====
 (async function(){ const b=document.createElement("button"); b.textContent="🏆 排行榜"; b.onclick=async ()=>{
