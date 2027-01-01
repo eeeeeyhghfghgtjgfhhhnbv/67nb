@@ -129,6 +129,28 @@ button:hover{background:#164058;border-color:#4fc3f7}
 #radarWrap{position:fixed;left:14px;bottom:104px;width:142px;z-index:8;pointer-events:none}
 #radar{display:block;width:142px;height:142px;border-radius:16px;border:1px solid rgba(92,225,240,.35);background:rgba(5,18,28,.9);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 #radarLabel{font-size:10px;color:#7fa9bd;text-align:center;margin-top:3px;text-shadow:0 0 4px #000}
+#commitInfo{margin:0 0 8px;padding:5px 8px;border-radius:8px;background:rgba(143,107,255,.10);border:1px solid rgba(143,107,255,.25);font-size:10px;line-height:1.5;color:#cdbcff}
+#commitInfo.locked{background:rgba(255,213,79,.08);border-color:rgba(255,213,79,.3);color:#ffe6a6}
+#tiCompat{margin:0 0 8px;padding:5px 8px;border-radius:8px;font-size:10px;line-height:1.5;background:rgba(92,225,240,.07);border:1px solid rgba(92,225,240,.2);color:#a9d8ea}
+#tiCompat.bad{background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.35);color:#ffb2b2}
+#uniPanel{position:absolute;right:16px;top:300px;width:272px;max-height:calc(100vh - 378px);overflow:auto;padding:10px 12px;border-radius:16px;background:rgba(7,24,36,.94);border:1px solid rgba(255,213,79,.32);z-index:23;box-shadow:0 10px 30px rgba(0,0,0,.4);backdrop-filter:blur(6px);box-sizing:border-box}
+#uniPanel.hidden{display:none}
+#uniHead{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;color:#ffe6a6;margin-bottom:4px}
+#uniHead b{color:#ffd54f}
+#uniProg{font-size:11px;color:#9fc6d9;margin-left:auto}
+#uniClose{border:none;background:transparent;color:#8aa6bd;font-size:17px;line-height:1;padding:0 2px;cursor:pointer}
+#uniHint{font-size:10px;line-height:1.55;color:#7fa9bd;margin-bottom:7px}
+#uniInfo{font-size:10px;line-height:1.55;color:#cfeaff;min-height:32px;margin-bottom:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+.uniGroup{margin-bottom:9px}
+.uniGroupHead{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;margin-bottom:4px;color:var(--ug,#ffd54f)}
+.uniNodes{display:flex;flex-wrap:wrap;gap:4px;padding-left:7px;border-left:2px solid rgba(255,255,255,.08)}
+.uniNode{padding:4px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(10,34,50,.8);color:#cfeaff;font-size:10px;line-height:1.3;cursor:pointer;font-family:inherit;text-align:left}
+.uniNode:hover{border-color:var(--ug,#5ce1f0);background:rgba(20,58,78,.92)}
+.uniNode.on{border-color:var(--ug,#ffd54f);background:rgba(255,213,79,.12);color:#fff;box-shadow:0 0 8px rgba(255,213,79,.14)}
+.uniNode .uc{color:#ffd54f;font-size:9px;margin-left:3px}
+#uniSummary{font-size:10px;line-height:1.55;color:#8fb5c8;border-top:1px solid rgba(255,255,255,.08);padding-top:7px;margin-top:4px}
+#uniPanel::-webkit-scrollbar{width:6px}#uniPanel::-webkit-scrollbar-thumb{background:rgba(255,213,79,.22);border-radius:999px}
+
 @media (max-width:640px){
  #hud{font-size:11px;line-height:1.55;top:6px;left:8px}
  #hint{top:198px;left:8px;right:8px;width:auto;max-width:none;font-size:11px;padding:8px 28px 8px 10px}
@@ -148,6 +170,14 @@ button:hover{background:#164058;border-color:#4fc3f7}
  #radar{width:106px;height:106px;border-radius:12px}
  #radarLabel{font-size:9px}
  #evoClose{bottom:12px}
+ #commitInfo{font-size:9px;margin-bottom:5px;padding:4px 6px}
+ #tiCompat{font-size:9px;margin-bottom:6px;padding:4px 6px}
+ #uniPanel{display:none;position:absolute;left:8px;right:8px;top:auto;bottom:62px;width:auto;max-height:46vh;padding:9px 10px;border-radius:12px;z-index:26}
+ #uniPanel.open{display:block}
+ #uniPanel.hidden{display:none}
+ .uniNode{font-size:9px;padding:3px 5px}
+ #uniInfo{font-size:9px}
+ #uniSummary{font-size:9px}
  #evo h2{font-size:13px;top:8px;letter-spacing:0}
  #evoMeter{top:196px;right:8px;width:158px;padding:7px 9px}
  .emTop{font-size:10px}#emOpen{font-size:10px;padding:5px 6px}
@@ -200,10 +230,18 @@ button:hover{background:#164058;border-color:#4fc3f7}
   <div class="thTop"><span id="treeVal">🧬 进化值 0/100</span><span id="treeCount"></span></div>
   <div class="thBar"><i id="treeFill"></i></div>
   <div id="treePreview">点击支线节点，积累进化值。</div>
+  <div id="commitInfo">🧭 尚未确立演化方向</div>
   <button id="treeEvolveBtn" disabled>✦ 进化</button>
-  <div id="treeTools"><button id="treeZoomIn">＋</button><button id="treeZoomOut">－</button><button id="treeFit">全览</button><button id="treeRootBtn">起点</button><button id="btnCodex">📖 图鉴</button></div>
+  <div id="treeTools"><button id="treeZoomIn">＋</button><button id="treeZoomOut">－</button><button id="treeFit">全览</button><button id="treeRootBtn">起点</button><button id="btnCodex">📖 图鉴</button><button id="btnUni">🌐 万能图</button></div>
  </div>
- <div id="treeInfo"><div id="tiTitle">选择一个方向开始演化</div><div id="tiSub">真实物种数据 · iNaturalist / NCBI</div><div id="tiImgWrap"><img id="tiImg" alt=""></div><div id="tiCredit"></div><div id="tiBody">点击节点会消耗 💠 技能点、增加右上角进化值，并在点击「进化」时根据你所点的分支决定物种。</div><div id="tiSpecies"></div><div id="tiHistory"></div></div>
+ <div id="treeInfo"><div id="tiTitle">选择一个方向开始演化</div><div id="tiSub">真实物种数据 · iNaturalist / NCBI</div><div id="tiCompat"></div><div id="tiImgWrap"><img id="tiImg" alt=""></div><div id="tiCredit"></div><div id="tiBody">点击节点会消耗 💠 技能点、增加右上角进化值，并在点击「进化」时根据你所点的分支决定物种。</div><div id="tiSpecies"></div><div id="tiHistory"></div></div>
+ <div id="uniPanel">
+  <div id="uniHead"><b>🌐 万能进化图</b><span id="uniProg">0 / 38</span><button id="uniClose" aria-label="收起万能进化图">×</button></div>
+  <div id="uniHint">不受任何演化方向限制：无论选了哪条主支线，这里的节点始终可以点亮。</div>
+  <div id="uniInfo">点击节点消耗 💠 技能点，获得永久万能加成。</div>
+  <div id="uniBody"></div>
+  <div id="uniSummary"></div>
+ </div>
  <button id="evoClose">返回地图</button>
  <button id="evoMutate">🧬 基因突变（💠5）</button>
 </div>
@@ -553,7 +591,7 @@ function climMul(f,key){
   if(f&&f.isPlayer){
     let adv=0;
     if(typeof pickedSpecial==="function"&&pickedSpecial("adapt")>0) adv=Math.max(adv,0.5);
-    adv=Math.max(adv,lin("adapt",0));
+    adv=Math.max(adv,lin("adapt",0),uni("adapt",0));
     if(adv>0) v=1+(v-1)*(1-Math.min(0.9,adv));
   }
   v*=weatherMul(key);
@@ -656,6 +694,82 @@ EVO_BIG_ORDER.forEach(function(big){
     }
   });
 });
+// ===== 演化兼容群与万能进化图 =====
+// 同一兼容群内的支线在演化史上属于同一大支，可同时探索；群外方向会被锁定变暗。
+const COMPAT_GROUPS={
+ animal_basal:{name:"动物·基干类群",big:"animal",clades:["porifera","cnidaria","platyhelminthes"],desc:"海绵、刺胞与扁形动物等早期动物支系。"},
+ animal_proto:{name:"动物·原口动物",big:"animal",clades:["annelida","mollusca","arthropoda"],desc:"环节动物、软体动物与节肢动物构成原口动物大支。"},
+ animal_deutero:{name:"动物·后口动物",big:"animal",clades:["echinodermata","chordata"],desc:"棘皮动物与脊索动物同属后口动物。"},
+ plant_algae:{name:"植物·藻类支系",big:"plant",clades:["chlorophyta","charophyta"],desc:"绿藻与轮藻是陆生植物的祖先近亲。"},
+ plant_land:{name:"植物·陆生植物",big:"plant",clades:["bryophyta","lycopodiopsida","polypodiopsida","pinopsida","liliopsida","magnoliopsida"],desc:"苔藓、石松、蕨类、裸子与被子植物。"},
+ microbe_pro:{name:"微生物·原核生物",big:"microbe",clades:["archaea","proteobacteria","firmicutes","actinobacteria","cyanobacteria"],desc:"古菌与主要细菌门类。"},
+ microbe_euk:{name:"微生物·真核微生物",big:"microbe",clades:["amoebozoa","ciliophora","fungi"],desc:"变形虫、纤毛虫与真菌。"},
+ virus_phage_plant:{name:"病毒·噬菌体与植物病毒",big:"virus",clades:["phage","tobamovirus"],desc:"感染细菌与植物的病毒支系。"},
+ virus_animal:{name:"病毒·动物病毒",big:"virus",clades:["orthomyxo","corona","retro","herpes","pox"],desc:"感染动物的主要RNA/DNA病毒类群。"},
+ virus_giant:{name:"病毒·巨型病毒",big:"virus",clades:["giant"],desc:"核质巨DNA病毒。"}
+};
+const CLADE_GROUP={}; Object.keys(COMPAT_GROUPS).forEach(function(g){ COMPAT_GROUPS[g].clades.forEach(function(k){ CLADE_GROUP[k]=g; }); });
+let committedGroup=null, commitCladeKey=null;
+const UNIVERSAL_GROUPS={
+ metab:{name:"代谢",icon:"⚡",color:"#ffd54f"},
+ structure:{name:"结构",icon:"🧱",color:"#8fe6ff"},
+ reproduction:{name:"繁殖",icon:"🧬",color:"#ff9e9e"},
+ adapt:{name:"适应",icon:"🌡",color:"#7ddc9a"},
+ motor:{name:"运动与感知",icon:"👁",color:"#8ecbff"},
+ survival:{name:"生存与免疫",icon:"🛡",color:"#ce93d8"},
+ special:{name:"万能核心",icon:"🌐",color:"#ffd54f"}
+};
+const UNIVERSAL_NODES=[
+ {id:"u_glycolysis",group:"metab",icon:"⚡",name:"糖酵解强化",cost:1,desc:"每秒回复 +0.03",mods:{regen:0.03}},
+ {id:"u_aerobic",group:"metab",icon:"🔥",name:"有氧呼吸",cost:2,desc:"最大生命 +6%",mods:{hp:1.06}},
+ {id:"u_photo",group:"metab",icon:"☀",name:"辅助光合",cost:2,desc:"每秒回复 +0.05",mods:{regen:0.05}},
+ {id:"u_chemo",group:"metab",icon:"🧪",name:"化能合成",cost:2,desc:"防御 +6%",mods:{def:1.06}},
+ {id:"u_nutrient",group:"metab",icon:"🍃",name:"营养富集",cost:2,desc:"繁殖 +6%",mods:{rep:1.06}},
+ {id:"u_energy",group:"metab",icon:"💥",name:"能量爆发",cost:3,desc:"攻击 +8%",mods:{atk:1.08}},
+ {id:"u_membrane",group:"structure",icon:"🧱",name:"细胞膜强化",cost:1,desc:"最大生命 +6%",mods:{hp:1.06}},
+ {id:"u_wall",group:"structure",icon:"🛡",name:"细胞壁加厚",cost:2,desc:"防御 +6%",mods:{def:1.06}},
+ {id:"u_cyto",group:"structure",icon:"🕸",name:"细胞骨架",cost:2,desc:"移速 +6%",mods:{speed:1.06}},
+ {id:"u_nucleus",group:"structure",icon:"🧬",name:"细胞核优化",cost:2,desc:"攻击速度 +6%",mods:{atkSpeed:1.06}},
+ {id:"u_mito",group:"structure",icon:"🔋",name:"线粒体共生",cost:3,desc:"最大生命 +8%，每秒回复 +0.04",mods:{hp:1.08,regen:0.04}},
+ {id:"u_er",group:"structure",icon:"🧶",name:"内质网扩张",cost:3,desc:"繁殖 +8%",mods:{rep:1.08}},
+ {id:"u_mitosis",group:"reproduction",icon:"✂",name:"有丝分裂优化",cost:1,desc:"繁殖 +6%",mods:{rep:1.06}},
+ {id:"u_meiosis",group:"reproduction",icon:"🧬",name:"减数分裂",cost:2,desc:"繁殖 +6%",mods:{rep:1.06}},
+ {id:"u_spore",group:"reproduction",icon:"🍂",name:"孢子形成",cost:2,desc:"防御 +4%，气候影响降低 8%",mods:{def:1.04,adapt:0.08}},
+ {id:"u_budding",group:"reproduction",icon:"💠",name:"出芽生殖",cost:3,desc:"每次分裂额外 +1 细胞",mods:{extraSplit:1}},
+ {id:"u_sex",group:"reproduction",icon:"💞",name:"有性重组",cost:3,desc:"繁殖 +10%",mods:{rep:1.10}},
+ {id:"u_polyploid",group:"reproduction",icon:"🧬",name:"多倍体化",cost:3,desc:"最大生命 +10%",mods:{hp:1.10}},
+ {id:"u_temp",group:"adapt",icon:"🌡",name:"温度耐受",cost:1,desc:"气候影响降低 10%",mods:{adapt:0.10}},
+ {id:"u_osmotic",group:"adapt",icon:"💧",name:"渗透调节",cost:2,desc:"气候影响降低 12%",mods:{adapt:0.12}},
+ {id:"u_antiox",group:"adapt",icon:"🛡",name:"抗氧化修复",cost:2,desc:"每秒回复 +0.04",mods:{regen:0.04}},
+ {id:"u_rad",group:"adapt",icon:"☢",name:"辐射修复",cost:2,desc:"最大生命 +6%",mods:{hp:1.06}},
+ {id:"u_cyst",group:"adapt",icon:"🌰",name:"休眠孢囊",cost:2,desc:"防御 +6%",mods:{def:1.06}},
+ {id:"u_extreme",group:"adapt",icon:"🔥",name:"极端环境适应",cost:3,desc:"气候影响降低 15%",mods:{adapt:0.15}},
+ {id:"u_chemotaxis",group:"motor",icon:"🧭",name:"趋化性",cost:1,desc:"移速 +5%",mods:{speed:1.05}},
+ {id:"u_flagella",group:"motor",icon:"💨",name:"鞭毛推进",cost:2,desc:"移速 +8%",mods:{speed:1.08}},
+ {id:"u_cilia",group:"motor",icon:"〰",name:"纤毛协调",cost:2,desc:"攻击速度 +6%",mods:{atkSpeed:1.06}},
+ {id:"u_eyespot",group:"motor",icon:"👁",name:"眼点感光",cost:2,desc:"攻击 +6%",mods:{atk:1.06}},
+ {id:"u_nerve",group:"motor",icon:"🧠",name:"神经网",cost:3,desc:"移速 +8%，攻击速度 +5%",mods:{speed:1.08,atkSpeed:1.05}},
+ {id:"u_group",group:"motor",icon:"🐟",name:"群体协同",cost:3,desc:"繁殖 +6%，防御 +4%",mods:{rep:1.06,def:1.04}},
+ {id:"u_restr",group:"survival",icon:"✂",name:"限制酶系统",cost:1,desc:"防御 +5%",mods:{def:1.05}},
+ {id:"u_rnai",group:"survival",icon:"🧬",name:"RNA干扰",cost:2,desc:"防御 +6%",mods:{def:1.06}},
+ {id:"u_apop",group:"survival",icon:"🧹",name:"细胞凋亡",cost:2,desc:"每秒回复 +0.04",mods:{regen:0.04}},
+ {id:"u_phago",group:"survival",icon:"🦠",name:"吞噬溶酶体",cost:3,desc:"击杀回复 0.15 生命",mods:{lifesteal:0.15}},
+ {id:"u_repair",group:"survival",icon:"🩹",name:"胞膜修复",cost:3,desc:"每秒回复 +0.07",mods:{regen:0.07}},
+ {id:"u_symbio",group:"survival",icon:"🤝",name:"共生免疫",cost:4,desc:"最大生命 +10%，击杀回复 0.10 生命",mods:{hp:1.10,lifesteal:0.10}},
+ {id:"u_gene_transfer",group:"special",icon:"🔁",name:"基因水平转移",cost:4,desc:"此后每次点亮生命树节点额外获得 1 点进化值",mods:{evoBonus:1}},
+ {id:"u_niche",group:"special",icon:"🌍",name:"生态位扩张",cost:5,desc:"此后每次击杀敌人额外获得 1 点技能点",mods:{skillBonus:1}}
+];
+const UNI_MILESTONES=[{n:6,sp:2,evo:10},{n:12,sp:3,evo:15},{n:18,sp:4,evo:20},{n:24,sp:5,evo:25},{n:30,sp:6,evo:30},{n:38,sp:8,evo:40}];
+let uniMilestoneIdx=0;
+let universalPicked={};
+let universalMods={hp:1,atk:1,def:1,speed:1,rep:1,atkSpeed:1,regen:0,lifesteal:0,adapt:0,extraSplit:0,evoBonus:0,skillBonus:0};
+function recalcUniversalBonuses(){
+  const b={hp:1,atk:1,def:1,speed:1,rep:1,atkSpeed:1,regen:0,lifesteal:0,adapt:0,extraSplit:0,evoBonus:0,skillBonus:0};
+  for(const n of UNIVERSAL_NODES){ if(!universalPicked[n.id]) continue; for(const k in n.mods){ if(k==="hp"||k==="atk"||k==="def"||k==="speed"||k==="rep"||k==="atkSpeed") b[k]*=n.mods[k]; else b[k]+=n.mods[k]; } }
+  universalMods=b;
+}
+function uni(key,def){ return universalMods[key]!=null?universalMods[key]:def; }
+function skillPointGain(){ return 1+Math.round(uni("skillBonus",0)); }
 let picked={};
 function pickedSpecial(tag){ let n=0; for(const s of EVO_NODES){ if(s.special===tag&&picked[s.id]) n++; } return n; }
 const DIRS={
@@ -758,10 +872,10 @@ function speciesBuffActive(id){ return speciesBuff.id===id&&speciesBuff.t>0; }
 
 // ===== 战斗属性与细胞生成 =====
 function formStageOf(f){ return f.isPlayer?stage:(f.stage||0); }
-function attackCd(f){ const spd=Math.max(0.5,f.traits.speed||1); let cd=Math.max(0.26,0.66/Math.pow(spd,0.55)); if(f.isPlayer) cd/=Math.max(0.5,lin("atkSpeed",1)); return Math.max(0.18,cd); }
+function attackCd(f){ const spd=Math.max(0.5,f.traits.speed||1); let cd=Math.max(0.26,0.66/Math.pow(spd,0.55)); if(f.isPlayer) cd/=Math.max(0.5,lin("atkSpeed",1)*uni("atkSpeed",1)); return Math.max(0.18,cd); }
 function cellMaxHp(f){
   let hp=1.6+Math.max(0,f.traits.def-1)*1.5+formStageOf(f)*0.25;
-  if(f.isPlayer) hp*=lin("hp",1);
+  if(f.isPlayer) hp*=lin("hp",1)*uni("hp",1);
   if(f.isBoss) hp*=2.4;
   if((f.isPlayer&&hasMut("thick_membrane"))||(!f.isPlayer&&enemyHasMut(f,"thick_membrane"))) hp*=1.25;
   return hp;
@@ -771,9 +885,9 @@ function calcDamage(att,def){
   let base=0.6+att.traits.atk*0.55;
   base*=1+formStageOf(att)*0.06;
   base*=climMul(att,"atkMul");
-  if(att.isPlayer){ base*=lin("atk",1); if(rageT>0) base*=2; if(speciesBuffActive("pounce")) base*=1.35; }
+  if(att.isPlayer){ base*=lin("atk",1)*uni("atk",1); if(rageT>0) base*=2; if(speciesBuffActive("pounce")) base*=1.35; }
   let reduction=Math.max(0.4,(1+(def.traits.def-1)*0.45)*climMul(def,"defMul"));
-  if(def.isPlayer) reduction*=lin("def",1);
+  if(def.isPlayer) reduction*=lin("def",1)*uni("def",1);
   let dmg=base/reduction;
   if(def.isPlayer && shieldT>0) dmg*=0.15;
   return Math.max(0.12,dmg);
@@ -815,6 +929,7 @@ function init(){
   factions=[]; playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; evoFlash=0; EXTINCT=false;
   hitFx=[]; floaters=[]; fxRings=[]; sparks=[]; shieldT=0; rageT=0; freezeT=0; speciesSkillCd=0; speciesBuff={id:null,t:0,max:0}; abilityZones=[];
   resetWeather();
+  universalPicked={}; uniMilestoneIdx=0; recalcUniversalBonuses(); committedGroup=null; commitCladeKey=null;
   epochIndex=0; epochCheckT=0; boss=null; bossKills=0; bossSpawnT=38; updateEvoMeter&&updateEvoMeter();
   player=mkFaction(0,"你","#5ce1f0",0,0,true); player.climate=climateAtWorld(0,0); factions.push(player); spawnCells(player,14); seedNutrients();
   nextFactionId=1; enemySpawnT=10+Math.random()*10; regionT=0;
@@ -825,7 +940,7 @@ function init(){
 function doSplit(f,n){
   for(let i=0;i<n;i++){ if(!f.cells.length) break; const c=f.cells[Math.floor(Math.random()*f.cells.length)]; if(c) f.cells.push(newCell(f,c.x+(Math.random()-.5)*30,c.y+(Math.random()-.5)*30)); }
 }
-function splitCount(f){ let n=Math.max(1,Math.round((f.isPlayer?2:1)*f.traits.rep*(f.isPlayer?lin("rep",1):1))); if(f.isPlayer){ if(hasMut("extra_nucleus")) n+=1; if(pickedSpecial("extraSplit")>0) n+=1; n+=Math.round(lin("extraSplit",0)); } else if(enemyHasMut(f,"extra_nucleus")) n+=1; return n; }
+function splitCount(f){ let n=Math.max(1,Math.round((f.isPlayer?2:1)*f.traits.rep*(f.isPlayer?lin("rep",1)*uni("rep",1):1))); if(f.isPlayer){ if(hasMut("extra_nucleus")) n+=1; if(pickedSpecial("extraSplit")>0) n+=1; n+=Math.round(lin("extraSplit",0))+Math.round(uni("extraSplit",0)); } else if(enemyHasMut(f,"extra_nucleus")) n+=1; return n; }
 function manualSplit(){ if(paused||EXTINCT)return; doSplit(player,splitCount(player)); playSfx("split"); addSparks(player.x,player.y,"#8fe6ff",8); updateHud(); }
 document.getElementById("btnSplit").onclick=manualSplit;
 document.getElementById("btnPause").onclick=()=>{ paused=!paused; document.getElementById("btnPause").textContent=paused?"▶ 继续":"⏸ 暂停"; };
@@ -842,7 +957,7 @@ function restartRun(){
   mutModalOpen=false; const mm=document.getElementById("mutModal"); if(mm) mm.style.display="none";
   evoOpen=false; if(evoEl) evoEl.style.display="none"; codexOpen=false; const cm=document.getElementById("codexModal"); if(cm) cm.style.display="none";
   playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; skillPts=0; kills=0; evoFlash=0; paused=false; timeScale=1; zoomMul=1; EXTINCT=false; setJoystick(0,0,false); moveVec.x=0; moveVec.y=0;
-  evolutionValue=0; evolutionCount=0; playerSpecies=null; evolutionHistory=[]; discoveredSpecies={}; treeViewInit=false; treeSelected=null; treeHover=null;
+  evolutionValue=0; evolutionCount=0; playerSpecies=null; evolutionHistory=[]; discoveredSpecies={}; universalPicked={}; uniMilestoneIdx=0; recalcUniversalBonuses(); committedGroup=null; commitCladeKey=null; treeViewInit=false; treeSelected=null; treeHover=null;
   mutations=[]; activeCooldowns={}; shieldT=0; rageT=0; freezeT=0; hitFx=[]; floaters=[]; fxRings=[]; sparks=[]; lastHudHtml="";
   document.getElementById("btnSpeed").textContent="⏩ 时间 ×1";
   document.getElementById("btnPause").textContent="⏸ 暂停";
@@ -875,21 +990,28 @@ function nodeRevealed(nd){
   if(nd.id==="root"||nd.kind==="gate") return true;
   return !!(nd.parent&&picked[nd.parent]);
 }
+function nodeIncompatible(nd){
+  if(!committedGroup||!nd) return false;
+  if(nd.kind==="root") return false;
+  if(nd.kind==="gate") return COMPAT_GROUPS[committedGroup].big!==nd.big;
+  if(nd.big&&nd.cladeKey) return CLADE_GROUP[nd.cladeKey]!==committedGroup;
+  return false;
+}
 function nodeClickable(nd){
-  if(!nd||nd.id==="root"||picked[nd.id]) return false;
+  if(!nd||nd.id==="root"||picked[nd.id]||nodeIncompatible(nd)) return false;
   if(nd.kind==="gate") return true;
   return !!(nd.parent&&picked[nd.parent]);
 }
 function nodeWeight(nd){ return nd.kind==="clade"?3:nd.kind==="tertiary"?2:nd.kind==="gate"?2:1; }
 function determineEvolutionOutcome(){
   const bigScore={};
-  for(const id in picked){ if(!picked[id]) continue; const nd=EVO_NODE_MAP[id]; if(!nd||!nd.big) continue; bigScore[nd.big]=(bigScore[nd.big]||0)+(nd.kind==="gate"?2:1); }
+  for(const id in picked){ if(!picked[id]) continue; const nd=EVO_NODE_MAP[id]; if(!nd||!nd.big||nodeIncompatible(nd)) continue; bigScore[nd.big]=(bigScore[nd.big]||0)+(nd.kind==="gate"?2:1); }
   let big=null, best=-1;
-  for(const b of EVO_BIG_ORDER){ const sc=bigScore[b]||0; if(sc>best){ best=sc; big=b; } }
+  for(const b of EVO_BIG_ORDER){ if(committedGroup&&COMPAT_GROUPS[committedGroup].big!==b) continue; const sc=bigScore[b]||0; if(sc>best){ best=sc; big=b; } }
   if(!big||best<=0) return null;
   const bd=EVO_DATA[big];
   const cladeScore={};
-  for(const id in picked){ if(!picked[id]) continue; const nd=EVO_NODE_MAP[id]; if(!nd||nd.big!==big||!nd.cladeKey) continue; cladeScore[nd.cladeKey]=(cladeScore[nd.cladeKey]||0)+nodeWeight(nd); }
+  for(const id in picked){ if(!picked[id]) continue; const nd=EVO_NODE_MAP[id]; if(!nd||nd.big!==big||!nd.cladeKey||nodeIncompatible(nd)) continue; cladeScore[nd.cladeKey]=(cladeScore[nd.cladeKey]||0)+nodeWeight(nd); }
   let ck=null, cb=-1;
   for(const cl of bd.clades){ const sc=cladeScore[cl.key]||0; if(sc>cb){ cb=sc; ck=cl.key; } }
   if(!ck) ck=bd.clades[0].key;
@@ -932,6 +1054,7 @@ function photoCaption(cl){
 }
 function showTreeInfo(nd){
   treeSelected=nd; if(!nd) return;
+  updateCommitInfo();
   const ti=document.getElementById("tiTitle"), sub=document.getElementById("tiSub"), body=document.getElementById("tiBody"), sp=document.getElementById("tiSpecies");
   const wrap=document.getElementById("tiImgWrap"), img=document.getElementById("tiImg"), cred=document.getElementById("tiCredit");
   wrap.style.display="none"; cred.style.display="none"; sp.innerHTML="";
@@ -943,7 +1066,7 @@ function showTreeInfo(nd){
   }
   if(nd.kind==="root"){
     ti.textContent="🧫 原始细胞"; sub.textContent="生命之树起点 · 共 613 个节点";
-    body.textContent=nd.desc+" 初始只显示 4 个可点击的大方向；点击后会在后面逐步延伸出 8 条主支、3 条亚支和 5 个真实物种节点。右上角「全览」可查看整棵 613 节点巨树。";
+    body.textContent=nd.desc+" 初始只显示 4 个可点击的大方向；点击后会在后面逐步延伸出 8 条主支、3 条亚支和 5 个真实物种节点。点击任一主支线后会确立演化方向，不兼容方向将变暗并锁定；右侧「🌐 万能进化图」的 38 个节点在任何情况下都可点亮。右上角「全览」可查看整棵 613 节点巨树。";
     return;
   }
   if(nd.kind==="gate"){
@@ -973,6 +1096,87 @@ function showTreeInfo(nd){
     return "<div class=\"spRow"+(on?" picked":"")+"\">"+(on?"✦ ":"")+(i+1)+". <b>"+(s.common||s.sci)+"</b>"+(s.common?" · "+s.sci:"")+(s.count?" · "+s.count+" 次":"")+(cur?" ← 当前":"")+"</div>";
   }).join("");
 }
+function compatCladeNames(g){
+  const gd=COMPAT_GROUPS[g]; if(!gd) return "";
+  const bd=EVO_DATA[gd.big];
+  return gd.clades.map(function(k){ const cl=bd.clades.find(function(c){return c.key===k;}); return cl?cl.zh:k; }).join("、");
+}
+function updateCommitInfo(){
+  const ci=document.getElementById("commitInfo"), tc=document.getElementById("tiCompat");
+  if(ci){
+    if(!committedGroup){ ci.textContent="🧭 尚未确立演化方向 · 点击任一主支线后锁定不兼容方向"; ci.className=""; }
+    else { const g=COMPAT_GROUPS[committedGroup]; ci.textContent="🧭 已确立："+g.name+" · 兼容 "+g.clades.length+" 条支线"; ci.className="locked"; }
+  }
+  if(tc){
+    if(!committedGroup){
+      const cg=treeSelected&&treeSelected.cladeKey?CLADE_GROUP[treeSelected.cladeKey]:null;
+      if(cg){ const gd=COMPAT_GROUPS[cg]; tc.textContent="🧭 所属兼容群："+gd.name+"（"+compatCladeNames(cg)+"）。点击后将锁定其他不兼容方向。"; }
+      else tc.textContent="🧭 尚未确立演化方向：点击任一主支线后，不兼容方向会变暗并锁定。";
+      tc.className="";
+    }
+    else { const g=COMPAT_GROUPS[committedGroup]; const bad=treeSelected&&nodeIncompatible(treeSelected); tc.textContent=bad?("⛔ 与当前演化方向「"+g.name+"」不兼容，无法点亮；右侧万能进化图始终可点。"):("🧭 已确立："+g.name+" · 兼容支线："+compatCladeNames(committedGroup)); tc.className=bad?"bad":""; }
+  }
+}
+function universalSummaryText(){
+  const parts=[];
+  const mul=[["hp","生命"],["atk","攻击"],["def","防御"],["speed","移速"],["rep","繁殖"],["atkSpeed","攻速"]];
+  for(const m of mul){ const v=uni(m[0],1); if(v>1.001) parts.push(m[1]+"×"+v.toFixed(2)); }
+  if(uni("regen",0)>0) parts.push("回复+"+uni("regen",0).toFixed(2));
+  if(uni("lifesteal",0)>0) parts.push("击杀回复+"+uni("lifesteal",0).toFixed(2));
+  if(uni("adapt",0)>0) parts.push("气候适应 "+Math.round(uni("adapt",0)*100)+"%");
+  if(uni("extraSplit",0)>0) parts.push("分裂+"+Math.round(uni("extraSplit",0))+"细胞");
+  if(uni("evoBonus",0)>0) parts.push("节点进化值+"+Math.round(uni("evoBonus",0)));
+  if(uni("skillBonus",0)>0) parts.push("击杀技能点+"+Math.round(uni("skillBonus",0)));
+  return parts.length?("当前万能加成："+parts.join(" · ")):"尚未获得万能加成。";
+}
+function renderUniversalPanel(){
+  const body=document.getElementById("uniBody"); if(!body) return;
+  const found=UNIVERSAL_NODES.filter(function(n){return !!universalPicked[n.id];}).length;
+  const nextMile=UNI_MILESTONES[uniMilestoneIdx];
+  const prog=document.getElementById("uniProg"); if(prog) prog.textContent=found+" / "+UNIVERSAL_NODES.length+(nextMile?" · 下一里程碑 "+nextMile.n:" · 全部达成");
+  body.innerHTML="";
+  for(const gid of Object.keys(UNIVERSAL_GROUPS)){
+    const g=UNIVERSAL_GROUPS[gid], nodes=UNIVERSAL_NODES.filter(function(n){return n.group===gid;});
+    const gw=document.createElement("div"); gw.className="uniGroup"; gw.style.setProperty("--ug",g.color);
+    const gh=document.createElement("div"); gh.className="uniGroupHead"; gh.textContent=g.icon+" "+g.name; gw.appendChild(gh);
+    const nb=document.createElement("div"); nb.className="uniNodes";
+    for(const n of nodes){
+      const on=!!universalPicked[n.id];
+      const b=document.createElement("button"); b.type="button"; b.className="uniNode"+(on?" on":""); b.style.setProperty("--ug",g.color); b.title=n.desc;
+      const t=document.createElement("span"); t.textContent=n.icon+" "+n.name;
+      const tag=document.createElement("span"); tag.className="uc"; tag.textContent=on?" ✓":" 💠"+n.cost;
+      b.appendChild(t); b.appendChild(tag);
+      b.onclick=function(){ handleUniversalClick(n); };
+      b.onmouseenter=function(){ const inf=document.getElementById("uniInfo"); if(inf) inf.textContent=n.icon+" "+n.name+"（"+(on?"已点亮":"💠"+n.cost)+"）："+n.desc; };
+      b.onmouseleave=function(){ const inf=document.getElementById("uniInfo"); if(inf) inf.textContent="点击节点消耗 💠 技能点，获得永久万能加成。"; };
+      nb.appendChild(b);
+    }
+    gw.appendChild(nb); body.appendChild(gw);
+  }
+  const sum=document.getElementById("uniSummary"); if(sum) sum.textContent=universalSummaryText();
+}
+function handleUniversalClick(n){
+  if(!n) return;
+  if(universalPicked[n.id]){ playSfx("click"); showToast(n.icon+" "+n.name+" 已点亮："+n.desc); return; }
+  if(skillPts<n.cost){ playSfx("click"); showToast("技能点不足：万能节点需要 💠"+n.cost+"，击败敌人可获得技能点"); return; }
+  skillPts-=n.cost; universalPicked[n.id]=1; recalcUniversalBonuses();
+  playSfx("purchase");
+  const inf=document.getElementById("uniInfo"); if(inf) inf.textContent="已点亮 "+n.icon+" "+n.name+"："+n.desc;
+  showToast("🌐 万能进化："+n.name+" — "+n.desc,2800);
+  const found=Object.keys(universalPicked).length;
+  while(uniMilestoneIdx<UNI_MILESTONES.length&&found>=UNI_MILESTONES[uniMilestoneIdx].n){
+    const ms=UNI_MILESTONES[uniMilestoneIdx++]; skillPts+=ms.sp; evolutionValue+=ms.evo;
+    playSfx("epoch"); addSparks(player.x,player.y,"#ffd54f",30);
+    showToast("🌐 万能图里程碑 "+ms.n+" 节点：奖励 💠"+ms.sp+"、进化值+"+ms.evo,3600);
+  }
+  updateHud(); renderUniversalPanel(); updateCommitInfo(); updateEvoMeter();
+}
+function toggleUniPanel(){
+  const p=document.getElementById("uniPanel"); if(!p) return;
+  if(W<=640){ p.classList.remove("hidden"); p.classList.toggle("open"); }
+  else { p.classList.remove("open"); p.classList.toggle("hidden"); }
+}
+function closeUniPanel(){ const p=document.getElementById("uniPanel"); if(!p) return; p.classList.remove("open"); p.classList.add("hidden"); }
 function treeResetView(){
   treeView.cx=0; treeView.cy=0;
   treeView.zoom=Math.max(0.52,Math.min(0.95,Math.min(W,H)/900));
@@ -994,7 +1198,7 @@ function treeNodeAt(sx,sy){
   const z=treeView.zoom, wx=treeView.cx+(sx-W/2)/z, wy=treeView.cy+(sy-H/2)/z;
   let best=null,bestD=1e9;
   for(const nd of EVO_NODES){
-    if(!nodeRevealed(nd)) continue;
+    if(!nodeRevealed(nd)||nodeIncompatible(nd)) continue;
     const rr=Math.max(nd.r*1.5,(nd.kind==="gate"?18:nd.kind==="clade"?12:nd.kind==="tertiary"?10:8)/z);
     const dx=nd.x-wx, dy=nd.y-wy;
     if(Math.abs(dx)<=rr&&Math.abs(dy)<=rr){ const d=Math.hypot(dx,dy); if(d<bestD){ bestD=d; best=nd; } }
@@ -1012,12 +1216,12 @@ function drawTree(){
   const ghostA=Math.max(0.42,Math.min(1,1.12-z*0.5));
   for(const nd of EVO_NODES){ if(!nd.parent) continue; const p=EVO_NODE_MAP[nd.parent]; if(!p) continue;
     const dx=nd.x-p.x, dy=nd.y-p.y, len=Math.hypot(dx,dy)||1, bend=(nd.kind==="species"?5:nd.kind==="tertiary"?9:13)*evoJitter(nd.id+"bend");
-    eg.strokeStyle=rgbaStr(nd.color,0.095*ghostA); eg.lineWidth=1.35/z; eg.beginPath(); eg.moveTo(p.x,p.y); eg.quadraticCurveTo((p.x+nd.x)/2-dy/len*bend,(p.y+nd.y)/2+dx/len*bend,nd.x,nd.y); eg.stroke();
+    eg.strokeStyle=nodeIncompatible(nd)?"rgba(100,115,130,.035)":rgbaStr(nd.color,0.095*ghostA); eg.lineWidth=1.35/z; eg.beginPath(); eg.moveTo(p.x,p.y); eg.quadraticCurveTo((p.x+nd.x)/2-dy/len*bend,(p.y+nd.y)/2+dx/len*bend,nd.x,nd.y); eg.stroke();
   }
   for(const nd of EVO_NODES){ if(nodeRevealed(nd)) continue; eg.fillStyle=rgbaStr(nd.color,0.34*ghostA); eg.beginPath(); eg.arc(nd.x,nd.y,Math.max(2.0/z,nd.r*0.45),0,TAU); eg.fill(); }
   // 已显现的连线
   for(const nd of EVO_NODES){
-    if(!nd.parent||!nodeRevealed(nd)) continue; const p=EVO_NODE_MAP[nd.parent]; if(!p) continue;
+    if(!nd.parent||!nodeRevealed(nd)||nodeIncompatible(nd)) continue; const p=EVO_NODE_MAP[nd.parent]; if(!p) continue;
     const on=!!picked[nd.id], avail=nodeClickable(nd); if(!on&&!avail) continue;
     const dx=nd.x-p.x, dy=nd.y-p.y, len=Math.hypot(dx,dy)||1, bend=(nd.kind==="species"?5:nd.kind==="tertiary"?9:13)*evoJitter(nd.id+"bend");
     eg.strokeStyle=on?rgbaStr(nd.color,.8):rgbaStr(nd.color,.30); eg.lineWidth=(on?2.1:1.25)/z;
@@ -1025,6 +1229,14 @@ function drawTree(){
   }
   // 已显现节点
   for(const nd of EVO_NODES){
+    if(nodeIncompatible(nd)){
+      const rr=Math.max(2.2/z,nd.r*0.72);
+      eg.save(); eg.globalAlpha=0.64; eg.fillStyle="#3f4c57"; eg.beginPath(); eg.arc(nd.x,nd.y,rr,0,TAU); eg.fill(); eg.strokeStyle="rgba(150,170,185,.35)"; eg.lineWidth=1/z; eg.stroke();
+      if(nd.kind==="gate"&&nd.icon){ eg.font=(18/z)+"px system-ui"; eg.textAlign="center"; eg.textBaseline="middle"; eg.fillStyle="rgba(190,205,215,.42)"; eg.fillText(nd.icon,nd.x,nd.y+0.5/z); }
+      const showInc=treeSelected===nd||treeHover===nd||(z>0.8&&(nd.kind==="gate"||nd.kind==="clade"));
+      if(showInc){ const lab=nd.kind==="species"?((nd.common&&nd.common.length<=20?nd.common:nd.sci)||""):(nd.label||""); if(lab){ eg.font=(nd.kind==="gate"?12:10)/z+"px system-ui"; eg.textAlign="center"; eg.textBaseline="top"; const txt="⊘ "+(lab.length>24?lab.slice(0,23)+"…":lab); const ty=nd.y+rr+4/z; eg.lineWidth=3/z; eg.strokeStyle="rgba(2,8,14,.85)"; eg.strokeText(txt,nd.x,ty); eg.fillStyle="#7f909c"; eg.fillText(txt,nd.x,ty); } }
+      eg.restore(); continue;
+    }
     if(!nodeRevealed(nd)) continue;
     const on=!!picked[nd.id], avail=nodeClickable(nd), isRoot=nd.kind==="root", isGate=nd.kind==="gate", isClade=nd.kind==="clade", isSpecies=nd.kind==="species";
     const pulse=avail?(1+0.09*Math.sin(treeAnimT*4)):1; const rr=nd.r*(isGate?1.12:1)*pulse;
@@ -1046,6 +1258,7 @@ function drawTree(){
   }
   for(const mark of [treeHover,treeSelected]){
     if(!mark) continue;
+    if(nodeIncompatible(mark)){ if(mark!==treeSelected) continue; eg.save(); eg.setLineDash([5/z,4/z]); eg.beginPath(); eg.arc(mark.x,mark.y,Math.max(9/z,mark.r*1.6),0,TAU); eg.strokeStyle="rgba(255,120,120,.65)"; eg.lineWidth=1.5/z; eg.stroke(); eg.restore(); continue; }
     if(!nodeRevealed(mark)){
       if(mark!==treeSelected) continue;
       eg.save(); eg.setLineDash([4/z,4/z]); eg.beginPath(); eg.arc(mark.x,mark.y,Math.max(8/z,mark.r*1.5),0,TAU); eg.strokeStyle="rgba(255,213,79,.75)"; eg.lineWidth=1.4/z; eg.stroke(); eg.restore();
@@ -1060,15 +1273,21 @@ function drawTree(){
 function handleTreeClick(nd){
   showTreeInfo(nd);
   if(!nd||nd.id==="root") return;
+  if(nodeIncompatible(nd)&&!picked[nd.id]){ playSfx("click"); showToast("⛔ 该方向与当前演化路径不兼容，已锁定；可在右侧万能进化图中继续强化"); drawTree(); return; }
   if(picked[nd.id]){ playSfx("click"); drawTree(); return; }
   if(!nodeClickable(nd)){ playSfx("click"); showToast("需要先点亮前置节点"); drawTree(); return; }
   if(skillPts<nd.cost){ playSfx("click"); showToast("技能点不足：需要 💠"+nd.cost+"，击败敌人可获得技能点"); drawTree(); return; }
   skillPts-=nd.cost; picked[nd.id]=1;
   if(nd.kind==="species") discoverSpecies(nd.big,nd.cladeKey,nd.speciesIdx);
   if(nd.trait&&nd.bonus) player.traits[nd.trait]+=nd.bonus;
-  evolutionValue+=nd.evo||0;
+  evolutionValue+=(nd.evo||0)+Math.round(uni("evoBonus",0));
   if(nd.kind==="gate") showToast("开启 "+nd.label+" 演化支：8 条主支已展开");
-  else if(nd.kind==="clade") showToast("展开 "+nd.label+"：3 条亚支与真实物种已可见");
+  else if(nd.kind==="clade"){
+    if(!committedGroup&&CLADE_GROUP[nd.cladeKey]){
+      committedGroup=CLADE_GROUP[nd.cladeKey]; commitCladeKey=nd.cladeKey; updateCommitInfo();
+      showToast("🧭 已确立演化方向："+nd.label+" · 兼容群「"+COMPAT_GROUPS[committedGroup].name+"」；不兼容方向已变暗",3800);
+    } else showToast("展开 "+nd.label+"：3 条亚支与真实物种已可见");
+  }
   playSfx("purchase"); updateHud(); updateTreeUi(); updateEvoMeter(); drawTree();
 }
 function showSpeciesModal(out){
@@ -1110,6 +1329,7 @@ function openEvo(){
   evoEl.style.display="block"; evoCv.width=W; evoCv.height=H;
   if(!treeViewInit) treeResetView(); else drawTree();
   if(!treeSelected) showTreeInfo(evoRoot); else showTreeInfo(treeSelected);
+  renderUniversalPanel(); updateCommitInfo();
   updateTreeUi(); treeLastDraw=0;
   if(!treeLoopRunning){ treeLoopRunning=true; requestAnimationFrame(treeTick); }
 }
@@ -1182,6 +1402,8 @@ evoCv.addEventListener("pointercancel",treePointerEnd);
  document.getElementById("treeZoomOut").onclick=()=>{ treeZoomAt(W/2,H/2,0.8); drawTree(); };
  document.getElementById("treeFit").onclick=treeFit;
  document.getElementById("treeRootBtn").onclick=treeResetView;
+document.getElementById("btnUni").onclick=toggleUniPanel;
+document.getElementById("uniClose").onclick=closeUniPanel;
  updateEvoMeter();
 
 // ===== 搜索定位 + 生命图鉴 =====
@@ -1192,7 +1414,8 @@ function treeFocusNode(nd){
   treeView.cx=nd.x; treeView.cy=nd.y;
   treeView.zoom=Math.max(1.25,Math.min(2.2,1.35+nd.r*0.03));
   treeHover=nd; treeSelected=nd; showTreeInfo(nd); drawTree();
-  if(!nodeRevealed(nd)) showToast("已定位到未解锁节点：先点亮它的前置支线");
+  if(nodeIncompatible(nd)) showToast("⛔ 该方向与当前演化路径不兼容，已锁定；可在万能进化图中继续点亮");
+  else if(!nodeRevealed(nd)) showToast("已定位到未解锁节点：先点亮它的前置支线");
   else if(!picked[nd.id]&&nodeClickable(nd)) showToast("已定位到可点亮节点");
   else if(picked[nd.id]) showToast("已定位到已点亮节点");
 }
@@ -1210,7 +1433,7 @@ function searchTreeNodes(q){
       if(nd.kind==="species"){ text+=(" "+(nd.common||"")+" "+(nd.sci||"")).toLowerCase(); title=nd.common||nd.sci||nd.label||""; sub=(nd.sci&&nd.common?nd.sci+" · ":"")+cl.zh+" · 物种"; }
       else { title=cl.zh; sub=cl.latin+" · 主支线 · "+cl.era; }
     }
-    if(text.indexOf(query)>=0) res.push({nd:nd,title:title,sub:sub});
+    if(text.indexOf(query)>=0){ if(nodeIncompatible(nd)) sub+=" · ⛔ 不兼容锁定"; res.push({nd:nd,title:title,sub:sub}); }
   }
   const order={species:0,clade:1,gate:2};
   res.sort(function(a,b){ return (order[a.nd.kind]||9)-(order[b.nd.kind]||9); });
@@ -1266,6 +1489,8 @@ function renderCodexDetail(sel){
   let html="<div class=\"cxdTitle\">"+escHtml(cl.zh)+"</div><div class=\"cxdSub\">"+escHtml(cl.latin+" · "+cl.era+" · 来源："+(cl.source||""))+"</div>";
   html+="<div class=\"cxdTop\">"+(cl.img?("<img class=\"cxdImg\" src=\""+cl.img+"\" alt=\"\">"):"")+"<div><div class=\"cxdDesc\">"+escHtml(cl.desc)+"</div>"+(tr?("<div class=\"cxdTrait\">"+escHtml(tr.icon+" "+tr.name+" — "+tr.desc)+"</div>"):"")+"</div></div>";
   if(cl.img) html+="<div class=\"cxdCredit\">代表照片："+escHtml(photoCaption(cl))+"</div>";
+  const cg=CLADE_GROUP[cl.key];
+  if(cg){ const gd=COMPAT_GROUPS[cg]; const locked=!!(committedGroup&&committedGroup!==cg); html+="<div class=\"cxdSub\">🧭 兼容群："+escHtml(gd.name)+"（"+escHtml(compatCladeNames(cg))+"）"+(locked?" · ⛔ 当前演化方向不兼容":"")+"</div>"; }
   html+="<div class=\"cxdSub\">本支线图鉴进度："+discCount+" / "+cl.species.length+" · 点击物种可定位到生命之树节点</div><div class=\"cxSpecies\">";
   for(const o of list){
     const s=o.s, idx=o.i, key=speciesDiscoveryKey(big,cl.key,idx), disc=!!discoveredSpecies[key];
@@ -1412,7 +1637,7 @@ function killEnemiesInRadius(radius,dmg){
     for(const c of f.cells){ if(c.dead) continue;
       if(Math.hypot(c.x-player.x,c.y-player.y)<=radius){
         total++; c.hp-=dmg; c.hitT=0.2;
-        if(c.hp<=0){ c.dead=true; killed++; kills++; skillPts++; addFloater(c.x,c.y,"+1💠","#8fe6ff"); }
+        if(c.hp<=0){ c.dead=true; killed++; kills++; skillPts+=skillPointGain(); addFloater(c.x,c.y,"+1💠","#8fe6ff"); }
       }
     }
     f.cells=f.cells.filter(c=>!c.dead);
@@ -1429,7 +1654,7 @@ function abilityHit(cx,cy,radius,mult,color,opts){
     total++; hitFacs.add(t.f);
     const dmg=calcDamage(player,t.f)*(mult||1); t.c.hp-=dmg; t.c.hitT=0.22;
     hitFx.push({x:t.c.x,y:t.c.y,color:color||"#ffb74d",life:0.3,maxLife:0.3});
-    if(t.c.hp<=0&&!t.c.dead){ t.c.dead=true; killed++; kills++; skillPts++; playSfx("kill"); addSparks(t.c.x,t.c.y,color||"#ffd54f",6); addFloater(t.c.x,t.c.y,"+1💠","#8fe6ff"); if(nutrients.length<46) spawnNutrient(t.c.x,t.c.y,"small"); }
+    if(t.c.hp<=0&&!t.c.dead){ t.c.dead=true; killed++; kills++; skillPts+=skillPointGain(); playSfx("kill"); addSparks(t.c.x,t.c.y,color||"#ffd54f",6); addFloater(t.c.x,t.c.y,"+1💠","#8fe6ff"); if(nutrients.length<46) spawnNutrient(t.c.x,t.c.y,"small"); }
   }
   if(opts.stun){ for(const f of hitFacs){ if(f.cells.length) f.stunT=Math.max(f.stunT||0,opts.stun); } }
   for(const f of hitFacs){ f.cells=f.cells.filter(function(c){return !c.dead;}); }
@@ -1493,7 +1718,7 @@ function step(dt){
   for(const f of factions){
     if(!f.cells.length) continue;
     let regen=(f.climate?f.climate.regen:0)+weatherRegen();
-    if(f.isPlayer){ if(hasMut("photosynthesis")) regen+=0.12; if(pickedSpecial("regen")>0) regen+=0.10; regen+=lin("regen",0); if(speciesBuffActive("photosynth")) regen+=0.18; }
+    if(f.isPlayer){ if(hasMut("photosynthesis")) regen+=0.12; if(pickedSpecial("regen")>0) regen+=0.10; regen+=lin("regen",0)+uni("regen",0); if(speciesBuffActive("photosynth")) regen+=0.18; }
     else if(enemyHasMut(f,"photosynthesis")) regen+=0.12;
     if(regen>0){ for(const c of f.cells){ if(c.hp<c.maxHp) c.hp=Math.min(c.maxHp,c.hp+regen*dt); } }
   }
@@ -1537,7 +1762,7 @@ function step(dt){
   const L=Math.hypot(dx,dy);
   if(L>0.06){
     const mag=Math.min(1,L); moveVec.x=dx/L*mag; moveVec.y=dy/L*mag;
-    const moveSpeed=260*(hasMut("swift_genes")?1.25:1)*(rageT>0?1.35:1)*climMul(player,"spdMul")*lin("speed",1)*(speciesBuff.id==="pounce"?2.15:1)*(speciesBuff.id==="cloak"?1.35:1);
+    const moveSpeed=260*(hasMut("swift_genes")?1.25:1)*(rageT>0?1.35:1)*climMul(player,"spdMul")*lin("speed",1)*uni("speed",1)*(speciesBuff.id==="pounce"?2.15:1)*(speciesBuff.id==="cloak"?1.35:1);
     player.x+=moveVec.x*moveSpeed*dt; player.y+=moveVec.y*moveSpeed*dt;
   } else { moveVec.x=0; moveVec.y=0; }
   const frozen=freezeT>0;
@@ -1548,14 +1773,14 @@ function step(dt){
     if(f.isPlayer || (!frozen && !(f.stunT>0))){
       if(f.splitT<=0 && f.cells.length===0) f.splitT=1;
       f.splitT-=dt;
-      if(f.splitT<=0){ const repMul=f.traits.rep*(f.isPlayer?lin("rep",1):1); f.splitT=6/Math.max(0.2,repMul*climMul(f,"repMul")); if(f.cells.length<160) doSplit(f,splitCount(f)); }
+      if(f.splitT<=0){ const repMul=f.traits.rep*(f.isPlayer?lin("rep",1)*uni("rep",1):1); f.splitT=6/Math.max(0.2,repMul*climMul(f,"repMul")); if(f.cells.length<160) doSplit(f,splitCount(f)); }
     }
     // 细胞 boids；被时间凝滞/定身的敌人完全停住
     if(f.isPlayer || (!frozen && !(f.stunT>0))){
       for(let ci=0; ci<f.cells.length; ci++){
         const c=f.cells[ci];
         const tx=f.x+(f.isPlayer?0:Math.cos(ci*1.7)*70), ty=f.y+(f.isPlayer?0:Math.sin(ci*1.7)*70);
-        let ax=tx-c.x, ay=ty-c.y; const dd=Math.hypot(ax,ay)||1; const sp=(f.isPlayer?120:70)*f.traits.speed*climMul(f,"spdMul")*(f.isPlayer?lin("speed",1):1)*(f.isPlayer&&speciesBuff.id==="pounce"?1.55:1);
+        let ax=tx-c.x, ay=ty-c.y; const dd=Math.hypot(ax,ay)||1; const sp=(f.isPlayer?120:70)*f.traits.speed*climMul(f,"spdMul")*(f.isPlayer?lin("speed",1)*uni("speed",1):1)*(f.isPlayer&&speciesBuff.id==="pounce"?1.55:1);
         c.vx+=(ax/dd*sp-c.vx)*Math.min(1,dt*3); c.vy+=(ay/dd*sp-c.vy)*Math.min(1,dt*3);
         c.x+=c.vx*dt; c.y+=c.vy*dt; c.ang=Math.atan2(c.vy,c.vx);
       }
@@ -1601,10 +1826,10 @@ function step(dt){
     if(target.hp<=0){
       target.dead=true;
       if(c.owner.isPlayer){
-        kills++; skillPts++; playSfx("kill"); addSparks(target.x,target.y,"#ffd54f",6); addFloater(target.x,target.y,"+1💠","#8fe6ff");
+        kills++; skillPts+=skillPointGain(); playSfx("kill"); addSparks(target.x,target.y,"#ffd54f",6); addFloater(target.x,target.y,"+1💠","#8fe6ff");
         if(nutrients.length<46) spawnNutrient(target.x,target.y,"small");
         if(hasMut("vampire")) c.hp=Math.min(c.maxHp,c.hp+0.55);
-        const ls=lin("lifesteal",0); if(ls>0) c.hp=Math.min(c.maxHp,c.hp+ls);
+        const ls=lin("lifesteal",0)+uni("lifesteal",0); if(ls>0) c.hp=Math.min(c.maxHp,c.hp+ls);
       } else if(enemyHasMut(c.owner,"vampire")){
         c.hp=Math.min(c.maxHp,c.hp+0.55);
       }
@@ -1901,7 +2126,13 @@ try{
     bossKills=Number(sv.bossKills)||0;
     if(Array.isArray(sv.evolutionHistory)) evolutionHistory=sv.evolutionHistory.slice(-40);
     if(sv.discoveredSpecies&&typeof sv.discoveredSpecies==="object"){ discoveredSpecies={}; for(const k in sv.discoveredSpecies){ if(typeof k==="string"&&k.indexOf("|")>0) discoveredSpecies[k]=1; } }
+    if(sv.universalPicked&&typeof sv.universalPicked==="object"){ universalPicked={}; for(const k in sv.universalPicked){ if(UNIVERSAL_NODES.some(function(n){return n.id===k;})) universalPicked[k]=1; } }
+    uniMilestoneIdx=Math.max(0,Math.min(UNI_MILESTONES.length,Number(sv.uniMilestoneIdx)||0));
+    recalcUniversalBonuses();
+    if(typeof sv.committedGroup==="string"&&COMPAT_GROUPS[sv.committedGroup]) committedGroup=sv.committedGroup;
+    if(typeof sv.commitCladeKey==="string") commitCladeKey=sv.commitCladeKey;
     for(const k in picked){ const nd=EVO_NODE_MAP[k]; if(nd&&nd.kind==="species") discoverSpecies(nd.big,nd.cladeKey,nd.speciesIdx); }
+    if(!committedGroup){ for(const k in picked){ const nd=EVO_NODE_MAP[k]; if(nd&&nd.kind==="clade"&&CLADE_GROUP[nd.cladeKey]){ committedGroup=CLADE_GROUP[nd.cladeKey]; commitCladeKey=nd.cladeKey; break; } } }
     if(sv.playerSpecies&&sv.playerSpecies.big&&DIRS[sv.playerSpecies.big]){
       playerSpecies=sv.playerSpecies; playerDir=playerSpecies.big; player.evoDir=playerDir;
       var lcl=EVO_DATA[playerDir]&&EVO_DATA[playerDir].clades.find(function(c){return c.key===playerSpecies.cladeKey;});
@@ -1916,8 +2147,8 @@ cam.x=player.x; cam.y=player.y; cam.zoom=Math.max(0.06,Math.min(8,W/(10*24)))*zo
 player.climate=climateAtWorld(player.x,player.y);
 seedNutrients();
 refreshPlayerCellStats(0);
-updateHud(); updateEvoMeter();
-setInterval(()=>{ if(EXTINCT) return; try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({version:3,x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul,mutations,evolutionValue,evolutionCount,playerSpecies,evolutionHistory,discoveredSpecies,speciesSkillCd})); }catch(e){} },3000);
+updateHud(); updateEvoMeter(); updateCommitInfo();
+setInterval(()=>{ if(EXTINCT) return; try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({version:3,x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul,mutations,evolutionValue,evolutionCount,playerSpecies,evolutionHistory,discoveredSpecies,speciesSkillCd,universalPicked,uniMilestoneIdx,committedGroup,commitCladeKey})); }catch(e){} },3000);
 
 // ===== 排行榜 =====
 (async function(){ const b=document.createElement("button"); b.textContent="🏆 排行榜"; b.onclick=async ()=>{
