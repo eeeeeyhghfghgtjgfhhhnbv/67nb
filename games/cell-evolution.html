@@ -63,7 +63,7 @@ button:hover{background:#164058;border-color:#4fc3f7}
 #treeEvolveBtn{width:100%;padding:8px 10px;border-radius:10px;border:1px solid #ffd54f;background:rgba(70,54,18,.7);color:#ffe6a6;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer}
 #treeEvolveBtn:disabled{opacity:.42;filter:saturate(.5);cursor:not-allowed}
 #treeEvolveBtn:not(:disabled):hover{background:rgba(110,84,26,.85)}
-#treeTools{display:flex;gap:6px;margin-top:9px;justify-content:flex-end}
+#treeTools{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;justify-content:flex-end}
 #treeTools button{padding:4px 8px;font-size:11px;border-radius:8px}
 #treeInfo{position:absolute;left:14px;top:54px;width:280px;max-height:calc(100vh - 160px);overflow:auto;padding:12px 14px;border-radius:16px;background:rgba(8,28,42,.88);border:1px solid rgba(143,107,255,.35);z-index:22;box-shadow:0 10px 30px rgba(0,0,0,.35);backdrop-filter:blur(6px);box-sizing:border-box;color:#cfeaff}
 #tiTitle{font-size:16px;font-weight:700;color:#fff;line-height:1.4}
@@ -82,6 +82,48 @@ button:hover{background:#164058;border-color:#4fc3f7}
 #tiHistory::-webkit-scrollbar{width:6px}#tiHistory::-webkit-scrollbar-thumb{background:rgba(92,225,240,.22);border-radius:999px}
 #treeInfo::-webkit-scrollbar{width:6px}#treeInfo::-webkit-scrollbar-thumb{background:rgba(92,225,240,.22);border-radius:999px}
 #mutIcon img{width:96px;height:96px;object-fit:cover;border-radius:16px;border:2px solid rgba(160,125,255,.55);display:block;margin:0 auto}
+#treeSearchWrap{position:absolute;top:48px;left:50%;transform:translateX(-50%);width:min(360px,calc(100vw - 640px));min-width:220px;z-index:24}
+#treeSearch{width:100%;box-sizing:border-box;padding:7px 12px;border-radius:999px;border:1px solid rgba(92,225,240,.35);background:rgba(8,28,42,.9);color:#e5f6ff;font-size:12px;outline:none;font-family:inherit}
+#treeSearch:focus{border-color:#5ce1f0;box-shadow:0 0 16px rgba(92,225,240,.2)}
+#treeSearchResults{display:none;position:absolute;left:0;right:0;top:100%;margin-top:6px;max-height:300px;overflow:auto;border-radius:12px;border:1px solid rgba(92,225,240,.35);background:rgba(5,18,28,.97);box-shadow:0 12px 30px rgba(0,0,0,.45);z-index:30}
+.tsr{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer;font-size:11px;line-height:1.45}
+.tsr:hover{background:rgba(92,225,240,.1)}
+.tsr b{color:#dff7ff;display:block}.tsr span{color:#7fa9bd;font-size:10px}
+.tsr.species b{color:#ffd54f}
+#btnCodex{background:rgba(28,38,22,.8);border-color:#a7c86a;color:#e9f5c8}
+#codexModal{position:fixed;inset:0;background:rgba(2,8,14,.82);display:none;align-items:center;justify-content:center;z-index:32;padding:16px;box-sizing:border-box}
+#codexCard{width:min(960px,96vw);height:min(740px,90vh);border-radius:20px;background:linear-gradient(160deg,#0d2a3c,#05131d 70%);border:1px solid rgba(92,225,240,.35);box-shadow:0 0 50px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;color:#cfeaff}
+#codexHead{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.08);gap:12px}
+#codexHead b{font-size:18px;color:#fff}#codexProg{font-size:12px;color:#8fe6ff;margin-left:10px}
+#codexClose{border:none;background:transparent;color:#9fc6d9;font-size:22px;padding:2px 8px;cursor:pointer}
+#codexTools{padding:10px 16px;display:flex;gap:10px;align-items:center;border-bottom:1px solid rgba(255,255,255,.06)}
+#codexSearch{flex:1;padding:7px 12px;border-radius:10px;border:1px solid rgba(92,225,240,.3);background:rgba(4,14,22,.85);color:#e5f6ff;font-size:12px;outline:none;font-family:inherit}
+#codexFilters{display:flex;gap:5px;flex-wrap:wrap}
+.cfBtn{padding:4px 9px;font-size:11px;border-radius:999px;border:1px solid rgba(92,225,240,.25);background:rgba(12,38,54,.7);color:#a9d8ea;cursor:pointer}
+.cfBtn.on{background:rgba(92,225,240,.18);border-color:#5ce1f0;color:#fff}
+#codexBody{flex:1;display:grid;grid-template-columns:250px 1fr;min-height:0}
+#codexList{overflow:auto;border-right:1px solid rgba(255,255,255,.07);padding:8px}
+.cxBig{font-size:11px;color:#7fa9bd;padding:8px 6px 3px;letter-spacing:1px}
+.cxClade{padding:6px 8px;border-radius:8px;cursor:pointer;font-size:12px;line-height:1.45;border:1px solid transparent;margin-bottom:2px}
+.cxClade:hover{background:rgba(92,225,240,.08)}
+.cxClade.on{background:rgba(92,225,240,.14);border-color:rgba(92,225,240,.35);color:#fff}
+.cxClade small{display:block;font-size:10px;color:#7fa9bd}
+#codexDetail{overflow:auto;padding:14px 16px}
+.cxdTitle{font-size:20px;font-weight:700;color:#fff}
+.cxdSub{font-size:11px;color:#8fe6ff;margin:3px 0 9px}
+.cxdTop{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+.cxdImg{width:150px;height:105px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.15);flex:0 0 auto}
+.cxdDesc{font-size:12px;line-height:1.7;color:#b8d5e3}
+.cxdTrait{display:inline-block;margin-top:6px;padding:4px 8px;border-radius:999px;background:rgba(255,213,79,.1);border:1px solid rgba(255,213,79,.35);color:#ffe6a6;font-size:11px}
+.cxdCredit{font-size:10px;color:#6f93a7;margin:4px 0 10px}
+.cxSpecies{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.cxSp{padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.08);background:rgba(8,26,38,.65);font-size:11px;line-height:1.45;cursor:pointer}
+.cxSp:hover{border-color:rgba(92,225,240,.35)}
+.cxSp.on{border-color:rgba(255,213,79,.45);background:rgba(255,213,79,.07)}
+.cxSp b{display:block;color:#e9f8ff;font-size:12px}
+.cxSp span{color:#7fa9bd;font-size:10px}
+.cxSp.lock{opacity:.5}
+.cxSp em{font-style:normal;color:#ffd54f;font-size:10px;margin-left:4px}
 @media (max-width:640px){
  #hud{font-size:11px;line-height:1.55;top:6px;left:8px}
  #hint{top:156px;left:8px;right:8px;width:auto;max-width:none;font-size:11px;padding:8px 28px 8px 10px}
@@ -108,6 +150,21 @@ button:hover{background:#164058;border-color:#4fc3f7}
  #treeTools{gap:4px;margin-top:6px}#treeTools button{padding:3px 6px;font-size:10px}
  #treeInfo{left:8px;right:8px;top:auto;bottom:62px;width:auto;max-height:25vh;padding:9px 10px;border-radius:12px}
  #tiTitle{font-size:13px}#tiBody{font-size:10px}#tiSpecies{font-size:10px;max-height:80px}#tiImg{height:88px}
+ #treeTools{flex-wrap:wrap}
+ #treeSearchWrap{top:30px;left:8px;right:184px;width:auto;min-width:0;transform:none}
+ #treeSearch{font-size:10px;padding:6px 9px}
+ #treeSearchResults{max-height:220px}
+ #codexCard{height:92vh;border-radius:14px}
+ #codexHead{padding:10px 12px}#codexHead b{font-size:15px}
+ #codexTools{padding:8px 10px;flex-wrap:wrap}
+ #codexBody{grid-template-columns:1fr;grid-template-rows:70px 1fr}
+ #codexList{border-right:none;border-bottom:1px solid rgba(255,255,255,.07);display:flex;flex-wrap:nowrap;align-items:flex-start;gap:4px;overflow-x:auto;overflow-y:hidden;padding:6px}
+ .cxBig{display:none}
+ .cxClade{flex:0 0 auto;align-self:flex-start;font-size:10px;padding:5px 7px;margin:0;white-space:nowrap}
+ .cxClade small{display:none}
+ #codexDetail{padding:10px}
+ .cxdTitle{font-size:16px}.cxdImg{width:100px;height:76px}
+ .cxSpecies{grid-template-columns:1fr}
 }
 </style></head><body>
 <canvas id="cv"></canvas>
@@ -128,16 +185,24 @@ button:hover{background:#164058;border-color:#4fc3f7}
 <div id="evo">
  <canvas id="evoc"></canvas>
  <h2>🧬 生命之树 · 终极进化页</h2>
+ <div id="treeSearchWrap"><input id="treeSearch" type="search" placeholder="🔍 搜索物种 / 支系（中文或学名）" autocomplete="off"><div id="treeSearchResults"></div></div>
  <div id="treeHud">
   <div class="thTop"><span id="treeVal">🧬 进化值 0/100</span><span id="treeCount"></span></div>
   <div class="thBar"><i id="treeFill"></i></div>
   <div id="treePreview">点击支线节点，积累进化值。</div>
   <button id="treeEvolveBtn" disabled>✦ 进化</button>
-  <div id="treeTools"><button id="treeZoomIn">＋</button><button id="treeZoomOut">－</button><button id="treeFit">全览</button><button id="treeRootBtn">起点</button></div>
+  <div id="treeTools"><button id="treeZoomIn">＋</button><button id="treeZoomOut">－</button><button id="treeFit">全览</button><button id="treeRootBtn">起点</button><button id="btnCodex">📖 图鉴</button></div>
  </div>
  <div id="treeInfo"><div id="tiTitle">选择一个方向开始演化</div><div id="tiSub">真实物种数据 · iNaturalist / NCBI</div><div id="tiImgWrap"><img id="tiImg" alt=""></div><div id="tiCredit"></div><div id="tiBody">点击节点会消耗 💠 技能点、增加右上角进化值，并在点击「进化」时根据你所点的分支决定物种。</div><div id="tiSpecies"></div><div id="tiHistory"></div></div>
  <button id="evoClose">返回地图</button>
  <button id="evoMutate">🧬 基因突变（💠5）</button>
+</div>
+<div id="codexModal">
+ <div id="codexCard">
+  <div id="codexHead"><div><b>📖 生命图鉴</b><span id="codexProg"></span></div><button id="codexClose" aria-label="关闭图鉴">×</button></div>
+  <div id="codexTools"><input id="codexSearch" type="search" placeholder="在图鉴中搜索物种 / 支系（中文或学名）" autocomplete="off"><div id="codexFilters"><button class="cfBtn on" data-big="all">全部</button><button class="cfBtn" data-big="animal">动物</button><button class="cfBtn" data-big="plant">植物</button><button class="cfBtn" data-big="microbe">微生物</button><button class="cfBtn" data-big="virus">病毒</button></div></div>
+  <div id="codexBody"><div id="codexList"></div><div id="codexDetail"></div></div>
+ </div>
 </div>
 <div id="mutModal"><div id="mutCard"><div id="mutType">被动基因</div><div id="mutIcon">🧬</div><div id="mutName"></div><div id="mutDesc"></div><div id="mutNote"></div><button id="mutOk">收下</button></div></div>
 <script>
@@ -395,7 +460,7 @@ const moveVec={x:0,y:0};
 function setJoystick(x,y,active){ joystick.x=x; joystick.y=y; joystick.active=!!active; if(!joystick.active){ const knob=document.getElementById("joyKnob"); if(knob) knob.style.transform="translate(0,0)"; } }
 function clampZoomMul(z){ return Math.max(0.35,Math.min(3,z)); }
 addEventListener("wheel",e=>{ if(evoOpen||mutModalOpen) return; zoomMul=clampZoomMul(zoomMul*(e.deltaY>0?0.9:1.1)); },{passive:true});
-addEventListener("keydown",e=>{ keys[e.key.toLowerCase()]=true; if(e.code==="Space"){ manualSplit(); e.preventDefault(); } if(e.key.toLowerCase()==="r" && EXTINCT){ restartRun(); } if(e.key==="Escape" && evoOpen && !mutModalOpen){ closeEvo(); } });
+addEventListener("keydown",e=>{ keys[e.key.toLowerCase()]=true; if(e.code==="Space"){ manualSplit(); e.preventDefault(); } if(e.key.toLowerCase()==="r" && EXTINCT){ restartRun(); } if(e.key==="Escape" && evoOpen && !mutModalOpen && !codexOpen){ closeEvo(); } });
 addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 
 // ===== 终极生命之树：4 大方向 × 8 主支 × 3 亚支 × 5 物种节点 =====
@@ -450,7 +515,7 @@ const DIRS={
  microbe:{n:"微生物",c:"#8fe6ff",stages:["细菌","放线菌","真菌群"],eff:t=>{t.rep+=0.15;t.def+=0.1;}}
 };
 let playerDir=null, stage=0, stageName="阿米巴原虫", evoFlash=0;
-let evolutionValue=0, evolutionCount=0, playerSpecies=null, evolutionHistory=[];
+let evolutionValue=0, evolutionCount=0, playerSpecies=null, evolutionHistory=[], discoveredSpecies={};
 // 每个主支线的真实物种特性：进化到该支系后获得对应被动效果
 const LINEAGE_TRAITS={
  porifera:{icon:"💧",name:"滤食水沟",desc:"每秒回复 +0.10，最大生命 +10%",mods:{regen:0.10,hp:1.10}},
@@ -488,6 +553,8 @@ const LINEAGE_TRAITS={
 };
 function lineageMods(){ return (playerSpecies&&LINEAGE_TRAITS[playerSpecies.cladeKey])||null; }
 function lin(key,def){ const m=lineageMods(); return (m&&m.mods&&m.mods[key]!=null)?m.mods[key]:def; }
+function speciesDiscoveryKey(big,cladeKey,idx){ return big+"|"+cladeKey+"|"+idx; }
+function discoverSpecies(big,cladeKey,idx){ if(big&&cladeKey&&idx!=null) discoveredSpecies[speciesDiscoveryKey(big,cladeKey,idx)]=1; }
 const EVO_ENEMY_AT=[35,70,120];
 
 // ===== 基因突变（永久被动 / 主动技能，5💠 随机抽取一次） =====
@@ -594,9 +661,9 @@ function refreshPlayerCellStats(heal){
 function restartRun(){
   try{ localStorage.removeItem("cell_evo_v2_save"); }catch(e){}
   mutModalOpen=false; const mm=document.getElementById("mutModal"); if(mm) mm.style.display="none";
-  evoOpen=false; if(evoEl) evoEl.style.display="none";
+  evoOpen=false; if(evoEl) evoEl.style.display="none"; codexOpen=false; const cm=document.getElementById("codexModal"); if(cm) cm.style.display="none";
   playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; skillPts=0; kills=0; evoFlash=0; paused=false; timeScale=1; zoomMul=1; EXTINCT=false; setJoystick(0,0,false); moveVec.x=0; moveVec.y=0;
-  evolutionValue=0; evolutionCount=0; playerSpecies=null; evolutionHistory=[]; treeViewInit=false; treeSelected=null; treeHover=null;
+  evolutionValue=0; evolutionCount=0; playerSpecies=null; evolutionHistory=[]; discoveredSpecies={}; treeViewInit=false; treeSelected=null; treeHover=null;
   mutations=[]; activeCooldowns={}; shieldT=0; rageT=0; freezeT=0; hitFx=[]; floaters=[]; fxRings=[]; lastHudHtml="";
   document.getElementById("btnSpeed").textContent="⏩ 时间 ×1";
   document.getElementById("btnPause").textContent="⏸ 暂停";
@@ -798,7 +865,17 @@ function drawTree(){
       eg.fillStyle=on?"#ffffff":(avail?rgbaStr(nd.color,.95):"#9fc6d9"); eg.fillText(txt,nd.x,ty);
     }
   }
-  for(const mark of [treeHover,treeSelected]){ if(!mark||!nodeRevealed(mark)) continue; eg.beginPath(); eg.arc(mark.x,mark.y,mark.r*1.65+3/z,0,TAU); eg.strokeStyle="#ffd54f"; eg.lineWidth=1.5/z; eg.stroke(); }
+  for(const mark of [treeHover,treeSelected]){
+    if(!mark) continue;
+    if(!nodeRevealed(mark)){
+      if(mark!==treeSelected) continue;
+      eg.save(); eg.setLineDash([4/z,4/z]); eg.beginPath(); eg.arc(mark.x,mark.y,Math.max(8/z,mark.r*1.5),0,TAU); eg.strokeStyle="rgba(255,213,79,.75)"; eg.lineWidth=1.4/z; eg.stroke(); eg.restore();
+      const lab=mark.kind==="species"?((mark.common&&mark.common.length<=20?mark.common:mark.sci)||""):(mark.label||"");
+      if(lab){ const fsPx=mark.kind==="species"?9:11; eg.font=fsPx/z+"px system-ui"; eg.textAlign="center"; eg.textBaseline="top"; const txt=lab.length>24?lab.slice(0,23)+"…":lab; const ty=mark.y+Math.max(10/z,mark.r*1.5)+4/z; eg.lineWidth=3/z; eg.strokeStyle="rgba(2,8,14,.85)"; eg.strokeText(txt,mark.x,ty); eg.fillStyle="#ffd54f"; eg.fillText(txt,mark.x,ty); }
+      continue;
+    }
+    eg.beginPath(); eg.arc(mark.x,mark.y,mark.r*1.65+3/z,0,TAU); eg.strokeStyle="#ffd54f"; eg.lineWidth=1.5/z; eg.stroke();
+  }
   eg.restore();
 }
 function handleTreeClick(nd){
@@ -808,6 +885,7 @@ function handleTreeClick(nd){
   if(!nodeClickable(nd)){ showToast("需要先点亮前置节点"); drawTree(); return; }
   if(skillPts<nd.cost){ showToast("技能点不足：需要 💠"+nd.cost+"，击败敌人可获得技能点"); drawTree(); return; }
   skillPts-=nd.cost; picked[nd.id]=1;
+  if(nd.kind==="species") discoverSpecies(nd.big,nd.cladeKey,nd.speciesIdx);
   if(nd.trait&&nd.bonus) player.traits[nd.trait]+=nd.bonus;
   evolutionValue+=nd.evo||0;
   if(nd.kind==="gate") showToast("开启 "+nd.label+" 演化支：8 条主支已展开");
@@ -836,6 +914,7 @@ function evolveFromTree(){
   stage=Math.min(3,1+Math.floor(out.speciesIdx/5));
   stageName=out.species.common||out.species.sci;
   playerSpecies={big:out.big,cladeKey:out.cladeKey,speciesIdx:out.speciesIdx,sci:out.species.sci,common:out.species.common||""};
+  discoverSpecies(out.big,out.cladeKey,out.speciesIdx);
   evolutionHistory.push({name:stageName,sci:out.species.sci,big:out.big,cladeKey:out.cladeKey,cladeZh:out.clade.zh,speciesIdx:out.speciesIdx,time:Math.round(simT)});
   if(evolutionHistory.length>40) evolutionHistory.shift();
   DIRS[out.big].eff(player.traits); refreshPlayerCellStats(0.8); evoFlash=1.4;
@@ -855,6 +934,8 @@ function openEvo(){
 function closeEvo(){
   evoOpen=false; paused=evoPrevPaused; document.getElementById("btnPause").textContent=paused?"▶ 继续":"⏸ 暂停";
   evoEl.style.display="none"; treeDrag=null; treePinch=null; treePointers.clear();
+  const sr=document.getElementById("treeSearchResults"); if(sr) sr.style.display="none";
+  if(codexOpen) closeCodex();
   updateHud();
 }
 function treeTick(t){
@@ -920,6 +1001,127 @@ evoCv.addEventListener("pointercancel",treePointerEnd);
  document.getElementById("treeFit").onclick=treeFit;
  document.getElementById("treeRootBtn").onclick=treeResetView;
  updateEvoMeter();
+
+// ===== 搜索定位 + 生命图鉴 =====
+let codexOpen=false, codexSelectedKey="animal|porifera", codexBigFilter="all", codexQuery="";
+function escHtml(v){ return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function treeFocusNode(nd){
+  if(!nd) return;
+  treeView.cx=nd.x; treeView.cy=nd.y;
+  treeView.zoom=Math.max(1.25,Math.min(2.2,1.35+nd.r*0.03));
+  treeHover=nd; treeSelected=nd; showTreeInfo(nd); drawTree();
+  if(!nodeRevealed(nd)) showToast("已定位到未解锁节点：先点亮它的前置支线");
+  else if(!picked[nd.id]&&nodeClickable(nd)) showToast("已定位到可点亮节点");
+  else if(picked[nd.id]) showToast("已定位到已点亮节点");
+}
+function searchTreeNodes(q){
+  const query=(q||"").trim().toLowerCase(); if(!query) return [];
+  const res=[];
+  for(const nd of EVO_NODES){
+    if(nd.kind==="root"||nd.kind==="tertiary") continue;
+    let text="", title="", sub="";
+    if(nd.kind==="gate"){
+      const bd=EVO_DATA[nd.big]; text=(bd.name+" "+bd.desc+" "+bd.icon).toLowerCase(); title=bd.icon+" "+bd.name; sub="大方向 · 8 条主支线 · 129 个节点";
+    } else {
+      const cl=nd.clade; if(!cl) continue;
+      text=(cl.zh+" "+cl.latin+" "+cl.desc+" "+EVO_DATA[nd.big].name).toLowerCase();
+      if(nd.kind==="species"){ text+=(" "+(nd.common||"")+" "+(nd.sci||"")).toLowerCase(); title=nd.common||nd.sci||nd.label||""; sub=(nd.sci&&nd.common?nd.sci+" · ":"")+cl.zh+" · 物种"; }
+      else { title=cl.zh; sub=cl.latin+" · 主支线 · "+cl.era; }
+    }
+    if(text.indexOf(query)>=0) res.push({nd:nd,title:title,sub:sub});
+  }
+  const order={species:0,clade:1,gate:2};
+  res.sort(function(a,b){ return (order[a.nd.kind]||9)-(order[b.nd.kind]||9); });
+  return res.slice(0,30);
+}
+function renderTreeSearch(){
+  const inp=document.getElementById("treeSearch"), box=document.getElementById("treeSearchResults"); if(!inp||!box) return;
+  const q=inp.value.trim(); if(!q){ box.style.display="none"; box.innerHTML=""; return; }
+  const arr=searchTreeNodes(q); box.innerHTML=""; box.style.display="block";
+  if(!arr.length){ const d=document.createElement("div"); d.className="tsr"; const sp=document.createElement("span"); sp.textContent="没有找到匹配的物种或支系"; d.appendChild(sp); box.appendChild(d); return; }
+  arr.forEach(function(r){
+    const d=document.createElement("div"); d.className="tsr"+(r.nd.kind==="species"?" species":"");
+    const b=document.createElement("b"); b.textContent=r.title; const sp=document.createElement("span"); sp.textContent=r.sub;
+    d.appendChild(b); d.appendChild(sp);
+    d.onmousedown=function(e){ e.preventDefault(); };
+    d.onclick=function(){ inp.value=""; box.style.display="none"; inp.blur(); treeFocusNode(r.nd); };
+    box.appendChild(d);
+  });
+}
+const treeSearchEl=document.getElementById("treeSearch");
+if(treeSearchEl){
+  treeSearchEl.addEventListener("input",renderTreeSearch);
+  treeSearchEl.addEventListener("focus",function(){ if(treeSearchEl.value.trim()) renderTreeSearch(); });
+  treeSearchEl.addEventListener("blur",function(){ setTimeout(function(){ if(document.activeElement!==treeSearchEl){ const b=document.getElementById("treeSearchResults"); if(b) b.style.display="none"; } },180); });
+  treeSearchEl.addEventListener("keydown",function(e){
+    if(e.key==="Escape"){ treeSearchEl.value=""; const b=document.getElementById("treeSearchResults"); if(b) b.style.display="none"; treeSearchEl.blur(); e.stopPropagation(); return; }
+    if(e.key==="Enter"){ const first=document.querySelector("#treeSearchResults .tsr"); if(first) first.click(); }
+  });
+}
+function totalSpeciesCount(){ let n=0; for(const b of EVO_BIG_ORDER){ for(const c of EVO_DATA[b].clades) n+=c.species.length; } return n; }
+function cladeDiscoveredCount(big,cl){ let n=0; for(let i=0;i<cl.species.length;i++){ if(discoveredSpecies[speciesDiscoveryKey(big,cl.key,i)]) n++; } return n; }
+function codexVisibleClades(){
+  const q=codexQuery.trim().toLowerCase(); const all=[];
+  for(const big of EVO_BIG_ORDER){
+    if(codexBigFilter!=="all"&&codexBigFilter!==big) continue;
+    const bd=EVO_DATA[big];
+    for(const cl of bd.clades){
+      const cladeTxt=(cl.zh+" "+cl.latin+" "+cl.desc+" "+bd.name).toLowerCase();
+      const cladeMatch=!q||cladeTxt.indexOf(q)>=0;
+      const anySpecies=!q||cl.species.some(function(s){ return ((s.common||"")+" "+(s.sci||"")).toLowerCase().indexOf(q)>=0; });
+      if(cladeMatch||anySpecies) all.push({big:big,clade:cl,key:big+"|"+cl.key});
+    }
+  }
+  return all;
+}
+function renderCodexDetail(sel){
+  const det=document.getElementById("codexDetail"); if(!det) return;
+  const big=sel.big, cl=sel.clade, tr=LINEAGE_TRAITS[cl.key];
+  const q=codexQuery.trim().toLowerCase();
+  const cladeMatch=!q||(cl.zh+" "+cl.latin+" "+cl.desc+" "+EVO_DATA[big].name).toLowerCase().indexOf(q)>=0;
+  const list=cl.species.map(function(s,i){ return {s:s,i:i}; }).filter(function(o){ if(cladeMatch||!q) return true; return ((o.s.common||"")+" "+(o.s.sci||"")).toLowerCase().indexOf(q)>=0; });
+  const discCount=cladeDiscoveredCount(big,cl);
+  let html="<div class=\"cxdTitle\">"+escHtml(cl.zh)+"</div><div class=\"cxdSub\">"+escHtml(cl.latin+" · "+cl.era+" · 来源："+(cl.source||""))+"</div>";
+  html+="<div class=\"cxdTop\">"+(cl.img?("<img class=\"cxdImg\" src=\""+cl.img+"\" alt=\"\">"):"")+"<div><div class=\"cxdDesc\">"+escHtml(cl.desc)+"</div>"+(tr?("<div class=\"cxdTrait\">"+escHtml(tr.icon+" "+tr.name+" — "+tr.desc)+"</div>"):"")+"</div></div>";
+  if(cl.img) html+="<div class=\"cxdCredit\">代表照片："+escHtml(photoCaption(cl))+"</div>";
+  html+="<div class=\"cxdSub\">本支线图鉴进度："+discCount+" / "+cl.species.length+" · 点击物种可定位到生命之树节点</div><div class=\"cxSpecies\">";
+  for(const o of list){
+    const s=o.s, idx=o.i, key=speciesDiscoveryKey(big,cl.key,idx), disc=!!discoveredSpecies[key];
+    const nodeId=big+"_"+cl.key+"_t"+Math.floor(idx/5)+"_s"+(idx%5);
+    const nm=s.common||s.sci, sci=s.common?s.sci:"";
+    html+="<div class=\"cxSp"+(disc?" on":" lock")+"\" data-node-id=\""+escHtml(nodeId)+"\"><b>"+escHtml(nm)+(disc?"<em>已发现</em>":"<em style=\"color:#7fa9bd\">未发现</em>")+"</b><span>"+escHtml(sci+(sci&&s.count?" · ":"")+(s.count?(s.count+" 次研究级观测"):"NCBI / ICTV 分类"))+"</span></div>";
+  }
+  html+="</div>"; det.innerHTML=html;
+  det.querySelectorAll(".cxSp").forEach(function(el){ el.onclick=function(){ const nd=EVO_NODE_MAP[el.dataset.nodeId]; if(nd){ closeCodex(); treeFocusNode(nd); } }; });
+}
+function renderCodex(){
+  const list=document.getElementById("codexList"), det=document.getElementById("codexDetail"), prog=document.getElementById("codexProg"); if(!list||!det) return;
+  const total=totalSpeciesCount(), found=Object.keys(discoveredSpecies).length;
+  if(prog) prog.textContent="已发现 "+found+" / "+total;
+  const all=codexVisibleClades();
+  if(codexSelectedKey&&!all.some(function(x){return x.key===codexSelectedKey;})) codexSelectedKey=all.length?all[0].key:null;
+  list.innerHTML="";
+  for(const big of EVO_BIG_ORDER){
+    if(codexBigFilter!=="all"&&codexBigFilter!==big) continue;
+    const rows=all.filter(function(x){return x.big===big;}); if(!rows.length) continue;
+    const head=document.createElement("div"); head.className="cxBig"; head.textContent=EVO_DATA[big].icon+" "+EVO_DATA[big].name; list.appendChild(head);
+    rows.forEach(function(x){
+      const d=document.createElement("div"); d.className="cxClade"+(x.key===codexSelectedKey?" on":"");
+      const b=document.createElement("b"); b.textContent=x.clade.zh; const sm=document.createElement("small"); sm.textContent=x.clade.latin+" · 已发现 "+cladeDiscoveredCount(x.big,x.clade)+"/"+x.clade.species.length;
+      d.appendChild(b); d.appendChild(sm); d.onclick=function(){ codexSelectedKey=x.key; renderCodex(); }; list.appendChild(d);
+    });
+  }
+  if(!all.length){ list.innerHTML="<div class=\"cxBig\">没有匹配的图鉴条目</div>"; det.innerHTML="<div class=\"cxdDesc\">换一个关键词或切换大方向试试。</div>"; return; }
+  const sel=all.find(function(x){return x.key===codexSelectedKey;})||all[0]; codexSelectedKey=sel.key; renderCodexDetail(sel);
+}
+function openCodex(){ codexOpen=true; const m=document.getElementById("codexModal"); if(m) m.style.display="flex"; renderCodex(); }
+function closeCodex(){ codexOpen=false; const m=document.getElementById("codexModal"); if(m) m.style.display="none"; }
+document.getElementById("btnCodex").onclick=openCodex;
+document.getElementById("codexClose").onclick=closeCodex;
+document.getElementById("codexModal").onclick=function(e){ if(e.target&&e.target.id==="codexModal") closeCodex(); };
+document.getElementById("codexSearch").addEventListener("input",function(e){ codexQuery=e.target.value||""; renderCodex(); });
+document.querySelectorAll("#codexFilters .cfBtn").forEach(function(b){ b.onclick=function(){ codexBigFilter=b.dataset.big; document.querySelectorAll("#codexFilters .cfBtn").forEach(function(x){ x.classList.toggle("on",x===b); }); renderCodex(); }; });
+addEventListener("keydown",function(e){ if(e.key==="Escape"&&codexOpen){ closeCodex(); } });
 
 // ===== HUD =====
 let lastHudHtml="";
@@ -1331,6 +1533,8 @@ try{
     if(sv.picked){ const clean={}; for(const k in sv.picked){ if(EVO_NODE_MAP[k]) clean[k]=1; } picked=clean; }
     evolutionValue=Number(sv.evolutionValue)||0; evolutionCount=Number(sv.evolutionCount)||0;
     if(Array.isArray(sv.evolutionHistory)) evolutionHistory=sv.evolutionHistory.slice(-40);
+    if(sv.discoveredSpecies&&typeof sv.discoveredSpecies==="object"){ discoveredSpecies={}; for(const k in sv.discoveredSpecies){ if(typeof k==="string"&&k.indexOf("|")>0) discoveredSpecies[k]=1; } }
+    for(const k in picked){ const nd=EVO_NODE_MAP[k]; if(nd&&nd.kind==="species") discoverSpecies(nd.big,nd.cladeKey,nd.speciesIdx); }
     if(sv.playerSpecies&&sv.playerSpecies.big&&DIRS[sv.playerSpecies.big]){
       playerSpecies=sv.playerSpecies; playerDir=playerSpecies.big; player.evoDir=playerDir;
       var lcl=EVO_DATA[playerDir]&&EVO_DATA[playerDir].clades.find(function(c){return c.key===playerSpecies.cladeKey;});
@@ -1345,7 +1549,7 @@ cam.x=player.x; cam.y=player.y; cam.zoom=Math.max(0.06,Math.min(8,W/(10*24)))*zo
 player.climate=climateAtWorld(player.x,player.y);
 refreshPlayerCellStats(0);
 updateHud(); updateEvoMeter();
-setInterval(()=>{ if(EXTINCT) return; try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({version:3,x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul,mutations,evolutionValue,evolutionCount,playerSpecies,evolutionHistory})); }catch(e){} },3000);
+setInterval(()=>{ if(EXTINCT) return; try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({version:3,x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul,mutations,evolutionValue,evolutionCount,playerSpecies,evolutionHistory,discoveredSpecies})); }catch(e){} },3000);
 
 // ===== 排行榜 =====
 (async function(){ const b=document.createElement("button"); b.textContent="🏆 排行榜"; b.onclick=async ()=>{
