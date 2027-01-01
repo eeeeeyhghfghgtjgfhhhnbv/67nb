@@ -1257,7 +1257,18 @@ const ENEMY_LIMIT=12, SPAWN_RADIUS_MIN=1600, SPAWN_RADIUS_MAX=5600;
 const ENEMY_COLORS=["#ff7043","#a5d6a7","#ce93d8","#ffd54f","#f06292","#4dd0e1","#b39ddb","#ffab91","#80cbc4","#c5e1a5"];
 const ENEMY_DIRS=["animal","plant","virus","microbe"];
 let nextFactionId=1, enemySpawnT=10+Math.random()*10, regionT=0;
-function mkFaction(id,name,color,x,y,isPlayer){ color=color||"#9fb8c8"; return {id,name,color,x,y,cells:[],traits:{speed:1,atk:1,def:1,rep:1},terr:0,isPlayer:!!isPlayer,dir:null,evoDir:null,stage:0,splitT:0,aiDir:Math.random()<.5?1:-1,mutations:[],mutT:8+Math.random()*10,climate:null,stunT:0,sizeM:null,immune:0.06,virusInfected:false,virusLoad:0,virusT:0,immuneBreak:0,neuroT:0,neuroDps:0,neuroTick:0}; }
+function mkFaction(id,name,color,x,y,isPlayer){ color=color||"#9fb8c8"; return {id,name,color,x,y,cells:[],traits:{speed:1,atk:1,def:1,rep:1},terr:0,isPlayer:!!isPlayer,dir:null,evoDir:null,stage:0,splitT:0,aiDir:Math.random()<.5?1:-1,aimId:null,aimX:0,aimY:0,mutations:[],mutT:8+Math.random()*10,climate:null,stunT:0,sizeM:null,immune:0.06,virusInfected:false,virusLoad:0,virusT:0,immuneBreak:0,neuroT:0,neuroDps:0,neuroTick:0}; }
+// 敌方 AI：选择当前存活物种中距离自己最近的一方（包括玩家与其他敌对群落）
+function nearestRivalFaction(f){
+  if(!f)return null;
+  let best=null,bd=Infinity;
+  for(const o of factions){
+    if(o===f||!o.cells||!o.cells.length)continue;
+    const dx=o.x-f.x,dy=o.y-f.y,d=dx*dx+dy*dy;
+    if(d<bd){bd=d;best=o;}
+  }
+  return best;
+}
 function spawnCells(f,n){ const sc=f.isPlayer?sizeVisualScale(currentPlayerSizeM()):sizeVisualScale(f.sizeM||1e-5); const spread=Math.max(10,Math.min(120,12+sc*11)); for(let i=0;i<n;i++) f.cells.push(newCell(f,f.x+(Math.random()-.5)*spread,f.y+(Math.random()-.5)*spread)); }
 function spawnEnemyFar(){
   const alive=factions.filter(f=>!f.isPlayer).length;
@@ -2189,7 +2200,10 @@ function step(dt){
   for(const f of factions){
     if(f.stunT>0) f.stunT=Math.max(0,f.stunT-dt);
     if(!f.isPlayer && !frozen && !(f.stunT>0)){
-      let a=Math.atan2(player.y-f.y,player.x-f.x);
+      const rival=nearestRivalFaction(f);
+      f.aimId=rival?rival.id:null;
+      f.aimX=rival?rival.x:player.x; f.aimY=rival?rival.y:player.y;
+      let a=Math.atan2(f.aimY-f.y,f.aimX-f.x);
       if(f.evoDir==="microbe"&&f.cells.length<15)a+=Math.PI;
       const spd=enemyMoveSpeed(f); f.x+=Math.cos(a)*spd*dt; f.y+=Math.sin(a)*spd*dt;
     }
@@ -2266,11 +2280,18 @@ function step(dt){
     if((frozen||((c.owner.stunT||0)>0)) && !c.owner.isPlayer) continue;
     if(c.owner.isPlayer){ const pm=playerMode(); if(pm==="plant"||pm==="virus") continue; }
     if(!c.owner.isPlayer && c.owner.evoDir==="plant") continue;
-    const bx=(c.x/32)|0, by=(c.y/32)|0; let target=null;
-    for(let ox=-1;ox<=1&&!target;ox++) for(let oy=-1;oy<=1&&!target;oy++){
+    const bx=(c.x/32)|0, by=(c.y/32)|0; let target=null,fallback=null,bestAimD=Infinity,bestFbD=Infinity;
+    for(let ox=-1;ox<=1;ox++) for(let oy=-1;oy<=1;oy++){
       const arr=buckets.get((bx+ox)+","+(by+oy)); if(!arr) continue;
-      for(const o of arr){ if(o===c||o.dead||o.owner===c.owner) continue; if(c.owner===virusCurrentHost&&o.owner.isPlayer) continue; if(Math.hypot(o.x-c.x,o.y-c.y)<18){ target=o; break; } }
+      for(const o of arr){
+        if(o===c||o.dead||o.owner===c.owner) continue; if(c.owner===virusCurrentHost&&o.owner.isPlayer) continue;
+        const dx=o.x-c.x,dy=o.y-c.y,d2=dx*dx+dy*dy; if(d2>=324) continue;
+        const isAim=!c.owner.isPlayer&&c.owner.aimId!=null&&o.owner.id===c.owner.aimId;
+        if(isAim){ if(d2<bestAimD){bestAimD=d2;target=o;} }
+        else if(d2<bestFbD){bestFbD=d2;fallback=o;}
+      }
     }
+    if(!target)target=fallback;
     if(!target) continue;
     if(c.owner===virusCurrentHost&&target.owner.isPlayer) continue;
     const dmg=calcDamage(c.owner,target.owner);
