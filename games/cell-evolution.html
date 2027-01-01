@@ -1,19 +1,49 @@
-<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>细胞进化 · 无限原汤</title>
-<style>html,body{margin:0;height:100%;background:#04101a;color:#cfe;font-family:system-ui,"Microsoft YaHei";overflow:hidden;user-select:none}
-canvas{display:block}#hud{position:fixed;top:8px;left:12px;font-size:13px;line-height:1.6;text-shadow:0 0 4px #000;pointer-events:none}
-#bar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center}
-button{padding:6px 12px;border-radius:8px;border:1px solid #2b6a8a;background:#0f2c3f;color:#cfeaff;cursor:pointer;font-size:13px}
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>细胞进化 · 无限原汤</title>
+<style>
+html,body{margin:0;height:100%;background:#04101a;color:#cfe;font-family:system-ui,"Microsoft YaHei";overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;touch-action:none}
+#cv{width:100vw;height:100vh}
+#hud{position:fixed;top:8px;left:12px;font-size:13px;line-height:1.6;text-shadow:0 0 4px #000;pointer-events:none;max-width:calc(100vw - 24px);z-index:5}
+#bar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:calc(100vw - 16px);z-index:12}
+button{padding:6px 12px;border-radius:8px;border:1px solid #2b6a8a;background:#0f2c3f;color:#cfeaff;cursor:pointer;font-size:13px;font-family:inherit;touch-action:manipulation}
+button:hover{background:#164058;border-color:#4fc3f7}
+#hint{position:fixed;right:12px;top:12px;max-width:330px;box-sizing:border-box;padding:10px 34px 10px 12px;border:1px solid rgba(92,225,240,.35);border-radius:12px;background:rgba(8,28,42,.82);color:#a9d8ea;font-size:12px;line-height:1.65;z-index:15;box-shadow:0 6px 24px rgba(0,0,0,.35);transition:opacity .5s;backdrop-filter:blur(4px)}
+#hint b{color:#8fe6ff}
+#hintClose{position:absolute;right:6px;top:4px;width:24px;height:24px;padding:0;border:none;background:transparent;color:#8aa6bd;font-size:16px;line-height:24px;cursor:pointer}
+#joy{position:fixed;left:18px;bottom:92px;width:112px;height:112px;border-radius:50%;background:rgba(10,34,50,.55);border:1px solid rgba(92,225,240,.4);display:none;z-index:11;touch-action:none;box-shadow:0 0 22px rgba(0,0,0,.35),inset 0 0 18px rgba(92,225,240,.08)}
+#joy.on{display:block}
+#joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d8fbff,#38a7c8 55%,#0f5772);border:1px solid rgba(255,255,255,.65);box-shadow:0 0 14px rgba(92,225,240,.55);will-change:transform}
+#joyTag{position:fixed;left:34px;bottom:66px;font-size:11px;color:#78a7bd;display:none;z-index:11;pointer-events:none;text-shadow:0 0 4px #000}
+#joy.on + #joyTag{display:block}
 #evo{position:fixed;inset:0;background:rgba(2,10,18,.95);display:none;z-index:20}
 #evoc{position:absolute;inset:0}
-#evo h2{position:absolute;top:14px;left:0;width:100%;text-align:center;font-weight:600;letter-spacing:2px;margin:0;font-size:18px}
-#evo .node{position:absolute;transform:translate(-50%,-50%);padding:8px 12px;border-radius:12px;border:1px solid #2b6a8a;background:#0d2433;text-align:center;cursor:pointer;font-size:12px;width:110px}
+#evo h2{position:absolute;top:14px;left:0;width:100%;text-align:center;font-weight:600;letter-spacing:2px;margin:0;font-size:18px;pointer-events:none}
+#evo .node{position:absolute;transform:translate(-50%,-50%);padding:8px 12px;border-radius:12px;border:1px solid #2b6a8a;background:#0d2433;text-align:center;cursor:pointer;font-size:12px;width:110px;box-sizing:border-box;line-height:1.45}
 #evo .node.on{border-color:#5ce1f0;box-shadow:0 0 14px rgba(92,225,240,.5);background:#12405a}
 #evo .node.lock{opacity:.35}
 #evo .node b{display:block;font-size:13px;color:#8fe6ff}
 #evoClose{position:absolute;bottom:18px;left:50%;transform:translateX(-50%)}
+@media (max-width:640px){
+ #hud{font-size:11px;line-height:1.55;top:6px;left:8px}
+ #hint{top:104px;left:8px;right:8px;width:auto;max-width:none;font-size:11px;padding:8px 28px 8px 10px}
+ #bar{bottom:calc(8px + env(safe-area-inset-bottom,0px));gap:5px}
+ #bar button{padding:5px 8px;font-size:11px}
+ #joy{left:12px;bottom:calc(94px + env(safe-area-inset-bottom,0px));width:104px;height:104px}
+ #joyKnob{width:44px;height:44px;margin:-22px 0 0 -22px}
+ #joyTag{left:28px;bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+ #evo h2{font-size:15px;letter-spacing:1px}
+ #evo .node{width:90px;padding:6px 7px;font-size:11px}
+ #evo .node b{font-size:12px}
+ #evoClose{bottom:12px}
+}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="hud"></div>
+<div id="hint"><button id="hintClose" aria-label="关闭提示">×</button><span id="hintText"></span></div>
+<div id="joy"><div id="joyKnob"></div></div>
+<div id="joyTag">移动</div>
 <div id="bar">
  <button id="btnEvo">🧬 进化技能树</button>
  <button id="btnSplit">✂ 分裂</button>
@@ -22,125 +52,410 @@ button{padding:6px 12px;border-radius:8px;border:1px solid #2b6a8a;background:#0
 </div>
 <div id="evo"><canvas id="evoc"></canvas><h2>🧬 进化技能树（中心向外延伸）</h2><button id="evoClose">返回地图</button></div>
 <script>
-const cv=document.getElementById('cv'),g=cv.getContext('2d');
-let W=innerWidth,H=innerHeight; addEventListener('resize',()=>{W=innerWidth;H=innerHeight;cv.width=W;cv.height=H;});
-cv.width=W;cv.height=H;
-const TILE=64;
-function makeCellTex(color){
-  const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d');
-  x.clearRect(0,0,64,64);
-  if(stage>=2){ x.save(); x.translate(32,32); x.fillStyle=color; for(let i=0;i<7;i++){ x.rotate(6.28/7); x.beginPath(); x.ellipse(18,0,12,4,0,0,6.28); x.fill(); } x.beginPath(); x.arc(0,0,14,0,6.28); x.fill(); x.restore(); return c; }
-  if(stage===1){ x.beginPath(); x.ellipse(32,32,20,12,0,0,6.28); x.fillStyle=color; x.fill(); x.strokeStyle='rgba(255,255,255,.7)'; x.lineWidth=2; x.stroke(); x.beginPath(); x.fillStyle='rgba(255,255,255,.75)'; x.arc(28,30,6,0,6.28); x.fill(); x.strokeStyle=color; x.lineWidth=2; x.beginPath(); x.moveTo(14,32); x.quadraticCurveTo(4,26,2,34); x.stroke(); return c; }
-  x.beginPath();
-  for(let i=0;i<=40;i++){ const a=i/40*Math.PI*2; const r=26+Math.sin(a*3)*3+Math.cos(a*5)*2; const px=32+Math.cos(a)*r, py=32+Math.sin(a)*r; i?x.lineTo(px,py):x.moveTo(px,py); }
-  x.closePath();
-  const gr=x.createRadialGradient(24,24,4,32,32,32); gr.addColorStop(0,'#ffffff'); gr.addColorStop(0.25,color); gr.addColorStop(1,'#0a2a34');
-  x.fillStyle=gr; x.fill();
-  x.strokeStyle='rgba(255,255,255,.7)'; x.lineWidth=2.5; x.stroke();
-  x.beginPath(); x.fillStyle='rgba(255,255,255,.75)'; x.arc(27,27,7,0,6.28); x.fill();
-  return c;
+const cv=document.getElementById("cv"),g=cv.getContext("2d");
+const evoEl=document.getElementById("evo"),evoCv=document.getElementById("evoc"),eg=evoCv.getContext("2d");
+let W=innerWidth,H=innerHeight;
+function fitCanvas(){ W=innerWidth; H=innerHeight; cv.width=W; cv.height=H; }
+addEventListener("resize",fitCanvas); fitCanvas();
+const TAU=Math.PI*2, TEX=128, TC=64, TILE=64;
+const IS_TOUCH=(typeof matchMedia==="function" && matchMedia("(pointer: coarse)").matches)||("ontouchstart" in window);
+
+// ===== 颜色工具（十六进制 / rgb / rgba 通用） =====
+function toRgb(c){
+  if(Array.isArray(c)) return c;
+  const s=String(c||"").trim();
+  if(s[0]==="#"){ let h=s.slice(1); if(h.length===3) h=h.split("").map(x=>x+x).join(""); return [parseInt(h.slice(0,2),16)||0,parseInt(h.slice(2,4),16)||0,parseInt(h.slice(4,6),16)||0]; }
+  const m=s.match(/rgba?\(([^)]+)\)/);
+  if(m){ const p=m[1].split(",").map(Number); return [p[0]|0,p[1]|0,p[2]|0]; }
+  return [128,128,128];
 }
-let cellTex=null, cellTexKey='';
+function rgbStr(a){ return "rgb("+a[0]+","+a[1]+","+a[2]+")"; }
+function blend(c1,c2,t){ const a=toRgb(c1),b=toRgb(c2); return rgbStr([Math.round(a[0]+(b[0]-a[0])*t),Math.round(a[1]+(b[1]-a[1])*t),Math.round(a[2]+(b[2]-a[2])*t)]); }
+function rgbaStr(c,a){ const p=toRgb(c); return "rgba("+p[0]+","+p[1]+","+p[2]+","+a+")"; }
+
+// ===== 程序化细胞贴图：每个方向 × 每个进化形态都有独立形状 =====
+// 透明背景；128×128 离屏画布；绘制时按阵营色与方向色混色，实现“随形态改色”。
+function makeCellTex(color,dir,st){
+  st=Math.max(0,Math.min(3,st|0));
+  const c2=document.createElement("canvas"); c2.width=c2.height=TEX;
+  const x=c2.getContext("2d"); x.clearRect(0,0,TEX,TEX); x.lineJoin="round"; x.lineCap="round";
+  const dirColor=(dir && typeof DIRS!=="undefined" && DIRS[dir])?DIRS[dir].c:color;
+  const base=(st>0 && dir)?blend(color,dirColor,0.68):color;
+  const dark=blend(base,"#041a22",0.55);
+  const light=blend(base,"#ffffff",0.62);
+  const lineCol="rgba(255,255,255,.78)";
+  const grad=(cx,cy,r0,r1,c0,c1,c2_)=>{ const gr=x.createRadialGradient(cx-r1*0.25,cy-r1*0.22,r0,cx,cy,r1); gr.addColorStop(0,c0); gr.addColorStop(0.45,c1); gr.addColorStop(1,c2_); return gr; };
+
+  if(st===0 || !dir){
+    // 阿米巴原虫：不规则变形虫轮廓 + 伪足凸起 + 细胞核 + 液泡
+    x.beginPath();
+    for(let i=0;i<=84;i++){
+      const a=i/84*TAU;
+      const r=38+Math.sin(a*3+0.4)*4.8+Math.cos(a*5-0.7)*2.6+Math.sin(a*7+1.2)*1.4+Math.max(0,Math.cos(a-0.55))*5.5;
+      const px=TC+Math.cos(a)*r, py=TC+Math.sin(a)*r;
+      if(i===0) x.moveTo(px,py); else x.lineTo(px,py);
+    }
+    x.closePath(); x.fillStyle=grad(TC,TC,4,54,"#ffffff",base,dark); x.fill();
+    x.strokeStyle=lineCol; x.lineWidth=3; x.stroke();
+    x.strokeStyle="rgba(255,255,255,.28)"; x.lineWidth=1.4; x.stroke();
+    x.beginPath(); x.ellipse(57,59,11,8,-0.5,0,TAU); x.fillStyle="rgba(255,255,255,.78)"; x.fill();
+    x.beginPath(); x.arc(54,57,4,0,TAU); x.fillStyle=rgbaStr(dark,0.8); x.fill();
+    [[78,48,5],[77,75,4],[45,78,3.4]].forEach(([vx,vy,vr])=>{ x.beginPath(); x.arc(vx,vy,vr,0,TAU); x.fillStyle=rgbaStr(light,.35); x.fill(); x.strokeStyle="rgba(255,255,255,.4)"; x.lineWidth=1.2; x.stroke(); });
+    return c2;
+  }
+
+  if(dir==="animal"){
+    if(st===1){
+      // 草履虫：鞋底形身体 + 全身纤毛 + 口沟 + 大核 + 伸缩泡
+      x.beginPath(); x.moveTo(108,64); x.bezierCurveTo(102,42,74,32,48,40); x.bezierCurveTo(26,47,15,62,19,74); x.bezierCurveTo(24,89,52,96,76,90); x.bezierCurveTo(96,85,105,75,108,64); x.closePath();
+      x.fillStyle=grad(70,54,4,52,"#ffffff",base,dark); x.fill(); x.strokeStyle=lineCol; x.lineWidth=3; x.stroke();
+      x.strokeStyle="rgba(255,255,255,.55)"; x.lineWidth=2;
+      for(let i=0;i<44;i++){ const a=i/44*TAU; x.beginPath(); x.moveTo(64+Math.cos(a)*41,64+Math.sin(a)*24); x.lineTo(64+Math.cos(a)*47,64+Math.sin(a)*29); x.stroke(); }
+      x.beginPath(); x.moveTo(96,73); x.quadraticCurveTo(76,90,48,80); x.strokeStyle=rgbaStr(dark,.65); x.lineWidth=4; x.stroke();
+      x.beginPath(); x.ellipse(58,58,13,9,-0.25,0,TAU); x.fillStyle="rgba(255,255,255,.72)"; x.fill();
+      x.beginPath(); x.arc(55,57,3.6,0,TAU); x.fillStyle=rgbaStr(dark,.85); x.fill();
+      [[84,54,6],[38,68,5]].forEach(([vx,vy,vr])=>{ x.beginPath(); x.arc(vx,vy,vr,0,TAU); x.fillStyle=rgbaStr(light,.32); x.fill(); x.strokeStyle="rgba(255,255,255,.45)"; x.lineWidth=1.4; x.stroke(); });
+      x.fillStyle=rgbaStr(dark,.35); [[68,76,1.6],[76,68,1.5],[48,68,1.4],[64,48,1.4]].forEach(([gx,gy,gr])=>{ x.beginPath(); x.arc(gx,gy,gr,0,TAU); x.fill(); });
+    } else if(st===2){
+      // 水蚤：分节甲壳 + 分叉触角 + 眼点 + 尾刺
+      x.strokeStyle=rgbaStr(light,.85); x.lineWidth=4; x.beginPath(); x.moveTo(40,64); x.lineTo(8,64); x.stroke();
+      x.strokeStyle=rgbaStr(light,.9); x.lineWidth=3;
+      x.beginPath(); x.moveTo(98,50); x.quadraticCurveTo(110,34,118,22); x.stroke();
+      x.beginPath(); x.moveTo(108,32); x.lineTo(120,30); x.stroke();
+      x.beginPath(); x.moveTo(112,25); x.lineTo(122,18); x.stroke();
+      x.beginPath(); x.moveTo(98,62); x.quadraticCurveTo(110,82,118,102); x.stroke();
+      x.beginPath(); x.moveTo(108,88); x.lineTo(121,90); x.stroke();
+      x.beginPath(); x.moveTo(112,96); x.lineTo(122,104); x.stroke();
+      x.beginPath(); x.moveTo(102,58); x.bezierCurveTo(92,34,64,28,42,44); x.bezierCurveTo(22,58,26,80,48,88); x.bezierCurveTo(72,97,96,84,102,58); x.closePath();
+      x.fillStyle=grad(66,52,4,54,"#ffffff",base,dark); x.fill(); x.strokeStyle=lineCol; x.lineWidth=3; x.stroke();
+      x.beginPath(); x.arc(98,56,15,0,TAU); x.fillStyle=grad(98,52,2,18,light,base,dark); x.fill(); x.strokeStyle=lineCol; x.lineWidth=2.5; x.stroke();
+      x.beginPath(); x.arc(103,52,5.2,0,TAU); x.fillStyle="rgba(8,20,28,.9)"; x.fill();
+      x.beginPath(); x.arc(104.5,50.5,1.8,0,TAU); x.fillStyle="rgba(255,255,255,.95)"; x.fill();
+      x.strokeStyle=rgbaStr(dark,.35); x.lineWidth=2.2;
+      [62,76,88].forEach(sx=>{ x.beginPath(); x.moveTo(sx,44); x.quadraticCurveTo(sx-6,64,sx,86); x.stroke(); });
+      x.strokeStyle=rgbaStr(dark,.5); x.lineWidth=3; x.beginPath(); x.moveTo(44,64); x.quadraticCurveTo(68,55,94,61); x.stroke();
+      x.beginPath(); x.ellipse(56,66,13,9,0.2,0,TAU); x.fillStyle=rgbaStr(light,.3); x.fill(); x.strokeStyle="rgba(255,255,255,.4)"; x.lineWidth=1.4; x.stroke();
+      [[52,65,2.4],[58,68,2.1],[62,63,1.9]].forEach(([bx,by,br])=>{ x.beginPath(); x.arc(bx,by,br,0,TAU); x.fillStyle=rgbaStr(dark,.5); x.fill(); });
+    } else {
+      // 鱼群：流线鱼形 + 尾鳍 + 背鳍/腹鳍 + 鳞片 + 眼睛
+      x.beginPath(); x.moveTo(36,64); x.lineTo(8,42); x.lineTo(16,64); x.lineTo(8,86); x.closePath(); x.fillStyle=rgbaStr(light,.9); x.fill(); x.strokeStyle=lineCol; x.lineWidth=2.2; x.stroke();
+      x.beginPath(); x.moveTo(58,44); x.quadraticCurveTo(74,20,92,44); x.closePath(); x.fillStyle=rgbaStr(light,.75); x.fill(); x.strokeStyle=lineCol; x.lineWidth=2; x.stroke();
+      x.beginPath(); x.moveTo(64,84); x.quadraticCurveTo(76,100,88,84); x.closePath(); x.fillStyle=rgbaStr(light,.7); x.fill(); x.stroke();
+      x.beginPath(); x.moveTo(114,64); x.bezierCurveTo(102,42,74,36,44,54); x.bezierCurveTo(32,60,32,68,44,74); x.bezierCurveTo(74,92,102,86,114,64); x.closePath();
+      x.fillStyle=grad(72,56,4,54,"#ffffff",base,dark); x.fill(); x.strokeStyle=lineCol; x.lineWidth=3; x.stroke();
+      x.strokeStyle=rgbaStr(dark,.35); x.lineWidth=1.8;
+      [[54,64,10],[68,64,9],[82,64,8]].forEach(([sx,sy,r])=>{ x.beginPath(); x.arc(sx,sy,r,-1.05,1.05); x.stroke(); });
+      x.strokeStyle=rgbaStr(dark,.4); x.lineWidth=2; x.beginPath(); x.moveTo(46,62); x.quadraticCurveTo(78,52,108,62); x.stroke();
+      x.beginPath(); x.arc(98,56,5.6,0,TAU); x.fillStyle="#ffffff"; x.fill(); x.beginPath(); x.arc(99.5,56,2.8,0,TAU); x.fillStyle="#0a1c24"; x.fill();
+      x.strokeStyle="rgba(255,255,255,.5)"; x.lineWidth=2.2; x.beginPath(); x.arc(88,64,11,-0.95,0.95); x.stroke();
+    }
+    return c2;
+  }
+
+  if(dir==="plant"){
+    if(st===1){
+      // 微型藻类（衣藻）：球形细胞 + 杯状叶绿体 + 蛋白核 + 双鞭毛
+      const cx=58, cy=64;
+      x.beginPath(); x.arc(cx,cy,43,0,TAU); x.fillStyle=rgbaStr(dark,.92); x.fill(); x.strokeStyle=lineCol; x.lineWidth=3.5; x.stroke();
+      x.beginPath(); x.arc(cx,cy,39,0,TAU); x.fillStyle=grad(cx,cy,4,42,"#ffffff",base,dark); x.fill();
+      x.beginPath(); x.arc(cx,cy,31,Math.PI*0.12,Math.PI*0.88); x.arc(cx-2,cy-4,24,Math.PI*0.82,Math.PI*0.18,true); x.closePath();
+      x.fillStyle=rgbaStr(blend(base,"#0d4a2e",.52),.9); x.fill();
+      x.beginPath(); x.arc(cx,cy+22,6.2,0,TAU); x.fillStyle="rgba(235,255,210,.92)"; x.fill();
+      x.beginPath(); x.arc(cx,cy+22,2.5,0,TAU); x.fillStyle=rgbaStr(dark,.6); x.fill();
+      x.beginPath(); x.arc(cx+16,cy-15,5.4,0,TAU); x.fillStyle="rgba(255,255,255,.8)"; x.fill();
+      x.strokeStyle=rgbaStr(light,.95); x.lineWidth=2.6;
+      x.beginPath(); x.moveTo(98,58); x.bezierCurveTo(108,42,102,30,120,22); x.stroke();
+      x.beginPath(); x.moveTo(98,70); x.bezierCurveTo(108,86,102,98,120,106); x.stroke();
+    } else if(st===2){
+      // 绿藻群落（团藻）：透明胶质囊 + 表面细胞环 + 内部子群落 + 双鞭毛
+      x.beginPath(); x.arc(64,64,46,0,TAU); x.fillStyle=rgbaStr(base,.16); x.fill(); x.strokeStyle="rgba(255,255,255,.45)"; x.lineWidth=2.4; x.setLineDash([5,5]); x.stroke(); x.setLineDash([]);
+      for(let i=0;i<20;i++){ const a=i/20*TAU; const px=64+Math.cos(a)*39, py=64+Math.sin(a)*39; x.beginPath(); x.arc(px,py,4.3,0,TAU); x.fillStyle=grad(px,py,0.5,5.5,"#ffffff",base,dark); x.fill(); x.strokeStyle="rgba(255,255,255,.5)"; x.lineWidth=1.2; x.stroke(); }
+      [[54,52,12],[74,70,11],[52,78,8]].forEach(([dx,dy,dr])=>{ x.beginPath(); x.arc(dx,dy,dr,0,TAU); x.fillStyle=grad(dx,dy,1,dr*1.2,"#ffffff",base,dark); x.fill(); x.strokeStyle=lineCol; x.lineWidth=2; x.stroke(); x.beginPath(); x.arc(dx-1,dy-1,dr*0.32,0,TAU); x.fillStyle="rgba(235,255,225,.8)"; x.fill(); });
+      x.strokeStyle=rgbaStr(light,.9); x.lineWidth=2.4;
+      x.beginPath(); x.moveTo(102,58); x.bezierCurveTo(112,40,108,28,121,20); x.stroke();
+      x.beginPath(); x.moveTo(102,70); x.bezierCurveTo(112,88,108,100,121,108); x.stroke();
+    } else {
+      // 海带林：固着器 + 柄 + 波浪叶片 + 中脉/气囊
+      x.fillStyle=rgbaStr(dark,.95); x.beginPath(); x.ellipse(15,64,7,13,0,0,TAU); x.fill(); x.strokeStyle=lineCol; x.lineWidth=2; x.stroke();
+      x.strokeStyle=dark; x.lineWidth=8; x.beginPath(); x.moveTo(18,64); x.quadraticCurveTo(36,68,46,64); x.stroke();
+      x.beginPath(); x.moveTo(44,64); x.bezierCurveTo(56,32,74,30,84,54); x.bezierCurveTo(92,38,108,32,121,46); x.bezierCurveTo(112,58,112,72,121,86); x.bezierCurveTo(105,82,92,90,84,72); x.bezierCurveTo(74,94,56,90,44,64); x.closePath();
+      x.fillStyle=grad(74,58,4,54,"#ffffff",base,dark); x.fill(); x.strokeStyle=lineCol; x.lineWidth=2.6; x.stroke();
+      x.strokeStyle=rgbaStr(dark,.45); x.lineWidth=2.2; x.beginPath(); x.moveTo(48,64); x.bezierCurveTo(68,56,88,62,116,66); x.stroke();
+      for(const vx of [66,82,98]){ x.beginPath(); x.moveTo(vx,58); x.quadraticCurveTo(vx+8,46,vx+16,40); x.stroke(); x.beginPath(); x.moveTo(vx+2,70); x.quadraticCurveTo(vx+8,82,vx+14,88); x.stroke(); }
+      [[56,60,3],[68,66,2.6],[80,64,2.4]].forEach(([bx,by,br])=>{ x.beginPath(); x.arc(bx,by,br,0,TAU); x.fillStyle=rgbaStr(light,.55); x.fill(); x.strokeStyle="rgba(255,255,255,.5)"; x.lineWidth=1.2; x.stroke(); });
+    }
+    return c2;
+  }
+
+  if(dir==="virus"){
+    if(st===1){
+      // 噬菌体：二十面体头部 + 尾鞘 + 基板 + 尾丝
+      x.strokeStyle=rgbaStr(light,.9); x.lineWidth=3.2;
+      [-16,0,16].forEach(dy=>{ x.beginPath(); x.moveTo(36,64); x.quadraticCurveTo(22,64+dy*0.45,8,64+dy); x.stroke(); });
+      x.beginPath(); x.ellipse(36,64,7,15,0,0,TAU); x.fillStyle=rgbaStr(dark,.95); x.fill(); x.strokeStyle=lineCol; x.lineWidth=2; x.stroke();
+      x.fillStyle=rgbaStr(blend(base,"#190f33",.35),.95); x.fillRect(41,54,24,20); x.strokeStyle=lineCol; x.lineWidth=2.2; x.strokeRect(41,54,24,20);
+      x.strokeStyle=rgbaStr(light,.35); x.lineWidth=1.5; for(let i=0;i<4;i++){ x.beginPath(); x.moveTo(45+i*5.5,55); x.lineTo(45+i*5.5,73); x.stroke(); }
+      x.fillStyle=rgbaStr(light,.88); x.fillRect(65,50,8,28); x.strokeStyle=lineCol; x.lineWidth=2; x.strokeRect(65,50,8,28);
+      x.beginPath(); for(let i=0;i<6;i++){ const a=i/6*TAU+Math.PI/6; const px=90+Math.cos(a)*25, py=64+Math.sin(a)*25; if(i===0)x.moveTo(px,py); else x.lineTo(px,py); } x.closePath();
+      x.fillStyle=grad(84,56,3,32,"#ffffff",base,dark); x.fill(); x.strokeStyle=lineCol; x.lineWidth=3; x.stroke();
+      x.strokeStyle=rgbaStr(light,.45); x.lineWidth=1.8; for(let i=0;i<6;i++){ const a=i/6*TAU+Math.PI/6; x.beginPath(); x.moveTo(90,64); x.lineTo(90+Math.cos(a)*24,64+Math.sin(a)*24); x.stroke(); }
+      x.beginPath(); x.arc(90,64,8,0,TAU); x.fillStyle=rgbaStr(dark,.55); x.fill(); x.strokeStyle="rgba(255,255,255,.4)"; x.lineWidth=1.4; x.stroke();
+    } else if(st===2){
+      // 包膜病毒：脂质包膜 + 放射状刺突 + 内部衣壳与 RNA 螺旋
+      for(let i=0;i<22;i++){ const a=i/22*TAU+0.08; x.strokeStyle=rgbaStr(light,.85); x.lineWidth=3; x.beginPath(); x.moveTo(64+Math.cos(a)*31,64+Math.sin(a)*31); x.lineTo(64+Math.cos(a)*46,64+Math.sin(a)*46); x.stroke(); const sx=64+Math.cos(a)*48, sy=64+Math.sin(a)*48; x.beginPath(); x.arc(sx,sy,4.2,0,TAU); x.fillStyle=rgbaStr(dirColor,.95); x.fill(); x.strokeStyle=lineCol; x.lineWidth=1.3; x.stroke(); }
+      x.beginPath(); x.arc(64,64,32,0,TAU); x.fillStyle=grad(64,64,3,36,"#ffffff",base,dark); x.fill(); x.strokeStyle=lineCol; x.lineWidth=3.2; x.stroke();
+      x.beginPath(); x.arc(64,64,26.5,0,TAU); x.strokeStyle="rgba(255,255,255,.35)"; x.lineWidth=1.6; x.stroke();
+      x.beginPath(); for(let i=0;i<6;i++){ const a=i/6*TAU; const px=64+Math.cos(a)*15, py=64+Math.sin(a)*15; if(i===0)x.moveTo(px,py); else x.lineTo(px,py); } x.closePath(); x.fillStyle=rgbaStr(dark,.65); x.fill(); x.strokeStyle="rgba(255,255,255,.6)"; x.lineWidth=2; x.stroke();
+      x.strokeStyle=rgbaStr(light,.85); x.lineWidth=2; x.beginPath(); for(let i=0;i<=28;i++){ const t=i/28, a=t*TAU*2.2, r=8*t; const px=64+Math.cos(a)*r, py=64+Math.sin(a)*r; if(i===0)x.moveTo(px,py); else x.lineTo(px,py); } x.stroke();
+    } else {
+      // 巨型病毒：放射状细丝 + 星形衣壳 + 核心
+      for(let i=0;i<64;i++){ const a=i/64*TAU, r1=34, r2=45+Math.sin(i*1.9)*4; x.strokeStyle=rgbaStr(light,.55); x.lineWidth=1.6; x.beginPath(); x.moveTo(64+Math.cos(a)*r1,64+Math.sin(a)*r1); x.lineTo(64+Math.cos(a)*r2,64+Math.sin(a)*r2); x.stroke(); }
+      x.beginPath(); for(let i=0;i<20;i++){ const a=i/20*TAU-Math.PI/2, r=i%2?31:42; const px=64+Math.cos(a)*r, py=64+Math.sin(a)*r; if(i===0)x.moveTo(px,py); else x.lineTo(px,py); } x.closePath();
+      x.fillStyle=grad(56,52,3,48,"#ffffff",base,dark); x.fill(); x.strokeStyle=lineCol; x.lineWidth=3; x.stroke();
+      x.beginPath(); for(let i=0;i<10;i++){ const a=i/10*TAU-Math.PI/2, r=i%2?10:23; const px=64+Math.cos(a)*r, py=64+Math.sin(a)*r; if(i===0)x.moveTo(px,py); else x.lineTo(px,py); } x.closePath(); x.fillStyle=rgbaStr(dark,.58); x.fill(); x.strokeStyle=rgbaStr(light,.7); x.lineWidth=1.8; x.stroke();
+      x.beginPath(); x.arc(64,64,7,0,TAU); x.fillStyle="rgba(255,255,255,.65)"; x.fill();
+    }
+    return c2;
+  }
+
+  // ===== 微生物线 =====
+  if(st===1){
+    // 细菌：杆菌胶囊 + 鞭毛 + 菌毛 + 拟核
+    x.strokeStyle=rgbaStr(light,.9); x.lineWidth=2.6; [-13,0,13].forEach(dy=>{ x.beginPath(); x.moveTo(36,64+dy*0.35); x.bezierCurveTo(24,64+dy*1.1,16,64+dy*0.3,8,64+dy*1.3); x.stroke(); });
+    x.strokeStyle="rgba(255,255,255,.55)"; x.lineWidth=1.8; for(let i=0;i<10;i++){ const px=42+i*6; [-1,1].forEach(side=>{ x.beginPath(); x.moveTo(px,64+side*21); x.lineTo(px+2,64+side*29); x.stroke(); }); }
+    x.beginPath(); x.moveTo(54,42); x.lineTo(82,42); x.arc(82,64,22,-Math.PI/2,Math.PI/2); x.lineTo(54,86); x.arc(54,64,22,Math.PI/2,Math.PI*1.5); x.closePath();
+    x.fillStyle=grad(66,54,4,48,"#ffffff",base,dark); x.fill(); x.strokeStyle=lineCol; x.lineWidth=3.2; x.stroke();
+    x.strokeStyle="rgba(255,255,255,.28)"; x.lineWidth=1.6; x.beginPath(); x.moveTo(56,47); x.lineTo(80,47); x.arc(80,64,17,-Math.PI/2,Math.PI/2); x.lineTo(56,81); x.arc(56,64,17,Math.PI/2,Math.PI*1.5); x.stroke();
+    x.strokeStyle=rgbaStr(dark,.35); x.lineWidth=2; x.beginPath(); x.moveTo(70,44); x.quadraticCurveTo(64,64,70,84); x.stroke();
+    x.strokeStyle=rgbaStr(dark,.55); x.lineWidth=2.2; x.beginPath(); for(let i=0;i<=20;i++){ const t=i/20, px=50+t*34, py=64+Math.sin(t*Math.PI*4)*7*(1-Math.abs(t-0.5)); if(i===0)x.moveTo(px,py); else x.lineTo(px,py); } x.stroke();
+    [[56,54,3],[84,72,2.6],[80,54,2.2]].forEach(([px,py,pr])=>{ x.beginPath(); x.arc(px,py,pr,0,TAU); x.fillStyle=rgbaStr(light,.45); x.fill(); x.strokeStyle="rgba(255,255,255,.5)"; x.lineWidth=1.1; x.stroke(); });
+  } else if(st===2){
+    // 放线菌：分支菌丝 + 末端孢子
+    const branch=(x1,y1,cx,cy,x2,y2,w)=>{ x.strokeStyle=rgbaStr(light,.9); x.lineWidth=w; x.beginPath(); x.moveTo(x1,y1); x.quadraticCurveTo(cx,cy,x2,y2); x.stroke(); };
+    branch(64,64,46,44,28,24,4.2); branch(62,60,78,42,98,24,4.2); branch(64,68,44,86,24,106,4.2); branch(68,68,84,86,102,104,4.2); branch(68,64,88,64,112,68,3.6);
+    branch(45,42,34,40,24,44,2.8); branch(82,42,94,40,106,46,2.8); branch(46,86,34,90,24,82,2.8); branch(85,84,98,88,108,84,2.8);
+    [[28,24,7],[98,24,7],[24,106,7],[102,104,7],[112,68,6.5],[24,44,5],[106,46,5],[24,82,5],[108,84,5]].forEach(([px,py,pr])=>{ x.beginPath(); x.arc(px,py,pr,0,TAU); x.fillStyle=grad(px,py,1,pr*1.2,"#ffffff",base,dark); x.fill(); x.strokeStyle=lineCol; x.lineWidth=2; x.stroke(); });
+    x.beginPath(); x.ellipse(64,64,18,15,0,0,TAU); x.fillStyle=grad(64,64,2,20,"#ffffff",base,dark); x.fill(); x.strokeStyle=lineCol; x.lineWidth=2.5; x.stroke();
+    [[60,60,2.2],[68,62,2],[62,70,1.8]].forEach(([px,py,pr])=>{ x.beginPath(); x.arc(px,py,pr,0,TAU); x.fillStyle=rgbaStr(dark,.4); x.fill(); });
+  } else {
+    // 真菌群：三朵蘑菇 + 菌丝网络
+    const shroom=(cx,capY,capW,capH,stemH)=>{
+      x.strokeStyle=rgbaStr(light,.85); x.lineWidth=Math.max(4,capW*0.16); x.beginPath(); x.moveTo(cx,capY+capH*0.55); x.lineTo(cx,capY+capH*0.55+stemH); x.stroke();
+      x.beginPath(); x.ellipse(cx,capY+capH*0.55,capW/2,capH*0.6,0,Math.PI,TAU); x.closePath(); x.fillStyle=grad(cx,capY,2,capW*0.62,"#ffffff",base,dark); x.fill(); x.strokeStyle=lineCol; x.lineWidth=2.4; x.stroke();
+      x.fillStyle="rgba(255,255,255,.72)"; [[-capW*0.2,capY+capH*0.22,capW*0.07],[capW*0.16,capY+capH*0.34,capW*0.055],[0,capY+capH*0.46,capW*0.05]].forEach(([dx,dy,rr])=>{ x.beginPath(); x.arc(cx+dx,dy,rr,0,TAU); x.fill(); });
+    };
+    x.strokeStyle=rgbaStr(light,.6); x.lineWidth=3; [[64,98,40,112,14,108],[64,98,88,114,114,108],[64,98,56,116,52,122]].forEach(([x1,y1,cx,cy,x2,y2])=>{ x.beginPath(); x.moveTo(x1,y1); x.quadraticCurveTo(cx,cy,x2,y2); x.stroke(); });
+    shroom(64,44,44,28,34); shroom(32,68,28,18,26); shroom(95,66,26,17,28);
+  }
+  return c2;
+}
+const cellTexCache=new Map();
+function getCellTex(color,dir,st){
+  const k=(color||"")+"|"+(dir||"")+"|"+(st||0);
+  let t=cellTexCache.get(k);
+  if(!t){ t=makeCellTex(color,dir,st); cellTexCache.set(k,t); }
+  return t;
+}
+
+// ===== 世界状态与基础工具 =====
 function hash2(x,y){ let n=Math.sin(x*127.1+y*311.7)*43758.5453; return n-Math.floor(n); }
 function climateAt(tx,ty){ return {t:hash2(tx*0.37,ty*0.41), m:hash2(tx*0.53+11,ty*0.47-7)}; }
-let EXTINCT=false;
-let zoomMul=1;
-addEventListener('wheel',e=>{ zoomMul=Math.max(0.35,Math.min(3, zoomMul*(e.deltaY>0?0.9:1.1))); },{passive:true});
-let factions=[],player,cam={x:0,y:0,zoom:1},paused=false,timeScale=1,simT=0,kills=0,skillPts=0;
+let EXTINCT=false, zoomMul=1, paused=false, timeScale=1, simT=0, kills=0, skillPts=0;
+let factions=[],player,cam={x:0,y:0,zoom:1};
 const keys={};
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true; if(e.code==='Space'){manualSplit();e.preventDefault();} if(e.key.toLowerCase()==='r'&&EXTINCT){ EXTINCT=false; init(); } });
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const joystick={x:0,y:0,active:false};
+const moveVec={x:0,y:0};
+function setJoystick(x,y,active){ joystick.x=x; joystick.y=y; joystick.active=!!active; if(!joystick.active){ const knob=document.getElementById("joyKnob"); if(knob) knob.style.transform="translate(0,0)"; } }
+function clampZoomMul(z){ return Math.max(0.35,Math.min(3,z)); }
+addEventListener("wheel",e=>{ zoomMul=clampZoomMul(zoomMul*(e.deltaY>0?0.9:1.1)); },{passive:true});
+addEventListener("keydown",e=>{ keys[e.key.toLowerCase()]=true; if(e.code==="Space"){ manualSplit(); e.preventDefault(); } if(e.key.toLowerCase()==="r" && EXTINCT){ restartRun(); } if(e.key==="Escape" && evoOpen){ closeEvo(); } });
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 
 // ===== 技能树（中心放射） =====
 const SKILLS=[
- {id:'animal_speed',n:'鞭毛·速度',dir:'animal',x:0,y:-130,cost:0,d:'速度+25%',eff:t=>{t.speed+=0.25}},
- {id:'animal_atk',n:'伪足·攻击',dir:'animal',x:130,y:0,cost:0,d:'攻击+25%',eff:t=>{t.atk+=0.25}},
- {id:'animal_def',n:'表膜·防御',dir:'animal',x:0,y:130,cost:0,d:'防御+25%',eff:t=>{t.def+=0.25}},
- {id:'animal_rep',n:'出芽·复制',dir:'animal',x:-130,y:0,cost:0,d:'复制+25%',eff:t=>{t.rep+=0.25}},
- {id:'plant_speed',n:'趋光·速度',dir:'plant',x:0,y:-130,cost:0,d:'速度+25%',eff:t=>{t.speed+=0.25}},
- {id:'plant_atk',n:'叶绿·攻击',dir:'plant',x:130,y:0,cost:0,d:'攻击+25%',eff:t=>{t.atk+=0.25}},
- {id:'plant_def',n:'细胞壁·防御',dir:'plant',x:0,y:130,cost:0,d:'防御+25%',eff:t=>{t.def+=0.25}},
- {id:'plant_rep',n:'孢子·复制',dir:'plant',x:-130,y:0,cost:0,d:'复制+25%',eff:t=>{t.rep+=0.25}},
- {id:'virus_speed',n:'穿入·速度',dir:'virus',x:0,y:-130,cost:0,d:'速度+25%',eff:t=>{t.speed+=0.25}},
- {id:'virus_atk',n:'溶酶·攻击',dir:'virus',x:130,y:0,cost:0,d:'攻击+25%',eff:t=>{t.atk+=0.25}},
- {id:'virus_def',n:'包膜·防御',dir:'virus',x:0,y:130,cost:0,d:'防御+25%',eff:t=>{t.def+=0.25}},
- {id:'virus_rep',n:'复制·复制',dir:'virus',x:-130,y:0,cost:0,d:'复制+25%',eff:t=>{t.rep+=0.25}},
- {id:'microbe_speed',n:'游动·速度',dir:'microbe',x:0,y:-130,cost:0,d:'速度+25%',eff:t=>{t.speed+=0.25}},
- {id:'microbe_atk',n:'毒素·攻击',dir:'microbe',x:130,y:0,cost:0,d:'攻击+25%',eff:t=>{t.atk+=0.25}},
- {id:'microbe_def',n:'荚膜·防御',dir:'microbe',x:0,y:130,cost:0,d:'防御+25%',eff:t=>{t.def+=0.25}},
- {id:'microbe_rep',n:'分裂·复制',dir:'microbe',x:-130,y:0,cost:0,d:'复制+25%',eff:t=>{t.rep+=0.25}},
+ {id:"animal_speed",n:"鞭毛·速度",dir:"animal",x:0,y:-130,cost:0,d:"速度+25%",eff:t=>{t.speed+=0.25}},
+ {id:"animal_atk",n:"伪足·攻击",dir:"animal",x:130,y:0,cost:0,d:"攻击+25%",eff:t=>{t.atk+=0.25}},
+ {id:"animal_def",n:"表膜·防御",dir:"animal",x:0,y:130,cost:0,d:"防御+25%",eff:t=>{t.def+=0.25}},
+ {id:"animal_rep",n:"出芽·复制",dir:"animal",x:-130,y:0,cost:0,d:"复制+25%",eff:t=>{t.rep+=0.25}},
+ {id:"plant_speed",n:"趋光·速度",dir:"plant",x:0,y:-130,cost:0,d:"速度+25%",eff:t=>{t.speed+=0.25}},
+ {id:"plant_atk",n:"叶绿·攻击",dir:"plant",x:130,y:0,cost:0,d:"攻击+25%",eff:t=>{t.atk+=0.25}},
+ {id:"plant_def",n:"细胞壁·防御",dir:"plant",x:0,y:130,cost:0,d:"防御+25%",eff:t=>{t.def+=0.25}},
+ {id:"plant_rep",n:"孢子·复制",dir:"plant",x:-130,y:0,cost:0,d:"复制+25%",eff:t=>{t.rep+=0.25}},
+ {id:"virus_speed",n:"穿入·速度",dir:"virus",x:0,y:-130,cost:0,d:"速度+25%",eff:t=>{t.speed+=0.25}},
+ {id:"virus_atk",n:"溶酶·攻击",dir:"virus",x:130,y:0,cost:0,d:"攻击+25%",eff:t=>{t.atk+=0.25}},
+ {id:"virus_def",n:"包膜·防御",dir:"virus",x:0,y:130,cost:0,d:"防御+25%",eff:t=>{t.def+=0.25}},
+ {id:"virus_rep",n:"复制·复制",dir:"virus",x:-130,y:0,cost:0,d:"复制+25%",eff:t=>{t.rep+=0.25}},
+ {id:"microbe_speed",n:"游动·速度",dir:"microbe",x:0,y:-130,cost:0,d:"速度+25%",eff:t=>{t.speed+=0.25}},
+ {id:"microbe_atk",n:"毒素·攻击",dir:"microbe",x:130,y:0,cost:0,d:"攻击+25%",eff:t=>{t.atk+=0.25}},
+ {id:"microbe_def",n:"荚膜·防御",dir:"microbe",x:0,y:130,cost:0,d:"防御+25%",eff:t=>{t.def+=0.25}},
+ {id:"microbe_rep",n:"分裂·复制",dir:"microbe",x:-130,y:0,cost:0,d:"复制+25%",eff:t=>{t.rep+=0.25}},
 ];
 let picked={};
-const DIRS={plant:{n:'植物',c:'#7ddc9a',stages:['微型藻类','绿藻群落','海带林'],eff:t=>{t.def+=0.15;t.rep+=0.10;}},animal:{n:'动物',c:'#ffb74d',stages:['草履虫','水蚤','鱼群'],eff:t=>{t.speed+=0.2;t.atk+=0.15;}},virus:{n:'病毒',c:'#ce93d8',stages:['噬菌体','包膜病毒','巨型病毒'],eff:t=>{t.atk+=0.3;t.rep+=0.05;}},microbe:{n:'微生物',c:'#8fe6ff',stages:['细菌','放线菌','真菌群'],eff:t=>{t.rep+=0.15;t.def+=0.1;}}};
-let playerDir=null, fusion=0, stage=0, stageName='阿米巴原虫';
-const fuseAt=[40,80,150]; let fuseFlash=0;
-function mkFaction(id,name,color,x,y,isPlayer){ return {id,name,color,x,y,cells:[],traits:{speed:1,atk:1,def:1,rep:1},terr:0,isPlayer:!!isPlayer,dir:null,splitT:0,aiDir:Math.random()<.5?1:-1}; }
+const DIRS={
+ plant:{n:"植物",c:"#7ddc9a",stages:["微型藻类","绿藻群落","海带林"],eff:t=>{t.def+=0.15;t.rep+=0.10;}},
+ animal:{n:"动物",c:"#ffb74d",stages:["草履虫","水蚤","鱼群"],eff:t=>{t.speed+=0.2;t.atk+=0.15;}},
+ virus:{n:"病毒",c:"#ce93d8",stages:["噬菌体","包膜病毒","巨型病毒"],eff:t=>{t.atk+=0.3;t.rep+=0.05;}},
+ microbe:{n:"微生物",c:"#8fe6ff",stages:["细菌","放线菌","真菌群"],eff:t=>{t.rep+=0.15;t.def+=0.1;}}
+};
+let playerDir=null, stage=0, stageName="阿米巴原虫", evoFlash=0;
+const EVO_ENEMY_AT=[35,70,120];
+
+// ===== 阵营与开局 =====
+function mkFaction(id,name,color,x,y,isPlayer){ color=color||"#9fb8c8"; return {id,name,color,x,y,cells:[],traits:{speed:1,atk:1,def:1,rep:1},terr:0,isPlayer:!!isPlayer,dir:null,evoDir:null,stage:0,splitT:0,aiDir:Math.random()<.5?1:-1}; }
 function spawnCells(f,n){ for(let i=0;i<n;i++) f.cells.push({x:f.x+(Math.random()-.5)*22,y:f.y+(Math.random()-.5)*22,vx:0,vy:0,hp:1,ang:0}); }
-function init(){ factions=[]; player=mkFaction(0,'你','#5ce1f0',0,0,true); factions.push(player); spawnCells(player,14);
- const cols=['#ff7043','#a5d6a7','#ce93d8','#ffd54f'];
- for(let i=0;i<5;i++){ const f=mkFaction(i+1,'敌对'+(i+1),cols[i],(Math.random()-.5)*4000,(Math.random()-.5)*4000,false); f.dir=['speed','atk','def','rep'][i%4]; f.traits[f.dir]+=0.2; factions.push(f); spawnCells(f,10); }
+function init(){
+  factions=[]; playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; evoFlash=0; EXTINCT=false;
+  player=mkFaction(0,"你","#5ce1f0",0,0,true); factions.push(player); spawnCells(player,14);
+  const cols=["#ff7043","#a5d6a7","#ce93d8","#ffd54f","#f06292"];
+  const bigs=["animal","plant","virus","microbe"];
+  for(let i=0;i<5;i++){
+    const f=mkFaction(i+1,"敌对"+(i+1),cols[i],(Math.random()-.5)*4000,(Math.random()-.5)*4000,false);
+    f.dir=["speed","atk","def","rep"][i%4]; f.evoDir=bigs[i%4]; f.traits[f.dir]+=0.2; f.stage=0;
+    factions.push(f); spawnCells(f,10);
+  }
 }
+
 // ===== 分裂（自动 CD + 手动） =====
-function doSplit(f,n){ if(f.isPlayer&&playerDir){ fusion=Math.min(1,fusion+0.02*n); if(fusion>=1&&stage<DIRS[playerDir].stages.length){ stage++; stageName=DIRS[playerDir].stages[stage-1]; DIRS[playerDir].eff(f.traits); fusion=0; } } for(let i=0;i<n;i++){ const c=f.cells[Math.floor(Math.random()*f.cells.length)]; if(c) f.cells.push({x:c.x+(Math.random()-.5)*30,y:c.y+(Math.random()-.5)*30,vx:0,vy:0,hp:1,ang:0}); } }
-function manualSplit(){ if(paused)return; doSplit(player,Math.max(1,Math.round(2*player.traits.rep))); }
-document.getElementById('btnSplit').onclick=manualSplit;
-document.getElementById('btnPause').onclick=()=>{paused=!paused;};
-document.getElementById('btnSpeed').onclick=()=>{ const S=[0.25,0.5,1,2,4,10,50]; timeScale=S[(S.indexOf(timeScale)+1)%S.length]; document.getElementById('btnSpeed').textContent='⏩ 时间 ×'+timeScale; };
-// ===== 技能树绘制 =====
-let evoOpen=false,evoCv=document.getElementById('evoc'),eg=evoCv.getContext('2d');
-document.getElementById('btnEvo').onclick=()=>{ evoOpen=true; document.getElementById('evo').style.display='block'; var dc=document.getElementById('dirCross'); if(dc)dc.style.display=playerDir?'none':'block'; drawEvo(); };
-document.getElementById('evoClose').onclick=()=>{ evoOpen=false; document.getElementById('evo').style.display='none'; };
-(function(){ // dirCross
-  const wrap=document.createElement('div'); wrap.id='dirCross';
-  wrap.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;height:360px;';
-  const c=document.createElement('div'); c.textContent='原始细胞';
-  c.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 18px;border-radius:50%;border:2px solid #5ce1f0;background:#0f2c3f;color:#cfeaff;font-size:14px;white-space:nowrap;';
+function doSplit(f,n){
+  for(let i=0;i<n;i++){ if(!f.cells.length) break; const c=f.cells[Math.floor(Math.random()*f.cells.length)]; if(c) f.cells.push({x:c.x+(Math.random()-.5)*30,y:c.y+(Math.random()-.5)*30,vx:0,vy:0,hp:1,ang:0}); }
+}
+function manualSplit(){ if(paused||EXTINCT)return; doSplit(player,Math.max(1,Math.round(2*player.traits.rep))); updateHud(); }
+document.getElementById("btnSplit").onclick=manualSplit;
+document.getElementById("btnPause").onclick=()=>{ paused=!paused; document.getElementById("btnPause").textContent=paused?"▶ 继续":"⏸ 暂停"; };
+document.getElementById("btnSpeed").onclick=()=>{ const S=[0.25,0.5,1,2,4,10,50]; timeScale=S[(S.indexOf(timeScale)+1)%S.length]; document.getElementById("btnSpeed").textContent="⏩ 时间 ×"+timeScale; };
+
+// ===== 技能点满 → 进化 =====
+function maybeEvolve(){
+  if(!playerDir||EXTINCT) return false;
+  const need=SKILLS.filter(x=>x.dir===playerDir);
+  if(need.every(x=>picked[x.id]) && stage<DIRS[playerDir].stages.length){
+    stageName=DIRS[playerDir].stages[stage];
+    stage++;
+    DIRS[playerDir].eff(player.traits);
+    skillPts+=1;
+    need.forEach(x=>{ picked[x.id]=0; });
+    evoFlash=1.4;
+    if(player) player.evoDir=playerDir;
+    updateHud();
+    return true;
+  }
+  return false;
+}
+function restartRun(){
+  playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; skillPts=0; kills=0; evoFlash=0; paused=false; timeScale=1; zoomMul=1; EXTINCT=false; setJoystick(0,0,false); moveVec.x=0; moveVec.y=0;
+  document.getElementById("btnSpeed").textContent="⏩ 时间 ×1";
+  document.getElementById("btnPause").textContent="⏸ 暂停";
+  init();
+  cam.x=player.x; cam.y=player.y; cam.zoom=Math.max(0.06,Math.min(8,W/(10*24)))*zoomMul;
+  updateHud();
+}
+
+// ===== 进化技能树 UI =====
+let evoOpen=false, evoPrevPaused=false, dirCrossWrap=null;
+function crossScale(){ return Math.max(0.58,Math.min(1,W/560)); }
+function openEvo(){
+  evoOpen=true; evoPrevPaused=paused; paused=true; document.getElementById("btnPause").textContent="▶ 继续";
+  evoEl.style.display="block";
+  if(dirCrossWrap){ dirCrossWrap.style.display=playerDir?"none":"block"; dirCrossWrap.style.transform="translate(-50%,-50%) scale("+crossScale()+")"; }
+  drawEvo();
+}
+function closeEvo(){ evoOpen=false; paused=evoPrevPaused; document.getElementById("btnPause").textContent=paused?"▶ 继续":"⏸ 暂停"; evoEl.style.display="none"; updateHud(); }
+document.getElementById("btnEvo").onclick=openEvo;
+document.getElementById("evoClose").onclick=closeEvo;
+(function(){
+  const wrap=document.createElement("div"); wrap.id="dirCross"; dirCrossWrap=wrap;
+  wrap.style.cssText="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);transform-origin:center center;width:520px;height:360px;";
+  const c=document.createElement("div"); c.textContent="原始细胞";
+  c.style.cssText="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 18px;border-radius:50%;border:2px solid #5ce1f0;background:#0f2c3f;color:#cfeaff;font-size:14px;white-space:nowrap;";
   wrap.appendChild(c);
   const pos={animal:[260,40],plant:[40,180],virus:[480,180],microbe:[260,320]};
   Object.keys(DIRS).forEach(k=>{ const p=pos[k]; if(!p) return;
-    const b=document.createElement('button'); b.textContent=DIRS[k].n; b.style.cssText='position:absolute;left:'+p[0]+'px;top:'+p[1]+'px;transform:translate(-50%,-50%);border-color:'+DIRS[k].c+';color:'+DIRS[k].c+';';
-    b.onclick=()=>{ if(playerDir&&playerDir!==k){ if(!confirm('已选择 '+DIRS[playerDir].n+'，要改为 '+DIRS[k].n+' 吗？'))return; } playerDir=k; fusion=0; stage=0; stageName='阿米巴原虫'; var dc2=document.getElementById('dirCross'); if(dc2)dc2.style.display='none'; hideCross=true; drawEvo(); };
-    wrap.appendChild(b); });
-  document.getElementById('evo').appendChild(wrap); })();
+    const b=document.createElement("button"); b.textContent=DIRS[k].n; b.style.cssText="position:absolute;left:"+p[0]+"px;top:"+p[1]+"px;transform:translate(-50%,-50%);border-color:"+DIRS[k].c+";color:"+DIRS[k].c+";";
+    b.onclick=()=>{
+      if(playerDir&&playerDir!==k){ if(!confirm("已选择 "+DIRS[playerDir].n+"，要改为 "+DIRS[k].n+" 吗？"))return; }
+      playerDir=k; if(player) player.evoDir=k; stage=0; stageName="阿米巴原虫"; picked={}; evoFlash=0;
+      if(dirCrossWrap) dirCrossWrap.style.display="none";
+      drawEvo(); updateHud();
+    };
+    wrap.appendChild(b);
+  });
+  evoEl.appendChild(wrap);
+})();
 const DIRMAP={}; SKILLS.forEach(s=>DIRMAP[s.id]=s.dir);
 function drawEvo(){
-  const r=document.getElementById('evo').getBoundingClientRect(); evoCv.width=r.width; evoCv.height=r.height;
+  const r=evoEl.getBoundingClientRect(); evoCv.width=Math.max(1,r.width); evoCv.height=Math.max(1,r.height);
   eg.clearRect(0,0,evoCv.width,evoCv.height);
   const cx=evoCv.width/2, cy=evoCv.height/2;
   // 连线
   SKILLS.forEach(s=>{ if(playerDir&&DIRMAP[s.id]!==playerDir)return; const px=s.req?SKILLS.find(x=>x.id===s.req):null; const x1=px?cx+px.x:cx, y1=px?cy+px.y:cy, x2=cx+s.x, y2=cy+s.y;
-    eg.strokeStyle=(picked[s.id]||picked[s.req]||!s.req)?'#4fc3f7':'#1d3a4d'; eg.lineWidth=picked[s.id]?3:1.5; eg.beginPath(); eg.moveTo(x1,y1); eg.lineTo(x2,y2); eg.stroke(); });
+    eg.strokeStyle=(picked[s.id]||picked[s.req]||!s.req)?"#4fc3f7":"#1d3a4d"; eg.lineWidth=picked[s.id]?3:1.5; eg.beginPath(); eg.moveTo(x1,y1); eg.lineTo(x2,y2); eg.stroke(); });
   // 中心
-  eg.fillStyle='#12405a'; eg.beginPath(); eg.arc(cx,cy,34,0,6.28); eg.fill(); eg.strokeStyle='#5ce1f0'; eg.lineWidth=2; eg.stroke();
-  eg.fillStyle='#cfe'; eg.font='13px system-ui'; eg.textAlign='center'; eg.fillText(playerDir?'阿米巴原虫':'原始细胞',cx,cy+4);
+  eg.fillStyle="#12405a"; eg.beginPath(); eg.arc(cx,cy,36,0,TAU); eg.fill(); eg.strokeStyle=playerDir?(DIRS[playerDir].c||"#5ce1f0"):"#5ce1f0"; eg.lineWidth=2; eg.stroke();
+  eg.fillStyle="#cfe"; eg.font="13px system-ui"; eg.textAlign="center"; eg.fillText(playerDir?stageName:"原始细胞",cx,cy+4);
+  if(playerDir){ eg.fillStyle="#8fb8c9"; eg.font="11px system-ui"; eg.fillText("下一形态: "+(stage<DIRS[playerDir].stages.length?DIRS[playerDir].stages[stage]:"最终形态"),cx,cy+54); }
   // 节点 UI 用 DOM
-  let box=document.getElementById('evoNodes'); if(box)box.remove();
-  box=document.createElement('div'); box.id='evoNodes'; document.getElementById('evo').appendChild(box);
-  if(!playerDir){ const tip=document.createElement('div'); tip.textContent='请先在上方选择一个大方向（动物/植物/病毒/微生物），再查看对应的小分支'; tip.style.cssText='position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);color:#8aa6bd'; document.getElementById('evo').appendChild(tip); return; }
+  let box=document.getElementById("evoNodes"); if(box)box.remove();
+  box=document.createElement("div"); box.id="evoNodes"; evoEl.appendChild(box);
+  if(!playerDir){ const tip=document.createElement("div"); tip.textContent="请先在上方选择一个大方向（动物/植物/病毒/微生物），再查看对应的小分支"; tip.style.cssText="position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);color:#8aa6bd;text-align:center;max-width:80vw;"; evoEl.appendChild(tip); return; }
   SKILLS.forEach(s=>{ if(DIRMAP[s.id]!==playerDir)return;
     const locked=s.req&&!picked[s.req]; const afford=skillPts>=s.cost;
-    const d=document.createElement('div'); d.className='node'+(picked[s.id]?' on':'')+((locked||!afford)?' lock':'');
-    d.style.left=(cx+s.x)+'px'; d.style.top=(cy+s.y)+'px';
-    d.innerHTML='<b>'+s.n+'</b><span>'+s.d+'</span><br><span style="color:#7dd">'+(picked[s.id]?'已习得':(s.cost?('💠'+s.cost):'免费'))+'</span>';
-    d.onclick=()=>{ if(locked){alert('需要先解锁前置节点');return;} if(skillPts<s.cost){alert('技能点不足');return;} if(!picked[s.id]){ skillPts-=s.cost; picked[s.id]=1; s.eff(player.traits); if(!player.dir) player.dir=s.id.replace(/[0-9]/g,''); } drawEvo(); };
+    const d=document.createElement("div"); d.className="node"+(picked[s.id]?" on":"")+((locked||!afford)?" lock":"");
+    d.style.left=(cx+s.x)+"px"; d.style.top=(cy+s.y)+"px";
+    d.innerHTML="<b>"+s.n+"</b><span>"+s.d+"</span><br><span style=\"color:#7dd\">"+(picked[s.id]?"已习得":(s.cost?("💠"+s.cost):"免费"))+"</span>";
+    d.onclick=()=>{ if(locked){alert("需要先解锁前置节点");return;} if(skillPts<s.cost){alert("技能点不足");return;} if(!picked[s.id]){ skillPts-=s.cost; picked[s.id]=1; s.eff(player.traits); maybeEvolve(); drawEvo(); updateHud(); } };
     box.appendChild(d);
   });
 }
+
+// ===== HUD =====
+function updateHud(){
+  if(!player) return;
+  const need=playerDir?SKILLS.filter(x=>x.dir===playerDir):[];
+  const have=need.filter(x=>picked[x.id]).length;
+  const nextForm=playerDir?(stage<DIRS[playerDir].stages.length?DIRS[playerDir].stages[stage]:"最终形态"):"—";
+  document.getElementById("hud").innerHTML=
+    "🦠 细胞 "+player.cells.length+" &nbsp; 击杀 "+kills+" &nbsp; 💠 技能点 "+skillPts+"<br>"+
+    "🧬 速度 "+player.traits.speed.toFixed(2)+" · 攻击 "+player.traits.atk.toFixed(2)+" · 防御 "+player.traits.def.toFixed(2)+" · 繁殖 "+player.traits.rep.toFixed(2)+(playerDir?" · 方向: "+DIRS[playerDir].n:"")+"<br>"+
+    "🧫 形态: "+stageName+(playerDir?"（"+have+"/4 技能 → "+nextForm+"）":"（打开 🧬 选择进化方向）")+"<br>"+
+    "⏳ 自动分裂 "+player.splitT.toFixed(1)+"s · ⏱ 时间 ×"+timeScale+" · 🔍 缩放 ×"+cam.zoom.toFixed(2)+"<br>"+
+    "<span style=\"opacity:.72\">"+(IS_TOUCH?"🕹 左下摇杆移动 · 双指缩放 · 点 🧬 进化":"⌨ WASD/方向键移动 · 空格分裂 · 滚轮缩放 · 🧬 进化")+"</span>";
+}
+
 // ===== 主模拟 =====
 let climT=0;
 function step(dt){
   if(EXTINCT) return;
   simT+=dt;
-  climT+=dt; if(climT>6){ climT=0; for(const f of factions){ if(f.isPlayer)continue; const c=climateAt(Math.floor(f.x/TILE),Math.floor(f.y/TILE)); if(c.t>0.58)f.traits.atk+=0.03; else if(c.m>0.58)f.traits.speed+=0.04; else if(c.t<0.35)f.traits.def+=0.04; else f.traits.rep+=0.03; } }
-  let dx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0), dy=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);
-  if(dx||dy){ const L=Math.hypot(dx,dy); player.x+=dx/L*260*dt; player.y+=dy/L*260*dt; }
+  climT+=dt;
+  if(climT>6){
+    climT=0;
+    for(const f of factions){
+      if(f.isPlayer) continue;
+      const c=climateAt(Math.floor(f.x/TILE),Math.floor(f.y/TILE));
+      if(c.t>0.58) f.traits.atk+=0.03;
+      else if(c.m>0.58) f.traits.speed+=0.04;
+      else if(c.t<0.35) f.traits.def+=0.04;
+      else f.traits.rep+=0.03;
+      if(f.stage<3 && f.evoDir && DIRS[f.evoDir] && f.cells.length>=EVO_ENEMY_AT[f.stage]){ f.stage++; DIRS[f.evoDir].eff(f.traits); }
+    }
+  }
+  // 移动：键盘或虚拟摇杆
+  let dx=(keys["d"]||keys["arrowright"]?1:0)-(keys["a"]||keys["arrowleft"]?1:0);
+  let dy=(keys["s"]||keys["arrowdown"]?1:0)-(keys["w"]||keys["arrowup"]?1:0);
+  if(joystick.active || Math.hypot(joystick.x,joystick.y)>0.08){ dx=joystick.x; dy=joystick.y; }
+  const L=Math.hypot(dx,dy);
+  if(L>0.06){
+    const mag=Math.min(1,L); moveVec.x=dx/L*mag; moveVec.y=dy/L*mag;
+    player.x+=moveVec.x*260*dt; player.y+=moveVec.y*260*dt;
+  } else { moveVec.x=0; moveVec.y=0; }
   for(const f of factions){
     if(!f.isPlayer){ const a=Math.atan2(player.y-f.y,player.x-f.x); f.x+=Math.cos(a)*40*dt*f.traits.speed; f.y+=Math.sin(a)*40*dt*f.traits.speed; }
     // 自动分裂 CD（6s / rep）
     f.splitT-=dt; if(f.splitT<=0){ f.splitT=6/f.traits.rep; if(f.cells.length<160) doSplit(f,Math.max(1,Math.round(f.traits.rep))); }
     // 细胞 boids
-    for(const c of f.cells){
-      const tx=f.x+(f.isPlayer?0:Math.cos(f.cells.indexOf(c)*1.7)*70), ty=f.y+(f.isPlayer?0:Math.sin(f.cells.indexOf(c)*1.7)*70);
+    for(let ci=0; ci<f.cells.length; ci++){
+      const c=f.cells[ci];
+      const tx=f.x+(f.isPlayer?0:Math.cos(ci*1.7)*70), ty=f.y+(f.isPlayer?0:Math.sin(ci*1.7)*70);
       let ax=tx-c.x, ay=ty-c.y; const dd=Math.hypot(ax,ay)||1; const sp=(f.isPlayer?120:70)*f.traits.speed;
       c.vx+=(ax/dd*sp-c.vx)*Math.min(1,dt*3); c.vy+=(ay/dd*sp-c.vy)*Math.min(1,dt*3);
       c.x+=c.vx*dt; c.y+=c.vy*dt; c.ang=Math.atan2(c.vy,c.vx);
@@ -154,55 +469,181 @@ function step(dt){
     }
   }
   if(player.cells.length===0 && !EXTINCT){ EXTINCT=true; }
-  // ===== 技能点满 → 进化 =====
-  if(playerDir){
-    const need=SKILLS.filter(x=>x.dir===playerDir);
-    if(need.every(x=>picked[x.id]) && stage<DIRS[playerDir].stages.length){
-      stageName=DIRS[playerDir].stages[stage]; stage++; DIRS[playerDir].eff(player.traits); skillPts+=1;
-      need.forEach(x=>{ picked[x.id]=0; });
-      fuseFlash=1.2;
-    }
-  }
-  if(fuseFlash>0)fuseFlash-=dt;
-  // 冷却 UI
-  document.getElementById('hud').innerHTML='🦠 细胞 '+player.cells.length+' &nbsp; 击杀 '+kills+' &nbsp; 💠 技能点 '+skillPts+'<br>'+
-    '🧬 速度 '+player.traits.speed.toFixed(2)+' · 攻击 '+player.traits.atk.toFixed(2)+' · 防御 '+player.traits.def.toFixed(2)+' · 繁殖 '+player.traits.rep.toFixed(2)+(player.dir?' · 进化方向: '+player.dir:'')+'<br>'+
-    '🧫 形态: '+stageName+(playerDir?'（'+DIRS[playerDir].n+' 线 · 融合 '+Math.round(fusion*100)+'%）':'（未选方向）')+'<br>'+'⏳ 自动分裂 '+(player.splitT).toFixed(1)+'s · 融合门槛 '+((stage<3&&playerDir)?fuseAt[stage]+' 细胞':'—')+'<br>'+'⏱ 时间流速 ×'+timeScale+' &nbsp; 缩放 ×'+cam.zoom.toFixed(2);
-  // 相机 zoom 随领地半径变化
-  // tenCells: 视野宽 = 10 个细胞（细胞直径 24）
-  const tz=Math.max(0.06, Math.min(8, W/(10*24)))*zoomMul; cam.zoom+=(tz-cam.zoom)*Math.min(1,dt*0.6);
-  cam.x+=(player.x-cam.x)*Math.min(1,dt*0.6); cam.y+=(player.y-cam.y)*Math.min(1,dt*0.6);
+  maybeEvolve();
+  if(evoFlash>0) evoFlash=Math.max(0,evoFlash-dt);
 }
+
+// ===== 镜头：缓动跟随 + 软边界（最多偏离玩家 18% 视口）+ 缩放 =====
+function updateCamera(dt){
+  const tz=Math.max(0.06,Math.min(8,W/(10*24)))*zoomMul;
+  cam.zoom+=(tz-cam.zoom)*Math.min(1,dt*0.6);
+  const viewW=W/cam.zoom, viewH=H/cam.zoom;
+  const bx=Math.max(32,viewW*0.18), by=Math.max(32,viewH*0.18);
+  const leadX=Math.max(-bx,Math.min(bx,moveVec.x*Math.min(70,viewW*0.12)));
+  const leadY=Math.max(-by,Math.min(by,moveVec.y*Math.min(70,viewH*0.12)));
+  cam.x+=(player.x+leadX-cam.x)*Math.min(1,dt*0.6);
+  cam.y+=(player.y+leadY-cam.y)*Math.min(1,dt*0.6);
+  // 摄像机边界：镜头中心绝不被甩出玩家周围这个范围，快速移动/大群体也不会丢失主角
+  cam.x=Math.max(player.x-bx,Math.min(player.x+bx,cam.x));
+  cam.y=Math.max(player.y-by,Math.min(player.y+by,cam.y));
+}
+
 function draw(){
-  { const gr=g.createRadialGradient(W/2,H/2,60,W/2,H/2,Math.max(W,H)*0.75); gr.addColorStop(0,'#0d2f3d'); gr.addColorStop(0.55,'#071a24'); gr.addColorStop(1,'#020a10'); g.fillStyle=gr; g.fillRect(0,0,W,H); }
+  {
+    const gr=g.createRadialGradient(W/2,H/2,60,W/2,H/2,Math.max(W,H)*0.75);
+    gr.addColorStop(0,"#0d2f3d"); gr.addColorStop(0.55,"#071a24"); gr.addColorStop(1,"#020a10");
+    g.fillStyle=gr; g.fillRect(0,0,W,H);
+  }
   g.save(); g.translate(W/2,H/2); g.scale(cam.zoom,cam.zoom); g.translate(-cam.x,-cam.y);
   const tx0=Math.floor((cam.x-W/2/cam.zoom)/TILE)-1, tx1=Math.ceil((cam.x+W/2/cam.zoom)/TILE)+1;
   const ty0=Math.floor((cam.y-H/2/cam.zoom)/TILE)-1, ty1=Math.ceil((cam.y+H/2/cam.zoom)/TILE)+1;
   for(let ty=ty0;ty<=ty1;ty++) for(let tx=tx0;tx<=tx1;tx++){
     const c=climateAt(tx,ty); const cx0=tx*TILE+TILE/2, cy0=ty*TILE+TILE/2;
     const gr2=g.createRadialGradient(cx0,cy0,4,cx0,cy0,TILE*0.8);
-    gr2.addColorStop(0,'rgba('+Math.round(20+c.t*70)+','+Math.round(60+c.m*80)+','+Math.round(90+(1-c.t)*70)+',0.95)');
-    gr2.addColorStop(1,'rgba(10,30,40,0)');
-    g.fillStyle=gr2; g.beginPath(); g.arc(cx0,cy0,TILE*0.8,0,6.28); g.fill();
+    gr2.addColorStop(0,"rgba("+Math.round(20+c.t*70)+","+Math.round(60+c.m*80)+","+Math.round(90+(1-c.t)*70)+",0.95)");
+    gr2.addColorStop(1,"rgba(10,30,40,0)");
+    g.fillStyle=gr2; g.beginPath(); g.arc(cx0,cy0,TILE*0.8,0,TAU); g.fill();
   }
-  for(const f of factions) for(const c of f.cells){ if(f.isPlayer){ const k=f.color+stage; if(!cellTex||cellTexKey!==k){ cellTex=makeCellTex(f.color); cellTexKey=k; } g.drawImage(cellTex,c.x-11,c.y-11,22,22); } else { g.beginPath(); g.fillStyle=f.color; g.arc(c.x,c.y,6,0,6.28); g.fill(); } }
+  // 菌落领地光晕
+  for(const f of factions){
+    if(!f.cells.length) continue;
+    let mx=0,my=0; for(const c of f.cells){ mx+=c.x; my+=c.y; } mx/=f.cells.length; my/=f.cells.length;
+    const stt=f.isPlayer?stage:(f.stage||0);
+    const rr=Math.min(330,48+Math.sqrt(f.cells.length)*15+stt*14);
+    const ga=g.createRadialGradient(mx,my,rr*0.08,mx,my,rr);
+    ga.addColorStop(0,rgbaStr(f.color,f.isPlayer?0.16:0.10));
+    ga.addColorStop(0.62,rgbaStr(f.color,0.045));
+    ga.addColorStop(1,rgbaStr(f.color,0));
+    g.fillStyle=ga; g.beginPath(); g.arc(mx,my,rr,0,TAU); g.fill();
+  }
+  // 细胞：按方向与形态使用不同程序化贴图
+  for(const f of factions){
+    const dir=f.isPlayer?playerDir:(f.evoDir||null);
+    const st=f.isPlayer?stage:(f.stage||0);
+    const szBase=f.isPlayer?(24+Math.min(3,st)*1.4):(15+Math.min(3,st)*2);
+    const tex=getCellTex(f.color,dir,st);
+    for(let ci=0; ci<f.cells.length; ci++){
+      const c=f.cells[ci];
+      g.save(); g.globalAlpha=f.isPlayer?0.26:0.18; g.fillStyle=f.color; g.beginPath(); g.arc(c.x,c.y,szBase*0.52,0,TAU); g.fill(); g.restore();
+      const wob=Math.sin(simT*2.6+ci*1.3+f.id)*0.07;
+      const rot=st<=0?Math.sin(simT*0.9+ci*0.8+f.id)*0.16:((c.ang||0)+wob);
+      const pulse=1+Math.sin(simT*3+ci*0.9+f.id)*(st<=0?0.045:0.02);
+      g.save(); g.translate(c.x,c.y); g.rotate(rot); g.scale(pulse,pulse); g.drawImage(tex,-szBase/2,-szBase/2,szBase,szBase); g.restore();
+    }
+  }
+  // 进化瞬间的扩散光环
+  if(evoFlash>0 && playerDir){
+    const t=1-evoFlash/1.4, rr=24+t*210;
+    g.save(); g.globalAlpha=Math.max(0,1-t)*0.85; g.strokeStyle=DIRS[playerDir].c||"#5ce1f0"; g.lineWidth=4; g.beginPath(); g.arc(player.x,player.y,rr,0,TAU); g.stroke(); g.restore();
+  }
   g.restore();
-  if(!window.__specks2){ window.__specks2=[]; for(let i=0;i<80;i++) window.__specks2.push([Math.random(),Math.random(),Math.random()*1.8+0.5,Math.random()*0.00008+0.00002]); }
-  for(const s of window.__specks2){ s[0]+=s[3]; if(s[0]>1)s[0]=0; g.fillStyle='rgba(180,230,255,'+(0.05+0.12*s[2]/2.3)+')'; g.beginPath(); g.arc(s[0]*W,s[1]*H,s[2],0,6.28); g.fill(); }
-  if(EXTINCT){ g.fillStyle='rgba(0,0,0,.72)'; g.fillRect(0,0,W,H); g.fillStyle='#ff6b6b'; g.font='bold 54px system-ui'; g.textAlign='center'; g.fillText('种群灭绝',W/2,H/2-20); g.fillStyle='#cfe'; g.font='18px system-ui'; g.fillText('你的原始细胞群已全部消失…… 按 R 重新开始',W/2,H/2+30); g.textAlign='left'; }
+  // 显微水体漂浮微粒
+  if(!window.__specks2){ window.__specks2=[]; for(let i=0;i<90;i++) window.__specks2.push([Math.random(),Math.random(),Math.random()*1.8+0.5,Math.random()*0.00008+0.00002]); }
+  for(const s of window.__specks2){ s[0]+=s[3]; if(s[0]>1)s[0]=0; g.fillStyle="rgba(180,230,255,"+(0.05+0.12*s[2]/2.3)+")"; g.beginPath(); g.arc(s[0]*W,s[1]*H,s[2],0,TAU); g.fill(); }
+  if(EXTINCT){
+    g.fillStyle="rgba(0,0,0,.72)"; g.fillRect(0,0,W,H);
+    g.textAlign="center"; g.fillStyle="#ff6b6b"; g.font="bold 54px system-ui"; g.fillText("种群灭绝",W/2,H/2-20);
+    g.fillStyle="#cfe"; g.font="18px system-ui"; g.fillText(IS_TOUCH?"你的原始细胞群已全部消失…… 点击屏幕重新开始":"你的原始细胞群已全部消失…… 点击屏幕或按 R 重新开始",W/2,H/2+30);
+    g.textAlign="left";
+  }
 }
-let last=performance.now();
-function loop(t){ const dt=Math.min(0.05,(t-last)/1000); last=t; if(!paused){ for(let k=0;k<Math.min(60,Math.ceil(timeScale));k++) step(dt*Math.min(1,timeScale/Math.ceil(timeScale))); } draw(); requestAnimationFrame(loop); }
-try{ const sv=JSON.parse(localStorage.getItem('cell_evo_v2_save')||'null'); if(sv){ window.__save=sv; } }catch(e){}
+
+// ===== 移动端触控与操作提示 =====
+(function setupControls(){
+  const joy=document.getElementById("joy"), knob=document.getElementById("joyKnob");
+  const hint=document.getElementById("hint"), hintText=document.getElementById("hintText"), hintClose=document.getElementById("hintClose");
+  hintText.innerHTML=IS_TOUCH
+    ? "<b>移动</b>：左下摇杆 · <b>缩放</b>：双指捏合 / 双击重置<br><b>玩法</b>：点 🧬 选方向 → 点满 4 个技能自动进化"
+    : "<b>移动</b>：WASD / 方向键 · <b>分裂</b>：空格<br><b>缩放</b>：滚轮 · <b>玩法</b>：点 🧬 选方向，点满 4 个技能自动进化";
+  if(IS_TOUCH) joy.classList.add("on");
+  let hideTimer=setTimeout(()=>{ hint.style.opacity="0"; setTimeout(()=>{ hint.style.display="none"; },600); },14000);
+  function hideHint(){ hint.style.display="none"; clearTimeout(hideTimer); }
+  hintClose.onclick=(e)=>{ e.stopPropagation(); hideHint(); };
+  hint.addEventListener("click",hideHint);
+  if(IS_TOUCH){
+    let joyId=null;
+    const moveJoy=(e)=>{
+      const r=joy.getBoundingClientRect(); const cx=r.left+r.width/2, cy=r.top+r.height/2;
+      let dx=e.clientX-cx, dy=e.clientY-cy; const max=r.width*0.34, len=Math.hypot(dx,dy);
+      if(len>max){ dx=dx/len*max; dy=dy/len*max; }
+      knob.style.transform="translate("+dx+"px,"+dy+"px)";
+      if(len>2){ const mag=Math.min(1,len/max); setJoystick(dx/len*mag,dy/len*mag,true); } else setJoystick(0,0,true);
+    };
+    joy.addEventListener("pointerdown",e=>{ e.preventDefault(); joyId=e.pointerId; try{ joy.setPointerCapture(e.pointerId); }catch{} moveJoy(e); });
+    joy.addEventListener("pointermove",e=>{ if(joyId!==e.pointerId)return; e.preventDefault(); moveJoy(e); });
+    const endJoy=(e)=>{ if(joyId!==e.pointerId)return; joyId=null; setJoystick(0,0,false); try{ joy.releasePointerCapture(e.pointerId); }catch{} };
+    joy.addEventListener("pointerup",endJoy); joy.addEventListener("pointercancel",endJoy);
+  }
+  // 双指捏合缩放 + 双击重置 + 灭绝后点击重开
+  const touches=new Map(); let pinchDist=0, pinchStart=1, pinchUsed=false, lastTap=0;
+  function td(){ const p=[...touches.values()]; return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y); }
+  cv.addEventListener("pointerdown",e=>{
+    if(e.pointerType==="touch"){
+      touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(touches.size===2){ pinchUsed=true; pinchDist=td(); pinchStart=zoomMul; }
+    } else if(EXTINCT){ restartRun(); }
+  });
+  cv.addEventListener("pointermove",e=>{
+    if(e.pointerType==="touch" && touches.has(e.pointerId)){
+      touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(touches.size===2 && pinchDist>0){ const d=td(); if(d>0) zoomMul=clampZoomMul(pinchStart*d/pinchDist); }
+    }
+  });
+  const endTouch=(e)=>{
+    if(e.pointerType!=="touch") return;
+    touches.delete(e.pointerId);
+    if(touches.size<2) pinchDist=0;
+    if(touches.size===0){
+      if(EXTINCT){ restartRun(); }
+      else if(!pinchUsed){ const now=performance.now(); if(now-lastTap<320) zoomMul=1; lastTap=now; }
+      pinchUsed=false;
+    }
+  };
+  cv.addEventListener("pointerup",endTouch); cv.addEventListener("pointercancel",endTouch);
+  document.addEventListener("contextmenu",e=>{ if(IS_TOUCH) e.preventDefault(); });
+})();
+
+// ===== 存档与读档 =====
+try{ const sv=JSON.parse(localStorage.getItem("cell_evo_v2_save")||"null"); if(sv) window.__save=sv; }catch(e){}
 init();
-try{ const sv=window.__save; if(sv){ player.x=sv.x; player.y=sv.y; player.traits=sv.traits; skillPts=sv.skillPts||0; kills=sv.kills||0; picked=sv.picked||{}; } }catch(e){}
-setInterval(()=>{ try{ localStorage.setItem('cell_evo_v2_save', JSON.stringify({x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked})); }catch(e){} },3000);
-// 3) 排行榜按钮
-(async function(){ const b=document.createElement('button'); b.textContent='🏆 排行榜'; b.onclick=async ()=>{
-  const nm=prompt('输入名字提交分数',''); if(nm===null)return;
-  const AK='sb_publishable_WV5qqVimsI78WjnW0cmmtA_ImuOKMK0', SB='https://ccnlbrhgobsvbubxzvhy.supabase.co', H={'apikey':AK,'Authorization':'Bearer '+AK,'Content-Type':'application/json'};
-  try{ await fetch(SB+'/rest/v1/cell_scores',{method:'POST',headers:H,body:JSON.stringify({name:(nm||'匿名').slice(0,20),terr:Math.round(player.cells.length*1.2),cells:player.cells.length,traits:player.traits})}); }catch(e){}
-  try{ const r=await fetch(SB+'/rest/v1/cell_scores?select=name,terr,cells&order=terr.desc&limit=10',{headers:H}); const rows=await r.json(); alert('🏆 排行\n'+rows.map((x,i)=>(i+1)+'. '+x.name+'  领地 '+x.terr+'  细胞 '+x.cells).join('\n')); }catch(e){ alert('读取失败'); }
-}; document.getElementById('bar').appendChild(b); })();
+try{
+  const sv=window.__save;
+  if(sv){
+    player.x=Number.isFinite(sv.x)?sv.x:0; player.y=Number.isFinite(sv.y)?sv.y:0;
+    if(sv.traits) Object.assign(player.traits,sv.traits);
+    skillPts=sv.skillPts||0; kills=sv.kills||0; picked=sv.picked||{};
+    if(sv.playerDir && DIRS[sv.playerDir]){
+      playerDir=sv.playerDir; player.evoDir=playerDir;
+      stage=Math.max(0,Math.min(DIRS[playerDir].stages.length,Number(sv.stage)||0));
+      stageName=sv.stageName||(stage>0?DIRS[playerDir].stages[stage-1]:"阿米巴原虫");
+    }
+    if(Number.isFinite(sv.zoomMul)) zoomMul=clampZoomMul(sv.zoomMul);
+  }
+}catch(e){}
+cam.x=player.x; cam.y=player.y; cam.zoom=Math.max(0.06,Math.min(8,W/(10*24)))*zoomMul;
+updateHud();
+setInterval(()=>{ try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul})); }catch(e){} },3000);
+
+// ===== 排行榜 =====
+(async function(){ const b=document.createElement("button"); b.textContent="🏆 排行榜"; b.onclick=async ()=>{
+  const nm=prompt("输入名字提交分数",""); if(nm===null)return;
+  const AK="sb_publishable_WV5qqVimsI78WjnW0cmmtA_ImuOKMK0", SB="https://ccnlbrhgobsvbubxzvhy.supabase.co", H={"apikey":AK,"Authorization":"Bearer "+AK,"Content-Type":"application/json"};
+  try{ await fetch(SB+"/rest/v1/cell_scores",{method:"POST",headers:H,body:JSON.stringify({name:(nm||"匿名").slice(0,20),terr:Math.round(player.cells.length*1.2),cells:player.cells.length,traits:player.traits})}); }catch(e){}
+  try{ const r=await fetch(SB+"/rest/v1/cell_scores?select=name,terr,cells&order=terr.desc&limit=10",{headers:H}); const rows=await r.json(); alert("🏆 排行\n"+rows.map((x,i)=>(i+1)+". "+x.name+"  领地 "+x.terr+"  细胞 "+x.cells).join("\n")); }catch(e){ alert("读取失败"); }
+}; document.getElementById("bar").appendChild(b); })();
+
+let last=performance.now();
+function loop(t){
+  const dt=Math.min(0.05,(t-last)/1000); last=t;
+  if(!paused && !EXTINCT){
+    const steps=Math.min(60,Math.ceil(timeScale));
+    const sdt=dt*timeScale/steps;
+    for(let k=0;k<steps;k++) step(sdt);
+  } else if(!paused && EXTINCT){ step(0); }
+  updateCamera(dt);
+  updateHud();
+  draw();
+  requestAnimationFrame(loop);
+}
 requestAnimationFrame(loop);
 </script></body></html>
