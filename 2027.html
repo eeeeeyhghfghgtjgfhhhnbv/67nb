@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>2027 跨年烟花</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 60%, #0b1026 0%, #03040c 70%, #000 100%);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  canvas {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1;
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 2;
+  }
+  #year {
+    font-family: "Arial Black", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-weight: 900;
+    font-size: clamp(64px, 22vw, 200px);
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: #fff6cf;
+    text-shadow:
+      0 0 14px #ffd86b,
+      0 0 36px #ff9f1a,
+      0 0 80px rgba(255, 120, 0, 0.75);
+    will-change: transform, opacity;
+    animation: pulse 2.8s ease-in-out infinite;
+  }
+  #sub {
+    margin-top: 10px;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: clamp(12px, 3.6vw, 18px);
+    letter-spacing: 0.35em;
+    color: rgba(255, 244, 200, 0.85);
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.03); opacity: 0.94; }
+  }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="stage">
+  <div id="year">2027</div>
+  <div id="sub">HAPPY NEW YEAR</div>
+</div>
+
+<script>
+(function () {
+  const canvas = document.getElementById('cv');
+  const ctx = canvas.getContext('2d', { alpha: true });
+  let W = 0, H = 0, DPR = 1;
+
+  function resize() {
+    // 手机限制 1.5，明显减轻卡顿
+    DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const colors = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#b388ff', '#ff9f1c', '#ffffff'];
+
+  // 预渲染发光粒子贴图（避免每帧 shadowBlur）
+  const glowSprites = {};
+  function getGlow(color) {
+    if (glowSprites[color]) return glowSprites[color];
+    const s = 28;
+    const c = document.createElement('canvas');
+    c.width = s; c.height = s;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(s/2, s/2, 0, s/2, s/2, s/2);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.28, color);
+    grad.addColorStop(0.65, color);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, s, s);
+    glowSprites[color] = c;
+    return c;
+  }
+
+  // 预渲染 67 贴图
+  const sprite67 = {};
+  function get67(color) {
+    if (sprite67[color]) return sprite67[color];
+    const s = 96;
+    const c = document.createElement('canvas');
+    c.width = s; c.height = s;
+    const g = c.getContext('2d');
+    g.font = '900 64px "Arial Black", "PingFang SC", sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.shadowColor = color;
+    g.shadowBlur = 12;
+    g.fillStyle = color;
+    g.fillText('67', s/2, s/2 + 2);
+    g.shadowBlur = 0;
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.fillText('67', s/2, s/2 + 2);
+    sprite67[color] = c;
+    return c;
+  }
+
+  const rockets = [];
+  const particles = [];
+  const float67s = [];
+  const MAX_PARTICLES = 220;
+
+  function createFloat67(initial) {
+    return {
+      x: Math.random() * W,
+      y: initial ? Math.random() * H * 0.8 : H + 20,
+      vx: (Math.random() - 0.5) * 0.22,
+      vy: -(0.18 + Math.random() * 0.35),
+      size: 16 + Math.random() * 18,
+      alpha: 0.4 + Math.random() * 0.55,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.015 + Math.random() * 0.02,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rot: (Math.random() - 0.5) * 0.25
+    };
+  }
+
+  // 初始数量调少一点
+  const INITIAL_67 = window.innerWidth < 500 ? 18 : 26;
+  for (let i = 0; i < INITIAL_67; i++) {
+    float67s.push(createFloat67(true));
+  }
+
+  function launchRocket(tx, ty) {
+    const startX = tx !== undefined ? tx : W * (0.15 + Math.random() * 0.7);
+    const startY = H + 10;
+    const targetX = tx !== undefined ? tx : W * (0.12 + Math.random() * 0.76);
+    const targetY = ty !== undefined ? ty : H * (0.14 + Math.random() * 0.34);
+    const dx = targetX - startX;
+    const dy = targetY - startY;
+    const dist = Math.hypot(dx, dy) || 1;
+    const speed = 5.5 + Math.random() * 3;
+
+    rockets.push({
+      x: startX,
+      y: startY,
+      vx: (dx / dist) * speed,
+      vy: (dy / dist) * speed,
+      tx: targetX,
+      ty: targetY,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      trail: []
+    });
+  }
+
+  function explode(x, y, baseColor) {
+    // 粒子数量压低
+    const count = 24 + Math.floor(Math.random() * 16);
+    const hueColor = baseColor || colors[Math.floor(Math.random() * colors.length)];
+
+    for (let i = 0; i < count; i++) {
+      if (particles.length >= MAX_PARTICLES) break;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1.1 + Math.random() * 3.6;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1,
+        decay: 0.018 + Math.random() * 0.02,
+        size: 4 + Math.random() * 5,
+        color: Math.random() < 0.3 ? hueColor : colors[Math.floor(Math.random() * colors.length)],
+        gravity: 0.03
+      });
+    }
+
+    // 偶尔爆出少量 67
+    if (Math.random() < 0.4 && float67s.length < 42) {
+      const n = 1 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < n; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const r = Math.random() * 35;
+        float67s.push({
+          x: x + Math.cos(angle) * r,
+          y: y + Math.sin(angle) * r,
+          vx: Math.cos(angle) * 0.45,
+          vy: -0.15 + Math.sin(angle) * 0.35,
+          size: 15 + Math.random() * 12,
+          alpha: 1,
+          phase: Math.random() * 6,
+          speed: 0.04,
+          color: hueColor,
+          rot: (Math.random() - 0.5) * 0.35,
+          burst: true
+        });
+      }
+    }
+  }
+
+  let lastLaunch = 0;
+  const launchInterval = 620; // 发射频率降低
+
+  function update(now) {
+    if (now - lastLaunch > launchInterval && rockets.length < 4) {
+      launchRocket();
+      lastLaunch = now;
+    }
+
+    ctx.clearRect(0, 0, W, H);
+
+    // 画 67 贴图
+    for (let i = float67s.length - 1; i >= 0; i--) {
+      const f = float67s[i];
+      f.x += f.vx + Math.sin(now * 0.001 + f.phase) * 0.1;
+      f.y += f.vy;
+      f.phase += f.speed;
+
+      if (f.burst) {
+        f.alpha -= 0.005;
+        if (f.alpha <= 0) {
+          float67s.splice(i, 1);
+          continue;
+        }
+      } else if (f.y < -50) {
+        Object.assign(f, createFloat67(false));
+        f.y = H + 24;
+      }
+
+      const spr = get67(f.color);
+      const drawSize = f.size * 1.8;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, f.alpha * (0.75 + 0.25 * Math.sin(f.phase)));
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.rot);
+      ctx.drawImage(spr, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+      ctx.restore();
+    }
+
+    // 画上升轨迹
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.trail.push({ x: r.x, y: r.y });
+      if (r.trail.length > 6) r.trail.shift();
+      r.x += r.vx;
+      r.y += r.vy;
+
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      for (let j = 0; j < r.trail.length; j++) {
+        const p = r.trail[j];
+        if (j === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      if (r.y <= r.ty || Math.hypot(r.x - r.tx, r.y - r.ty) < 14) {
+        explode(r.x, r.y, r.color);
+        rockets.splice(i, 1);
+      }
+    }
+
+    // 画粒子（贴图，不用 shadowBlur）
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.vx *= 0.985;
+      p.vy = p.vy * 0.985 + p.gravity;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= p.decay;
+
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+
+      const spr = getGlow(p.color);
+      const s = p.size * p.life * 2.2;
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.drawImage(spr, p.x - s / 2, p.y - s / 2, s, s);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+
+    requestAnimationFrame(update);
+  }
+
+  // 开场先放 2 朵，不卡又有画面
+  setTimeout(() => launchRocket(W * 0.3, H * 0.28), 80);
+  setTimeout(() => launchRocket(W * 0.72, H * 0.26), 300);
+
+  // 点屏幕额外放烟花
+  window.addEventListener('pointerdown', (e) => {
+    if (rockets.length < 5) {
+      launchRocket(e.clientX, Math.max(H * 0.14, e.clientY - 30));
+    }
+  });
+
+  requestAnimationFrame(update);
+})();
+</script>
+</body>
+</html>
