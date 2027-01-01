@@ -27,6 +27,7 @@ button:hover{background:#164058;border-color:#4fc3f7}
 #evoClose{position:absolute;bottom:18px;left:50%;transform:translateX(-50%)}
 #btnMutate{background:#2b1b4a;border-color:#8f6bff;color:#e7dcff}
 #btnMutate:hover{background:#3a2563;border-color:#b59cff}
+#btnSfx.muted{opacity:.62;border-color:#4d6577;color:#8aa6bd}
 #evoMutate{position:absolute;right:18px;bottom:18px;background:#2b1b4a;border-color:#8f6bff;color:#e7dcff}
 #activeBar{position:fixed;right:12px;bottom:92px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;z-index:11;max-width:min(170px,45vw)}
 .activeSkill{padding:5px 10px;border-radius:10px;border:1px solid #8f6bff;background:rgba(24,18,48,.86);color:#e7dcff;font-size:12px;box-shadow:0 0 10px rgba(143,107,255,.18)}
@@ -185,6 +186,7 @@ button:hover{background:#164058;border-color:#4fc3f7}
  <button id="btnSpeed">⏩ 时间 ×1</button>
  <button id="btnPause">⏸ 暂停</button>
  <button id="btnMutate">🧬 基因突变 💠5</button>
+ <button id="btnSfx">🔊 音效</button>
 </div>
 <div id="activeBar"></div>
 <div id="toast"></div>
@@ -468,7 +470,7 @@ function resetWeather(){ weatherIndex=-1; currentWeather="calm"; weatherT=10; we
 function setWeather(id,announce){
   if(!WEATHER_TYPES[id]) id="calm";
   currentWeather=id; weatherT=WEATHER_TYPES[id].dur; weatherFlash=1.1;
-  if(announce&&typeof showToast==="function"){ const w=WEATHER_TYPES[id]; showToast("天气转变："+w.icon+" "+w.name+" — "+w.desc,3200); }
+  if(announce&&typeof showToast==="function"){ const w=WEATHER_TYPES[id]; if(typeof playSfx==="function") playSfx("weather"); showToast("天气转变："+w.icon+" "+w.name+" — "+w.desc,3200); }
 }
 function nextWeather(){ weatherIndex=(weatherIndex+1)%WEATHER_SEQUENCE.length; setWeather(WEATHER_SEQUENCE[weatherIndex],true); }
 function updateWeather(dt){ weatherT-=dt; if(weatherT<=0) nextWeather(); if(weatherFlash>0) weatherFlash=Math.max(0,weatherFlash-dt); }
@@ -522,7 +524,8 @@ function checkEpochProgress(){
     if(bossSpawnT>12) bossSpawnT=12;
   }
   if(advanced){
-    if(player) addRing(player.x,player.y,"#ffd54f",330,1.25);
+    if(player){ addRing(player.x,player.y,"#ffd54f",330,1.25); addSparks(player.x,player.y,"#ffd54f",40); }
+    if(typeof playSfx==="function") playSfx("epoch");
     showToast(msgs.join("  "),4200);
     updateHud(); updateEvoMeter();
   }
@@ -539,8 +542,10 @@ function spawnBoss(){
   factions.push(f); spawnCells(f,10+epochIndex*2);
   for(const c of f.cells){ c.maxHp=cellMaxHp(f); c.hp=c.maxHp; }
   boss=f; bossSpawnT=76;
+  if(typeof playSfx==="function") playSfx("boss");
   showToast("☠ 顶级掠食者出现："+f.bossIcon+" "+f.bossName+"（"+r.sci+"）",4200);
   addRing(f.x,f.y,"#ff5c5c",230,1.1);
+  addSparks(f.x,f.y,"#ff5c5c",28);
   return f;
 }
 function climMul(f,key){
@@ -555,6 +560,49 @@ function climMul(f,key){
   return v;
 }
 let EXTINCT=false, zoomMul=1, paused=false, timeScale=1, simT=0, kills=0, skillPts=0;
+// ===== 程序化 WebAudio 音效 =====
+let sfxMuted=false; try{ sfxMuted=localStorage.getItem("cell_evo_sfx_muted")==="1"; }catch(e){}
+let audioCtx=null, sfxLastHit=0;
+function ensureAudio(){
+  if(sfxMuted) return;
+  try{ if(!audioCtx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return; audioCtx=new AC(); } if(audioCtx.state==="suspended"){ const pr=audioCtx.resume(); if(pr&&pr.catch) pr.catch(function(){}); } }catch(e){}
+}
+function sfxTone(freq,dur,type,vol,slide,delay){
+  if(!audioCtx||sfxMuted) return;
+  try{
+    const t0=audioCtx.currentTime+(delay||0); const o=audioCtx.createOscillator(), gn=audioCtx.createGain();
+    o.type=type||"sine"; o.frequency.setValueAtTime(Math.max(20,freq),t0);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,slide),t0+dur);
+    gn.gain.setValueAtTime(0.0001,t0); gn.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol||0.06),t0+0.012); gn.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(gn); gn.connect(audioCtx.destination); o.start(t0); o.stop(t0+dur+0.04);
+  }catch(e){}
+}
+function playSfx(name){
+  if(sfxMuted||!audioCtx) return;
+  try{
+    if(audioCtx.state==="suspended"){ const pr=audioCtx.resume(); if(pr&&pr.catch) pr.catch(function(){}); }
+    if(name==="click") sfxTone(520,.05,"sine",.045);
+    else if(name==="purchase"){ sfxTone(620,.06,"triangle",.06); sfxTone(880,.08,"triangle",.05,null,.055); }
+    else if(name==="evolve"){ [523,659,784,1046].forEach(function(f,i){ sfxTone(f,.24,"triangle",.07,null,i*.11); }); }
+    else if(name==="hit"){ const now=performance.now(); if(now-sfxLastHit<45) return; sfxLastHit=now; sfxTone(190,.05,"square",.024,120); }
+    else if(name==="kill") sfxTone(360,.12,"triangle",.07,180);
+    else if(name==="split") sfxTone(300,.08,"sine",.055,520);
+    else if(name==="ability"){ sfxTone(380,.22,"sawtooth",.045,720); sfxTone(760,.16,"triangle",.04,null,.08); }
+    else if(name==="mutate"){ sfxTone(523,.18,"triangle",.06); sfxTone(784,.2,"sine",.05,null,.06); }
+    else if(name==="boss"){ sfxTone(110,.55,"sawtooth",.07,55); sfxTone(180,.35,"triangle",.05,90,.15); }
+    else if(name==="epoch"){ [523,659,784,1046,1318].forEach(function(f,i){ sfxTone(f,.3,"triangle",.06,null,i*.09); }); }
+    else if(name==="weather") sfxTone(740,.14,"sine",.04,880);
+    else if(name==="hurt") sfxTone(150,.09,"sawtooth",.04,90);
+    else if(name==="nutrient") sfxTone(880,.07,"sine",.035,1100);
+  }catch(e){}
+}
+function setSfxMuted(m){ sfxMuted=!!m; try{ localStorage.setItem("cell_evo_sfx_muted",sfxMuted?"1":"0"); }catch(e){} const b=document.getElementById("btnSfx"); if(b){ b.textContent=sfxMuted?"🔇 音效":"🔊 音效"; b.classList.toggle("muted",sfxMuted); } }
+function toggleSfx(){ setSfxMuted(!sfxMuted); if(!sfxMuted){ ensureAudio(); playSfx("click"); } }
+addEventListener("pointerdown",ensureAudio,{passive:true});
+addEventListener("keydown",ensureAudio);
+(function(){ const b=document.getElementById("btnSfx"); if(b){ b.onclick=toggleSfx; setSfxMuted(sfxMuted); } })();
+addEventListener("keydown",function(e){ if((e.key==="m"||e.key==="M")&&!e.repeat&&!evoOpen&&!mutModalOpen&&!codexOpen&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||"")){ toggleSfx(); } });
+document.addEventListener("visibilitychange",function(){ if(document.hidden&&!paused&&!EXTINCT){ paused=true; const b=document.getElementById("btnPause"); if(b) b.textContent="▶ 继续"; } });
 let factions=[],player,cam={x:0,y:0,zoom:1};
 const keys={};
 const joystick={x:0,y:0,active:false};
@@ -662,7 +710,7 @@ const EVO_ENEMY_AT=[35,70,120];
 // ===== 基因突变（永久被动 / 主动技能，5💠 随机抽取一次） =====
 let mutations=[], activeCooldowns={}, shieldT=0, rageT=0, freezeT=0;
 let speciesSkillCd=0, speciesBuff={id:null,t:0,max:0}, abilityZones=[];
-let hitFx=[], floaters=[], fxRings=[];
+let hitFx=[], floaters=[], fxRings=[], sparks=[];
 const MUT_COST=5;
 const MUTATIONS=[
  {id:"thick_membrane",type:"passive",icon:"🛡",name:"厚膜基因",desc:"所有己方细胞的最大生命 +25%，更能抗住围攻。"},
@@ -732,6 +780,7 @@ function calcDamage(att,def){
 }
 function addRing(x,y,color,maxR,life){ fxRings.push({x,y,color,maxR,life,maxLife:life}); }
 function addFloater(x,y,text,color){ floaters.push({x,y,text,color:color||"#8fe6ff",life:0.9,maxLife:0.9}); }
+function addSparks(x,y,color,n){ if(sparks.length>260) return; const cnt=n||8; for(let i=0;i<cnt;i++){ const a=Math.random()*TAU, sp=35+Math.random()*150, life=0.45+Math.random()*0.5; sparks.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:life,max:life,color:color||"#ffd54f",size:1.2+Math.random()*2.4}); } }
 
 // ===== 阵营、远距离刷新与敌方进化 =====
 const ENEMY_LIMIT=10, SPAWN_RADIUS_MIN=1600, SPAWN_RADIUS_MAX=5600;
@@ -764,7 +813,7 @@ function applyEnemyMutation(f,id){
 }
 function init(){
   factions=[]; playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; evoFlash=0; EXTINCT=false;
-  hitFx=[]; floaters=[]; fxRings=[]; shieldT=0; rageT=0; freezeT=0; speciesSkillCd=0; speciesBuff={id:null,t:0,max:0}; abilityZones=[];
+  hitFx=[]; floaters=[]; fxRings=[]; sparks=[]; shieldT=0; rageT=0; freezeT=0; speciesSkillCd=0; speciesBuff={id:null,t:0,max:0}; abilityZones=[];
   resetWeather();
   epochIndex=0; epochCheckT=0; boss=null; bossKills=0; bossSpawnT=38; updateEvoMeter&&updateEvoMeter();
   player=mkFaction(0,"你","#5ce1f0",0,0,true); player.climate=climateAtWorld(0,0); factions.push(player); spawnCells(player,14); seedNutrients();
@@ -777,7 +826,7 @@ function doSplit(f,n){
   for(let i=0;i<n;i++){ if(!f.cells.length) break; const c=f.cells[Math.floor(Math.random()*f.cells.length)]; if(c) f.cells.push(newCell(f,c.x+(Math.random()-.5)*30,c.y+(Math.random()-.5)*30)); }
 }
 function splitCount(f){ let n=Math.max(1,Math.round((f.isPlayer?2:1)*f.traits.rep*(f.isPlayer?lin("rep",1):1))); if(f.isPlayer){ if(hasMut("extra_nucleus")) n+=1; if(pickedSpecial("extraSplit")>0) n+=1; n+=Math.round(lin("extraSplit",0)); } else if(enemyHasMut(f,"extra_nucleus")) n+=1; return n; }
-function manualSplit(){ if(paused||EXTINCT)return; doSplit(player,splitCount(player)); updateHud(); }
+function manualSplit(){ if(paused||EXTINCT)return; doSplit(player,splitCount(player)); playSfx("split"); addSparks(player.x,player.y,"#8fe6ff",8); updateHud(); }
 document.getElementById("btnSplit").onclick=manualSplit;
 document.getElementById("btnPause").onclick=()=>{ paused=!paused; document.getElementById("btnPause").textContent=paused?"▶ 继续":"⏸ 暂停"; };
 document.getElementById("btnSpeed").onclick=()=>{ const S=[0.25,0.5,1,2,4,10,50]; timeScale=S[(S.indexOf(timeScale)+1)%S.length]; document.getElementById("btnSpeed").textContent="⏩ 时间 ×"+timeScale; };
@@ -794,7 +843,7 @@ function restartRun(){
   evoOpen=false; if(evoEl) evoEl.style.display="none"; codexOpen=false; const cm=document.getElementById("codexModal"); if(cm) cm.style.display="none";
   playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; skillPts=0; kills=0; evoFlash=0; paused=false; timeScale=1; zoomMul=1; EXTINCT=false; setJoystick(0,0,false); moveVec.x=0; moveVec.y=0;
   evolutionValue=0; evolutionCount=0; playerSpecies=null; evolutionHistory=[]; discoveredSpecies={}; treeViewInit=false; treeSelected=null; treeHover=null;
-  mutations=[]; activeCooldowns={}; shieldT=0; rageT=0; freezeT=0; hitFx=[]; floaters=[]; fxRings=[]; lastHudHtml="";
+  mutations=[]; activeCooldowns={}; shieldT=0; rageT=0; freezeT=0; hitFx=[]; floaters=[]; fxRings=[]; sparks=[]; lastHudHtml="";
   document.getElementById("btnSpeed").textContent="⏩ 时间 ×1";
   document.getElementById("btnPause").textContent="⏸ 暂停";
   init(); rebuildActiveBar();
@@ -1011,16 +1060,16 @@ function drawTree(){
 function handleTreeClick(nd){
   showTreeInfo(nd);
   if(!nd||nd.id==="root") return;
-  if(picked[nd.id]){ drawTree(); return; }
-  if(!nodeClickable(nd)){ showToast("需要先点亮前置节点"); drawTree(); return; }
-  if(skillPts<nd.cost){ showToast("技能点不足：需要 💠"+nd.cost+"，击败敌人可获得技能点"); drawTree(); return; }
+  if(picked[nd.id]){ playSfx("click"); drawTree(); return; }
+  if(!nodeClickable(nd)){ playSfx("click"); showToast("需要先点亮前置节点"); drawTree(); return; }
+  if(skillPts<nd.cost){ playSfx("click"); showToast("技能点不足：需要 💠"+nd.cost+"，击败敌人可获得技能点"); drawTree(); return; }
   skillPts-=nd.cost; picked[nd.id]=1;
   if(nd.kind==="species") discoverSpecies(nd.big,nd.cladeKey,nd.speciesIdx);
   if(nd.trait&&nd.bonus) player.traits[nd.trait]+=nd.bonus;
   evolutionValue+=nd.evo||0;
   if(nd.kind==="gate") showToast("开启 "+nd.label+" 演化支：8 条主支已展开");
   else if(nd.kind==="clade") showToast("展开 "+nd.label+"：3 条亚支与真实物种已可见");
-  updateHud(); updateTreeUi(); updateEvoMeter(); drawTree();
+  playSfx("purchase"); updateHud(); updateTreeUi(); updateEvoMeter(); drawTree();
 }
 function showSpeciesModal(out){
   mutModalOpen=true; mutPrevPaused=paused; paused=true; document.getElementById("btnPause").textContent="▶ 继续";
@@ -1051,6 +1100,7 @@ function evolveFromTree(){
   if(!boss) bossSpawnT=Math.min(bossSpawnT,8);
   DIRS[out.big].eff(player.traits); refreshPlayerCellStats(0.8); evoFlash=1.4; rebuildActiveBar();
   addRing(player.x,player.y,EVO_DATA[out.big].color,260,1.2);
+  playSfx("evolve"); addSparks(player.x,player.y,"#ffd54f",36);
   updateHud(); updateTreeUi(); updateEvoMeter(); drawTree(); if(evoOpen&&treeSelected) showTreeInfo(treeSelected);
   showSpeciesModal(out);
 }
@@ -1352,6 +1402,7 @@ function tryMutate(){
   mutations.push(m.id);
   if(m.onGet) m.onGet();
   if(m.type==="active") rebuildActiveBar();
+  playSfx("mutate");
   showMutationModal(m);
   updateHud();
 }
@@ -1378,7 +1429,7 @@ function abilityHit(cx,cy,radius,mult,color,opts){
     total++; hitFacs.add(t.f);
     const dmg=calcDamage(player,t.f)*(mult||1); t.c.hp-=dmg; t.c.hitT=0.22;
     hitFx.push({x:t.c.x,y:t.c.y,color:color||"#ffb74d",life:0.3,maxLife:0.3});
-    if(t.c.hp<=0&&!t.c.dead){ t.c.dead=true; killed++; kills++; skillPts++; addFloater(t.c.x,t.c.y,"+1💠","#8fe6ff"); if(nutrients.length<46) spawnNutrient(t.c.x,t.c.y,"small"); }
+    if(t.c.hp<=0&&!t.c.dead){ t.c.dead=true; killed++; kills++; skillPts++; playSfx("kill"); addSparks(t.c.x,t.c.y,color||"#ffd54f",6); addFloater(t.c.x,t.c.y,"+1💠","#8fe6ff"); if(nutrients.length<46) spawnNutrient(t.c.x,t.c.y,"small"); }
   }
   if(opts.stun){ for(const f of hitFacs){ if(f.cells.length) f.stunT=Math.max(f.stunT||0,opts.stun); } }
   for(const f of hitFacs){ f.cells=f.cells.filter(function(c){return !c.dead;}); }
@@ -1396,7 +1447,7 @@ function useActiveMutation(id){
   else if(id==="rage"){ rageT=8; addRing(player.x,player.y,"#ff7043",150,.6); showToast("狂化基因：8 秒内伤害翻倍"); }
   else if(id==="time_stop"){ freezeT=4; addRing(player.x,player.y,"#ce93d8",260,.9); showToast("时间凝滞：敌人停滞 4 秒"); }
   else ok=false;
-  if(ok){ activeCooldowns[id]=m.cd||15; updateActiveBar(); updateHud(); }
+  if(ok){ activeCooldowns[id]=m.cd||15; playSfx("ability"); addSparks(player.x,player.y,"#ffd54f",16); updateActiveBar(); updateHud(); }
   return ok;
 }
 function useSpeciesAbility(){
@@ -1414,7 +1465,7 @@ function useSpeciesAbility(){
   else if(ab.id==="lyse"){ const res=abilityHit(player.x,player.y,560,1.75,ab.color,{limit:6}); if(res.killed>0){ for(const c of player.cells) c.hp=Math.min(c.maxHp,c.hp+res.killed*0.18); } addRing(player.x,player.y,ab.color,300,1.0); showToast("裂解感染：连锁命中 "+res.total+" 个敌人"+(res.killed?"，击杀 "+res.killed:"")); }
   else if(ab.id==="cloak"){ shieldT=Math.max(shieldT,5); speciesBuff={id:"cloak",t:5,max:5}; addRing(player.x,player.y,ab.color,170,.8); showToast("包膜潜行：5秒减伤85%，移速×1.35"); }
   else ok=false;
-  if(ok){ speciesSkillCd=Math.max(8,ab.cd-Math.min(8,evolutionCount*0.8)); updateActiveBar(); updateHud(); }
+  if(ok){ speciesSkillCd=Math.max(8,ab.cd-Math.min(8,evolutionCount*0.8)); playSfx("ability"); addSparks(player.x,player.y,ab.color,22); updateActiveBar(); updateHud(); }
   return ok;
 }
 addEventListener("keydown",e=>{ if(e.key==="Escape"&&mutModalOpen){ closeMutationModal(); return; } if(/^[1-6]$/.test(e.key)&&!evoOpen&&!mutModalOpen){ const id=activeIds[Number(e.key)-1]; if(id) useActiveMutation(id); } if((e.key==="q"||e.key==="Q")&&!e.repeat&&!evoOpen&&!mutModalOpen&&!codexOpen&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||"")){ useSpeciesAbility(); } });
@@ -1528,7 +1579,7 @@ function step(dt){
         for(const c of f.cells){ if(c.dead) continue; if(Math.hypot(c.x-n.x,c.y-n.y)<15+n.r){ c.hp=Math.min(c.maxHp,c.hp+(f.isPlayer?(n.kind==="big"?0.45:0.22):0.10)); eater=f; break; } }
         if(eater) break;
       }
-      if(eater){ if(eater.isPlayer){ nutrientsEaten++; addFloater(n.x,n.y,"+营养","#9be37a"); } nutrients.splice(i,1); }
+      if(eater){ if(eater.isPlayer){ nutrientsEaten++; playSfx("nutrient"); addSparks(n.x,n.y,n.color,5); addFloater(n.x,n.y,"+营养","#9be37a"); } nutrients.splice(i,1); }
     }
   }
   // ===== 战斗：空间网格 + 攻击/防御/生命/冷却 =====
@@ -1545,18 +1596,19 @@ function step(dt){
     }
     if(!target) continue;
     const dmg=calcDamage(c.owner,target.owner);
-    target.hp-=dmg; target.hitT=0.2; c.cd=attackCd(c.owner);
+    target.hp-=dmg; target.hitT=0.2; if(c.owner.isPlayer) playSfx("hit"); c.cd=attackCd(c.owner);
     hitFx.push({x:target.x,y:target.y,color:c.owner.color,life:0.26,maxLife:0.26});
     if(target.hp<=0){
       target.dead=true;
       if(c.owner.isPlayer){
-        kills++; skillPts++; addFloater(target.x,target.y,"+1💠","#8fe6ff");
+        kills++; skillPts++; playSfx("kill"); addSparks(target.x,target.y,"#ffd54f",6); addFloater(target.x,target.y,"+1💠","#8fe6ff");
         if(nutrients.length<46) spawnNutrient(target.x,target.y,"small");
         if(hasMut("vampire")) c.hp=Math.min(c.maxHp,c.hp+0.55);
         const ls=lin("lifesteal",0); if(ls>0) c.hp=Math.min(c.maxHp,c.hp+ls);
       } else if(enemyHasMut(c.owner,"vampire")){
         c.hp=Math.min(c.maxHp,c.hp+0.55);
       }
+      if(target.owner&&target.owner.isPlayer){ playSfx("hurt"); addSparks(target.x,target.y,"#ff6b6b",8); }
     }
   }
   for(const f of factions){ if(f.cells.some(c=>c.dead)) f.cells=f.cells.filter(c=>!c.dead); }
@@ -1566,8 +1618,9 @@ function step(dt){
     const nm=boss.bossName, bi=boss.bossIcon||"☠";
     const rwS=4+epochIndex, rwE=15+epochIndex*5;
     bossKills++; skillPts+=rwS; evolutionValue+=rwE;
+    playSfx("epoch");
     showToast("☠ 击败顶级掠食者 "+bi+" "+nm+"！奖励 💠"+rwS+"、进化值+"+rwE,4600);
-    if(player) addRing(player.x,player.y,"#ffd54f",360,1.4);
+    if(player){ addRing(player.x,player.y,"#ffd54f",360,1.4); addSparks(player.x,player.y,"#ffd54f",55); }
     boss=null; bossSpawnT=70;
     updateHud(); updateEvoMeter();
   }
@@ -1579,6 +1632,7 @@ function step(dt){
   for(const fx of hitFx) fx.life-=dt; hitFx=hitFx.filter(fx=>fx.life>0);
   for(const fl of floaters) fl.life-=dt; floaters=floaters.filter(fl=>fl.life>0);
   for(const r of fxRings) r.life-=dt; fxRings=fxRings.filter(r=>r.life>0);
+  for(const sp of sparks){ sp.life-=dt; sp.x+=sp.vx*dt; sp.y+=sp.vy*dt; sp.vx*=0.955; sp.vy*=0.955; } sparks=sparks.filter(sp=>sp.life>0);
 }
 
 // ===== 镜头：缓动跟随 + 软边界（最多偏离玩家 18% 视口）+ 缩放 =====
@@ -1711,6 +1765,7 @@ function draw(){
   if(rageT>0){ g.save(); g.globalAlpha=0.35+0.15*Math.sin(simT*9); g.strokeStyle="#ff7043"; g.lineWidth=3; g.beginPath(); g.arc(player.x,player.y,54,0,TAU); g.stroke(); g.restore(); }
   // 命中反馈与飘字
   for(const fx of hitFx){ const t=1-fx.life/fx.maxLife; g.save(); g.globalAlpha=Math.max(0,fx.life/fx.maxLife)*0.9; g.strokeStyle=fx.color; g.lineWidth=2.2; g.beginPath(); g.arc(fx.x,fx.y,4+t*16,0,TAU); g.stroke(); g.restore(); }
+  for(const sp of sparks){ const a=Math.max(0,sp.life/sp.max); g.save(); g.globalAlpha=a; g.fillStyle=sp.color; g.beginPath(); g.arc(sp.x,sp.y,Math.max(0.3,sp.size*a),0,TAU); g.fill(); g.restore(); }
   for(const fl of floaters){ const t=1-fl.life/fl.maxLife; g.save(); g.globalAlpha=Math.max(0,fl.life/fl.maxLife); g.fillStyle=fl.color; g.font="bold 12px system-ui"; g.textAlign="center"; g.fillText(fl.text,fl.x,fl.y-4-t*22); g.restore(); }
   g.restore();
   // 显微水体漂浮微粒
@@ -1718,6 +1773,11 @@ function draw(){
   for(const s of window.__specks2){ s[0]+=s[3]; if(s[0]>1)s[0]=0; g.fillStyle="rgba(180,230,255,"+(0.05+0.12*s[2]/2.3)+")"; g.beginPath(); g.arc(s[0]*W,s[1]*H,s[2],0,TAU); g.fill(); }
   drawWeatherFx();
   if(weatherFlash>0 && !EXTINCT){ const wrgb=toRgb(weatherDef().color||"#8fe6ff"); g.fillStyle="rgba("+wrgb[0]+","+wrgb[1]+","+wrgb[2]+","+(Math.min(0.16,weatherFlash*0.13))+")"; g.fillRect(0,0,W,H); }
+  if(player&&player.cells.length&&!EXTINCT){
+    let php=0,pmh=0; for(const c of player.cells){ php+=c.hp; pmh+=c.maxHp; }
+    const hr=php/Math.max(0.01,pmh);
+    if(hr<0.35){ const va=(0.35-hr)*0.75*(0.72+0.28*Math.sin(simT*6)); const vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*0.24,W/2,H/2,Math.max(W,H)*0.72); vg.addColorStop(0,"rgba(255,40,40,0)"); vg.addColorStop(1,"rgba(255,30,30,"+va.toFixed(3)+")"); g.fillStyle=vg; g.fillRect(0,0,W,H); }
+  }
   if(freezeT>0 && !EXTINCT){ g.fillStyle="rgba(120,80,190,.08)"; g.fillRect(0,0,W,H); }
   if(EXTINCT){
     g.fillStyle="rgba(0,0,0,.72)"; g.fillRect(0,0,W,H);
