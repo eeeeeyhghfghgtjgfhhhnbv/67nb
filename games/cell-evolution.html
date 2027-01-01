@@ -28,6 +28,8 @@ button:hover{background:#164058;border-color:#4fc3f7}
 #btnMutate{background:#2b1b4a;border-color:#8f6bff;color:#e7dcff}
 #btnMutate:hover{background:#3a2563;border-color:#b59cff}
 #btnSfx.muted{opacity:.62;border-color:#4d6577;color:#8aa6bd}
+#btnRestart{background:#3a1d1d;border-color:#ff8a80;color:#ffd7d2}
+#btnRestart:hover{background:#532424;border-color:#ffb3ab}
 #evoMutate{position:absolute;right:18px;bottom:18px;background:#2b1b4a;border-color:#8f6bff;color:#e7dcff}
 #activeBar{position:fixed;right:12px;bottom:92px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;z-index:11;max-width:min(170px,45vw)}
 .activeSkill{padding:5px 10px;border-radius:10px;border:1px solid #8f6bff;background:rgba(24,18,48,.86);color:#e7dcff;font-size:12px;box-shadow:0 0 10px rgba(143,107,255,.18)}
@@ -215,6 +217,7 @@ button:hover{background:#164058;border-color:#4fc3f7}
  <button id="btnSplit">✂ 分裂</button>
  <button id="btnSpeed">⏩ 时间 ×1</button>
  <button id="btnPause">⏸ 暂停</button>
+ <button id="btnRestart">🔄 重开</button>
  <button id="btnMutate">🧬 基因突变 💠5</button>
  <button id="btnSfx">🔊 音效</button>
 </div>
@@ -280,8 +283,52 @@ function rgbaStr(c,a){ const p=toRgb(c); return "rgba("+p[0]+","+p[1]+","+p[2]+"
 
 // ===== 程序化细胞贴图：每个方向 × 每个进化形态都有独立形状 =====
 // 透明背景；128×128 离屏画布；绘制时按阵营色与方向色混色，实现“随形态改色”。
-function makeCellTex(color,dir,st){
-  st=Math.max(0,Math.min(3,st|0));
+function texHash(str){ let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+// 贴图层次：在原有 13 套形态上手绘细胞器、膜光、生物荧光、晶体甲片与 Boss 冠环
+function decorateCellTex(x,color,dir,st,variant,base,dark,light,lineCol){
+  variant=Math.max(0,variant|0);
+  const dirColor=(dir&&typeof DIRS!=="undefined"&&DIRS[dir])?DIRS[dir].c:color;
+  let seed=texHash((dir||"amoeba")+"|"+st+"|"+variant+"|"+(color||""))||1;
+  const rnd=function(){ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; };
+  x.save();
+  const clipCell=!(dir==="plant"&&st===3)&&variant!==4;
+  if(clipCell){ x.beginPath(); x.arc(64,64,50,0,TAU); x.clip(); }
+  x.globalCompositeOperation="lighter"; x.strokeStyle=rgbaStr(dirColor,.16); x.lineWidth=2; x.beginPath(); x.arc(64,64,45,0,TAU); x.stroke(); x.globalCompositeOperation="source-over";
+  const dots=9+variant*3;
+  for(let i=0;i<dots;i++){
+    const a=rnd()*TAU, rad=8+rnd()*34, rr=1.0+rnd()*2.5;
+    x.globalAlpha=.16+rnd()*.28;
+    x.fillStyle=(i+variant)%5===0?"#ffffff":(i%3===0?light:(i%2===0?dirColor:dark));
+    x.beginPath(); x.arc(64+Math.cos(a)*rad,64+Math.sin(a)*rad,rr,0,TAU); x.fill();
+    if(i%5===0){ x.globalAlpha=.34; x.strokeStyle="rgba(255,255,255,.5)"; x.lineWidth=1; x.stroke(); }
+  }
+  x.globalAlpha=1;
+  if(variant===1){
+    x.strokeStyle=rgbaStr(light,.34); x.lineWidth=1.15;
+    for(let i=0;i<6;i++){ const y=36+i*10; x.beginPath(); x.moveTo(29,y+4); x.quadraticCurveTo(64,y+(i%2?7:-7),99,y+4); x.stroke(); }
+    for(let i=0;i<7;i++){ const a=i/7*TAU+0.3, r=18+(i%3)*9; const px=64+Math.cos(a)*r,py=64+Math.sin(a)*r; x.fillStyle=rgbaStr(dirColor,.25); x.beginPath(); x.arc(px,py,4.4,0,TAU); x.fill(); x.strokeStyle="rgba(255,255,255,.34)"; x.lineWidth=1; x.stroke(); }
+  } else if(variant===2){
+    x.globalCompositeOperation="lighter";
+    for(let i=0;i<12;i++){ const a=i/12*TAU+rnd()*.6, r=13+rnd()*28, px=64+Math.cos(a)*r, py=64+Math.sin(a)*r, rr=2+rnd()*3; const gr=x.createRadialGradient(px,py,0,px,py,rr*3.5); gr.addColorStop(0,"rgba(225,255,255,.9)"); gr.addColorStop(.32,rgbaStr(dirColor,.55)); gr.addColorStop(1,rgbaStr(dirColor,0)); x.fillStyle=gr; x.beginPath(); x.arc(px,py,rr*3.5,0,TAU); x.fill(); }
+    x.globalCompositeOperation="source-over";
+    x.strokeStyle=rgbaStr(light,.45); x.lineWidth=1.3; x.setLineDash([4,4]); x.beginPath(); x.arc(64,64,43,0,TAU); x.stroke(); x.setLineDash([]);
+  } else if(variant===3){
+    for(let i=0;i<7;i++){ const a=i/7*TAU+rnd()*.4, r=19+rnd()*20, px=64+Math.cos(a)*r, py=64+Math.sin(a)*r, s=4+rnd()*4; x.save(); x.translate(px,py); x.rotate(a+Math.PI/4); x.fillStyle=rgbaStr(light,.14+rnd()*.16); x.strokeStyle=rgbaStr(light,.42); x.lineWidth=1.1; x.beginPath(); x.moveTo(0,-s); x.lineTo(s*.82,0); x.lineTo(0,s); x.lineTo(-s*.82,0); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+    x.strokeStyle=rgbaStr(dark,.42); x.lineWidth=2.4; x.beginPath(); x.arc(64,64,46,.2,Math.PI*.85); x.stroke(); x.beginPath(); x.arc(64,64,46,Math.PI+.2,Math.PI*1.85); x.stroke();
+  } else if(variant===4){
+    x.globalCompositeOperation="lighter";
+    for(let i=0;i<14;i++){ const a=i/14*TAU, r1=43, r2=57+(i%3)*3; x.strokeStyle=i%2?"rgba(255,213,79,.72)":"rgba(255,120,90,.65)"; x.lineWidth=2.4; x.beginPath(); x.moveTo(64+Math.cos(a)*r1,64+Math.sin(a)*r1); x.lineTo(64+Math.cos(a)*r2,64+Math.sin(a)*r2); x.stroke(); x.fillStyle="rgba(255,213,79,.8)"; x.beginPath(); x.arc(64+Math.cos(a)*r2,64+Math.sin(a)*r2,2.2,0,TAU); x.fill(); }
+    x.globalCompositeOperation="source-over";
+    x.strokeStyle="rgba(255,213,79,.62)"; x.lineWidth=2; x.beginPath(); x.arc(64,64,40,0,TAU); x.stroke();
+  } else {
+    x.strokeStyle=rgbaStr(light,.34); x.lineWidth=1.6;
+    x.beginPath(); x.arc(64,64,45,.4,Math.PI*.95); x.stroke();
+    x.beginPath(); x.arc(64,64,45,Math.PI+.4,Math.PI*1.95); x.stroke();
+  }
+  x.restore();
+}
+function drawBaseCellTex(color,dir,st,variant){
+  st=Math.max(0,Math.min(3,st|0)); variant=Math.max(0,variant|0);
   const c2=document.createElement("canvas"); c2.width=c2.height=TEX;
   const x=c2.getContext("2d"); x.clearRect(0,0,TEX,TEX); x.lineJoin="round"; x.lineCap="round";
   const dirColor=(dir && typeof DIRS!=="undefined" && DIRS[dir])?DIRS[dir].c:color;
@@ -454,13 +501,26 @@ function makeCellTex(color,dir,st){
   }
   return c2;
 }
+function makeCellTex(color,dir,st,variant){
+  variant=Math.max(0,variant|0);
+  const c2=drawBaseCellTex(color,dir,st,variant);
+  const x=c2.getContext("2d"); x.setTransform(1,0,0,1,0,0); x.globalAlpha=1; x.globalCompositeOperation="source-over"; x.setLineDash([]);
+  const dirColor=(dir&&typeof DIRS!=="undefined"&&DIRS[dir])?DIRS[dir].c:color;
+  const base=(st>0&&dir)?blend(color,dirColor,0.68):color;
+  const dark=blend(base,"#041a22",0.55);
+  const light=blend(base,"#ffffff",0.62);
+  decorateCellTex(x,color,dir,st,variant,base,dark,light,"rgba(255,255,255,.78)");
+  return c2;
+}
 const cellTexCache=new Map();
-function getCellTex(color,dir,st){
-  const k=(color||"")+"|"+(dir||"")+"|"+(st||0);
+function getCellTex(color,dir,st,variant){
+  variant=Math.max(0,variant|0);
+  const k=(color||"")+"|"+(dir||"")+"|"+(st||0)+"|v"+variant;
   let t=cellTexCache.get(k);
-  if(!t){ t=makeCellTex(color,dir,st); cellTexCache.set(k,t); }
+  if(!t){ t=makeCellTex(color,dir,st,variant); cellTexCache.set(k,t); }
   return t;
 }
+function playerTextureVariant(){ if(!playerSpecies) return 0; const s=(playerSpecies.big||"")+"|"+(playerSpecies.cladeKey||"")+"|"+(playerSpecies.speciesIdx||0); return texHash(s)%4; }
 
 // ===== 世界状态与基础工具 =====
 function hash2(x,y){ let n=Math.sin(x*127.1+y*311.7)*43758.5453; return n-Math.floor(n); }
@@ -1006,6 +1066,7 @@ function splitCount(f){ let n=Math.max(1,Math.round((f.isPlayer?2:1)*f.traits.re
 function manualSplit(){ if(paused||EXTINCT)return; doSplit(player,splitCount(player)); playSfx("split"); addSparks(player.x,player.y,"#8fe6ff",8); updateHud(); }
 document.getElementById("btnSplit").onclick=manualSplit;
 document.getElementById("btnPause").onclick=()=>{ paused=!paused; document.getElementById("btnPause").textContent=paused?"▶ 继续":"⏸ 暂停"; };
+document.getElementById("btnRestart").onclick=function(){ if(EXTINCT||confirm("确定重开本局？当前进化、技能点、突变、万能节点与图鉴进度都会清空。")) restartRun(); };
 document.getElementById("btnSpeed").onclick=()=>{ const S=[0.25,0.5,1,2,4,10,50]; timeScale=S[(S.indexOf(timeScale)+1)%S.length]; document.getElementById("btnSpeed").textContent="⏩ 时间 ×"+timeScale; };
 document.getElementById("btnMutate").onclick=()=>tryMutate();
 document.getElementById("evoMutate").onclick=()=>tryMutate();
@@ -1017,7 +1078,7 @@ function refreshPlayerCellStats(heal){
 function restartRun(){
   try{ localStorage.removeItem("cell_evo_v2_save"); }catch(e){}
   mutModalOpen=false; const mm=document.getElementById("mutModal"); if(mm) mm.style.display="none";
-  evoOpen=false; if(evoEl) evoEl.style.display="none"; codexOpen=false; const cm=document.getElementById("codexModal"); if(cm) cm.style.display="none";
+  evoOpen=false; if(evoEl) evoEl.style.display="none"; codexOpen=false; const cm=document.getElementById("codexModal"); if(cm) cm.style.display="none"; const up=document.getElementById("uniPanel"); if(up) up.classList.remove("open");
   playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; skillPts=0; kills=0; evoFlash=0; paused=false; timeScale=1; zoomMul=1; EXTINCT=false; setJoystick(0,0,false); moveVec.x=0; moveVec.y=0;
   evolutionValue=0; evolutionCount=0; playerSpecies=null; evolutionHistory=[]; discoveredSpecies={}; universalPicked={}; uniMilestoneIdx=0; recalcUniversalBonuses(); committedGroup=null; commitCladeKey=null; treeViewInit=false; treeSelected=null; treeHover=null;
   mutations=[]; activeCooldowns={}; shieldT=0; rageT=0; freezeT=0; hitFx=[]; floaters=[]; fxRings=[]; sparks=[]; lastHudHtml="";
@@ -2031,7 +2092,8 @@ function draw(){
     const scale=sizeVisualScale(f.isPlayer?currentPlayerSizeM():(f.sizeM||1e-5));
     let szBase=(f.isPlayer?(24+Math.min(3,st)*1.4):(15+Math.min(3,st)*2))*scale;
     if(f.isBoss) szBase*=1.12;
-    const tex=getCellTex(f.color,dir,st);
+    const tvariant=f.isBoss?4:(f.isPlayer?playerTextureVariant():((f.id+(f.evoDir?f.evoDir.length:0))%4));
+    const tex=getCellTex(f.color,dir,st,tvariant);
     for(let ci=0; ci<f.cells.length; ci++){
       const c=f.cells[ci];
       g.save(); g.globalAlpha=f.isPlayer?0.26:0.18; g.fillStyle=f.color; g.beginPath(); g.arc(c.x,c.y,szBase*0.52,0,TAU); g.fill(); g.restore();
