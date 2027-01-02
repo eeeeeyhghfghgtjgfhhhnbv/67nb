@@ -458,6 +458,27 @@ async function bindDataFile(){
     showToast('当前浏览器不支持绑定本地文件，请使用「导出 / 导入」');
     return;
   }
+  // 已绑定过数据文件：先尝试重新授权并读取它
+  if(dataFileHandle){
+    try{
+      var p0=await dataFileHandle.queryPermission({mode:'readwrite'});
+      if(p0!=='granted')p0=await dataFileHandle.requestPermission({mode:'readwrite'});
+      if(p0==='granted'){
+        var f0=await dataFileHandle.getFile();
+        var t0=await f0.text();
+        if(t0.trim()){
+          var d0=JSON.parse(t0);
+          if(confirm('已重新连接数据文件。是否载入该文件中的游戏数据？\n确定 = 载入文件\n取消 = 用当前游戏库覆盖保存')){
+            await importDataObject(d0,true);
+          }
+        }
+        await writeDataFile();
+        try{await idbPut('__data_handle__',dataFileHandle);}catch(e){}
+        render();showToast('已重新连接数据文件，修改会自动写入');
+        return;
+      }
+    }catch(e){}
+  }
   try{
     var handle=await window.showSaveFilePicker({suggestedName:'portable-data.json',types:[{description:'便携版数据 JSON',accept:{'application/json':['.json']}}]});
     dataFileHandle=handle;

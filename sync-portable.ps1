@@ -21,6 +21,13 @@ $info = @{
 Set-Content -LiteralPath (Join-Path $portable 'build-info.json') -Value $info -Encoding UTF8
 Write-Host '便携版内容已更新：' $portable
 
+# 同时刷新桌面上的便携版副本，方便直接打开或手动复制
+$staging = Join-Path $env:USERPROFILE 'Desktop\深渊游戏库离线便携版'
+New-Item -ItemType Directory -Force -Path $staging | Out-Null
+robocopy $portable $staging /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "刷新桌面便携版失败，robocopy 退出码 $LASTEXITCODE" }
+Write-Host '桌面便携版已更新：' $staging
+
 if ($NoUsb) { exit 0 }
 
 # 2. 查找 U 盘：优先用户指定的盘符，其次可移动磁盘，最后尝试 E:
@@ -33,7 +40,7 @@ if ($Drive) {
   if ($vols) { $target = ($vols | Select-Object -First 1).DeviceID }
   if (-not $target -and (Test-Path 'E:\')) {
     $wmi = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='E:'" -ErrorAction SilentlyContinue
-    if ($wmi -and $wmi.DriveType -eq 2) { $target = 'E:' }
+    if ($wmi) { $target = 'E:' }
   }
 }
 if (-not $target) {
