@@ -166,6 +166,32 @@ button{font-family:inherit;color:inherit;cursor:pointer;outline:none}
  .resultCard{padding:15px 13px}.winnerIcon{width:60px;height:60px;font-size:36px;border-radius:16px}.resultStats{grid-template-columns:repeat(2,minmax(0,1fr))}.resultActions{justify-content:stretch}.resultActions button{flex:1}
 }
 @media(max-width:480px){.algoGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.gameTitle{letter-spacing:1px}.fhTag{display:none}.battleCaption{max-width:98vw}}
+
+/* ===== 自定义规则 ===== */
+.customRules{margin-top:12px;padding:11px 12px;border-radius:15px;border:1px solid rgba(177,151,255,.28);background:linear-gradient(120deg,rgba(74,45,130,.27),rgba(18,24,55,.48));box-shadow:inset 0 0 30px rgba(169,139,255,.04)}
+.crHead{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-bottom:8px;flex-wrap:wrap}
+.crTitle{font-size:12px;font-weight:900;color:#d9c2ff;letter-spacing:1px}
+.crSummary{font-size:10.5px;color:#b9c7e8;text-align:right;line-height:1.45}
+.crGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.crItem{padding:8px 10px;border-radius:11px;background:rgba(7,10,24,.55);border:1px solid rgba(161,190,239,.14)}
+.crItem>label{display:block;font-size:10.5px;color:#a7bbda;font-weight:800;margin-bottom:5px;letter-spacing:.5px}
+.crLine{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:11px;color:#cbd9ef}
+.crLine input[type=number]{width:96px;padding:6px 8px;border-radius:8px;border:1px solid rgba(167,194,238,.3);background:#0c1227;color:#fff;font-weight:800;font-size:12px;outline:none}
+.crLine input[type=number]:focus{border-color:#b993ff;box-shadow:0 0 0 2px rgba(169,139,255,.16)}
+.crLine input:disabled{opacity:.35}
+.crCheck{display:inline-flex;align-items:center;gap:4px;color:#e4d6ff;font-weight:800;font-size:11px;white-space:nowrap;cursor:pointer}
+.crCheck input{accent-color:#a98bff;width:14px;height:14px}
+.crPurple{color:#cf9bff;font-weight:900}
+.pipInf{font-size:10px;font-weight:900;color:#c6a8ff;letter-spacing:1px;line-height:9px}
+.pipBar{position:relative;width:min(240px,42vw);height:6px;border-radius:999px;background:rgba(207,224,255,.15);overflow:hidden}
+.pipBar i{display:block;height:100%;background:linear-gradient(90deg,#ffce67,#a98bff);border-radius:999px}
+.flashBanner.purple{color:#ecd7ff;text-shadow:0 5px 0 #3b1763,0 0 42px rgba(169,92,255,.98),4px 4px 0 #1d1237}
+.result.crush-purple{background:radial-gradient(circle at 50% 34%,rgba(150,84,255,.28),rgba(4,6,18,.74) 62%)}
+.result.crush-purple .resultCard{border-color:rgba(196,152,255,.78);box-shadow:0 30px 100px rgba(92,32,184,.58),inset 0 0 95px rgba(164,101,255,.18)}
+.result.crush-purple .resultEyebrow{color:#d9b8ff}
+.result.crush-purple .resultTitle{color:#ead5ff;text-shadow:0 3px 0 #3c1761,0 0 30px rgba(173,102,255,.66)}
+.result.crush-purple .winnerIcon{border-color:rgba(218,180,255,.88);box-shadow:0 0 40px rgba(166,92,255,.52),inset 0 0 24px rgba(255,255,255,.1);background:radial-gradient(circle at 32% 25%,rgba(255,255,255,.32),rgba(173,102,255,.2))}
+@media(max-width:850px){.customRules{padding:8px 9px;margin-top:7px}.crGrid{grid-template-columns:1fr;gap:6px}.crItem{padding:6px 7px}.crLine{font-size:9.5px}.crLine input[type=number]{width:78px;padding:4px 6px;font-size:10px}.crSummary{font-size:8.5px;text-align:left}}
 </style>
 </head>
 <body>
@@ -196,6 +222,31 @@ button{font-family:inherit;color:inherit;cursor:pointer;outline:none}
      <div class="slotTag" id="pickRightTag">指数 ×10</div>
     </div>
    </div>
+   <div class="customRules" id="customRules">
+    <div class="crHead">
+     <div class="crTitle">🎛 自定义规则</div>
+     <div class="crSummary" id="crSummary"></div>
+    </div>
+    <div class="crGrid">
+     <div class="crItem">
+      <label>最大轮次</label>
+      <div class="crLine">
+       <input id="maxRoundsInput" type="number" min="1" max="999" step="1" value="16" aria-label="最大轮次">
+       <label class="crCheck"><input id="infiniteRoundsCheck" type="checkbox"> ♾ 无限轮</label>
+      </div>
+     </div>
+     <div class="crItem">
+      <label>数值碾压</label>
+      <div class="crLine">
+       <label class="crCheck"><input id="crushEnabledCheck" type="checkbox" checked> 启用</label>
+       <span>一方达到另一方</span>
+       <input id="crushMultiplierInput" type="number" min="1.1" max="1000000000000000" step="any" value="10000" aria-label="数值碾压倍率">
+       <span>倍 → <b class="crPurple">💜 直接出紫终结</b></span>
+      </div>
+     </div>
+    </div>
+   </div>
+
    <div class="gridHead"><span>先从下方选择算法，再点击上方左/右选手可切换编辑对象</span><span id="activeSideHint">正在选择：左方选手</span></div>
    <div class="tierBar" id="tierBar"></div>
    <div class="algoGrid" id="algoGrid"></div>
@@ -207,7 +258,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;outline:none}
     <button class="presetBtn" data-preset="random">🎲 随机对阵</button>
    </div>
    <div class="selectFooter">
-    <div class="ruleNote">默认 16 回合 · 第 3 回合起若数值差距超过 10000 倍直接击破 · 数值领先者发射更密集弹球；同阵营弹球会被物理挤开，双方弹球碰撞即抵消；最终回合数值更高者获胜</div>
+    <div class="ruleNote" id="ruleNote"></div>
     <button class="startBtn" id="startBtn">⚔ 开始对战</button>
    </div>
   </div>
@@ -397,8 +448,58 @@ const state={
  current:null,history:[],roundWins:{left:0,right:0},leadFlips:0,prevLead:0,leadStreakSide:0,leadStreak:0,
  winner:null,earlyKO:false,finishReason:'',resultShown:false,
  speech:{left:null,right:null},uiTime:0,sceneT:0,shake:0,flash:0,shards:[],orbPulse:{left:0,right:0},
- pendingOvertake:null,roundResolved:false,clashStarted:false,freezeHistory:[],roundCancels:0,totalCancels:0,ballCounts:{left:0,right:0},charHit:{left:0,right:0},characterHits:{left:0,right:0},roundCharHits:{left:0,right:0}
+ pendingOvertake:null,roundResolved:false,clashStarted:false,freezeHistory:[],roundCancels:0,totalCancels:0,ballCounts:{left:0,right:0},charHit:{left:0,right:0},characterHits:{left:0,right:0},roundCharHits:{left:0,right:0},
+ infiniteRounds:false,crushEnabled:true,crushMultiplier:10000
 };
+const RULES_KEY='algoArenaCustomRulesV1';
+function logValue(v){if(v===Infinity)return Infinity;if(!isFinite(v))return -Infinity;return Math.log10(Math.max(1,v));}
+function signedLogRatio(a,b){const la=logValue(a),lb=logValue(b);if(la===lb)return 0;if(!isFinite(la)&&!isFinite(lb))return 0;return la-lb;}
+function isInfiniteRounds(){return !!state.infiniteRounds;}
+function roundLimitLabel(){return isInfiniteRounds()?'∞':String(state.maxRounds);}
+function crushThresholdLog(){return Math.log10(Math.max(1.1,Number(state.crushMultiplier)||10000));}
+function formatCrushMultiplier(v){const n=Number(v)||10000;if(n<1000000)return String(Math.round(n*100)/100);return formatHuge(n);}
+function saveRuleSettings(){try{localStorage.setItem(RULES_KEY,JSON.stringify({infiniteRounds:!!state.infiniteRounds,maxRounds:state.maxRounds,crushEnabled:!!state.crushEnabled,crushMultiplier:state.crushMultiplier}));}catch(e){}}
+function loadRuleSettings(){
+ try{
+  const r=JSON.parse(localStorage.getItem(RULES_KEY)||'null');
+  if(r&&typeof r==='object'){
+   state.infiniteRounds=!!r.infiniteRounds;
+   const mr=Math.round(Number(r.maxRounds));
+   state.maxRounds=clamp((isFinite(mr)&&mr>0)?mr:16,1,999);
+   state.crushEnabled=r.crushEnabled!==false;
+   const cm=Number(r.crushMultiplier);
+   state.crushMultiplier=(isFinite(cm)&&cm>=1.1&&cm<=1e15)?cm:10000;
+  }
+ }catch(e){}
+}
+function updateRuleSummary(){
+ const lim=isInfiniteRounds()?'♾ 无限轮':('最多 '+state.maxRounds+' 回合');
+ const crush=state.crushEnabled?('第 3 回合起，一方达到另一方 '+formatCrushMultiplier(state.crushMultiplier)+' 倍 → 💜 数值碾压直接出紫终结'):'已关闭数值碾压（不会提前结束，打满轮次按最终数值结算）';
+ const sum=$('crSummary');if(sum)sum.textContent=lim+' · '+crush;
+ const note=$('ruleNote');
+ if(note)note.innerHTML='当前规则：<b>'+lim+'</b> · '+(state.crushEnabled?('第 3 回合起，一方数值达到另一方 <b>'+formatCrushMultiplier(state.crushMultiplier)+' 倍</b> 即触发 <b class="crPurple">💜 数值碾压（紫色终结）</b>'):'已关闭数值碾压，不会提前结束')+' · 数值领先者发射更密集弹球，最终数值更高者获胜';
+}
+function writeRulesToUI(){
+ const mr=$('maxRoundsInput'),inf=$('infiniteRoundsCheck'),ce=$('crushEnabledCheck'),cm=$('crushMultiplierInput');
+ if(mr)mr.value=String(state.maxRounds);
+ if(inf)inf.checked=!!state.infiniteRounds;
+ if(ce)ce.checked=!!state.crushEnabled;
+ if(cm)cm.value=String(state.crushMultiplier);
+ if(mr)mr.disabled=!!state.infiniteRounds;
+ if(cm)cm.disabled=!state.crushEnabled;
+ updateRuleSummary();
+}
+function readRulesFromUI(){
+ const mrEl=$('maxRoundsInput'),infEl=$('infiniteRoundsCheck'),ceEl=$('crushEnabledCheck'),cmEl=$('crushMultiplierInput');
+ if(!mrEl||!infEl||!ceEl||!cmEl)return;
+ const mr=Math.round(Number(mrEl.value));state.maxRounds=clamp((isFinite(mr)&&mr>0)?mr:16,1,999);
+ state.infiniteRounds=!!infEl.checked;
+ state.crushEnabled=!!ceEl.checked;
+ const cm=Number(cmEl.value);state.crushMultiplier=(isFinite(cm)&&cm>=1.1&&cm<=1e15)?cm:10000;
+ mrEl.value=String(state.maxRounds);cmEl.value=String(state.crushMultiplier);
+ mrEl.disabled=state.infiniteRounds;cmEl.disabled=!state.crushEnabled;
+ saveRuleSettings();updateRuleSummary();
+}
 const audio={ctx:null,master:null};
 function ensureAudio(){
  if(!state.sound)return;
@@ -487,6 +588,12 @@ function applyColors(){
  $('battleCaption').innerHTML='<b>'+L.icon+' '+esc(L.name)+'</b> &nbsp;·&nbsp; VS &nbsp;·&nbsp; <b>'+R.icon+' '+esc(R.name)+'</b>';
 }
 function renderPips(){
+ const el=$('pipRow');if(!el)return;
+ if(isInfiniteRounds()){el.innerHTML='<span class="pipInf">♾ 无限轮</span>';return;}
+ if(state.maxRounds>32){
+  const pct=clamp(state.round/Math.max(1,state.maxRounds),0,1)*100;
+  el.innerHTML='<span class="pipBar"><i style="width:'+pct.toFixed(1)+'%"></i></span>';return;
+ }
  let html='';
  for(let i=1;i<=state.maxRounds;i++){
   let cls='pip';const h=state.history.find(function(x){return x.round===i;});
@@ -494,7 +601,7 @@ function renderPips(){
   if(state.screen==='battle'&&state.phase==='battle'&&state.round===i&&!h)cls+=' current';
   html+='<span class="'+cls+'"></span>';
  }
- $('pipRow').innerHTML=html;
+ el.innerHTML=html;
 }
 function updateHudValues(animate){
  const c=state.current;if(!c)return;
@@ -503,7 +610,7 @@ function updateHudValues(animate){
  $('leftDetail').innerHTML=c.left.detailHtml||esc(c.left.detail);
  $('rightDetail').innerHTML=c.right.detailHtml||esc(c.right.detail);
  if(animate){$('leftMain').classList.remove('pop');$('rightMain').classList.remove('pop');void $('leftMain').offsetWidth;$('leftMain').classList.add('pop');$('rightMain').classList.add('pop');}
- $('roundNum').textContent=String(state.round);$('roundSub').textContent='ROUND '+state.round+' / '+state.maxRounds;
+ $('roundNum').textContent=String(state.round);$('roundSub').textContent='ROUND '+state.round+' / '+roundLimitLabel();
  renderPips();
  updateForceHud();
 }
@@ -511,9 +618,9 @@ function updateForceHud(){
  const p=clamp(state.front,0,1)*100;
  const fl=$('forceLeft'),fr=$('forceRight');if(fl)fl.style.width=p.toFixed(1)+'%';if(fr)fr.style.width=(100-p).toFixed(1)+'%';
 }
-function showBanner(text,side){
+function showBanner(text,side,mode){
  const el=$('flashBanner');if(!el)return;
- el.textContent=text;el.className='flashBanner'+(side==='right'?' blue':'');
+ el.textContent=text;el.className='flashBanner'+(side==='right'?' blue':'')+(mode==='purple'?' purple':'');
  void el.offsetWidth;el.classList.add('show');
  clearTimeout(showBanner._t);showBanner._t=setTimeout(function(){el.classList.remove('show');},1350);
 }
@@ -555,7 +662,7 @@ function beginRound(n){
  const L=ALGOS[state.leftId],R=ALGOS[state.rightId];
  const lv=L.evaluate(n),rv=R.evaluate(n);
  state.current={left:lv,right:rv,winner:lv.value>rv.value?'left':(rv.value>lv.value?'right':'tie')};
- const logRatio=Math.log10(Math.max(1,lv.value)/Math.max(1,rv.value));
+ const logRatio=signedLogRatio(lv.value,rv.value);
  state.logRatio=logRatio;state.adv=Math.tanh(logRatio*1.1);
  state.energy=clamp(Math.log10(Math.max(1,lv.value,rv.value))/16,0.12,1);
  const lead=lv.value>rv.value?1:(lv.value<rv.value?-1:0);
@@ -658,11 +765,14 @@ function finishRoundResolution(){
  const leadText=winner==='left'?'左方领先':(winner==='right'?'右方领先':'势均力敌');
  setLog('第 '+state.round+' 回合结束 · '+leadText+extra+' · '+mainText(c.left)+'  VS  '+mainText(c.right)+' · 抵消 '+(state.roundCancels||0)+' 球 · 命中角色 '+((state.roundCharHits.left||0)+(state.roundCharHits.right||0))+' 次');
  renderPips();
- const finalRound=state.round>=state.maxRounds;
- const early=state.round>=3&&Math.abs(state.logRatio)>=4;
+ const finalRound=!isInfiniteRounds()&&state.round>=state.maxRounds;
+ const crushLog=Math.abs(signedLogRatio(lv,rv));
+ const early=state.crushEnabled&&state.round>=3&&winner!=='tie'&&crushLog>=crushThresholdLog();
  if(finalRound||early){
-  state.earlyKO=early&&!finalRound;
-  state.finishReason=early?(winner==='left'?'左方数值碾压':'右方数值碾压'):(isClassic?'经典剧本 · 最终回合':'最终回合');
+  state.earlyKO=early;
+  const crushSide=winner==='left'?'左方数值碾压':'右方数值碾压';
+  const crushLabel=state.crushEnabled?('（'+formatCrushMultiplier(state.crushMultiplier)+'×）'):'';
+  state.finishReason=early?(crushSide+crushLabel):(isClassic?'经典剧本 · 最终回合':'最终回合');
   startFinish(winner);
  }
 }
@@ -673,25 +783,26 @@ function startFinish(winner){
   state.overrunSide=winner;state.defeatedSide=winner==='left'?'right':'left';state.crownSide=winner;
  }else{state.overrunSide=0;state.defeatedSide=0;state.crownSide=0;}
  state.camZoom=1;state.cinematic=0;state.shake=1.05;state.flash=0.85;
- showBanner(winner==='tie'?'平局！':(state.earlyKO?'数值碾压！':'终极击破！'),winner==='right'?'right':'left');
+ showBanner(winner==='tie'?'平局！':(state.earlyKO?'💜 数值碾压！':'终极击破！'),winner==='right'?'right':'left',state.earlyKO?'purple':'');
  sfx('win');setTimeout(function(){sfx('hit');},180);
  const L=ALGOS[state.leftId],R=ALGOS[state.rightId],c=state.current;
  if(winner==='tie')setLog('⚖ 双方数值完全相同，平局收场！');
- else setLog('🏆 '+(winner==='left'?L.name:R.name)+' 取得最终胜利！ '+mainText(c.left)+'  VS  '+mainText(c.right));
+ else setLog((state.earlyKO?'💜 数值碾压！':'🏆 ')+(winner==='left'?L.name:R.name)+' 取得最终胜利！ '+mainText(c.left)+'  VS  '+mainText(c.right));
 }
 function buildGrowthChart(){
  const hist=state.history;if(!hist.length)return '';
  const wc=620,hc=188,pl=42,pr=16,pt=18,pb=30;
+ const lg=function(v){return isFinite(v)?Math.log10(Math.max(1,v)):308;};
  let minL=Infinity,maxL=-Infinity;
  hist.forEach(function(h){
-  const a=Math.log10(Math.max(1,h.left.value)),b=Math.log10(Math.max(1,h.right.value));
+  const a=lg(h.left.value),b=lg(h.right.value);
   if(a<minL)minL=a;if(b<minL)minL=b;if(a>maxL)maxL=a;if(b>maxL)maxL=b;
  });
  if(!isFinite(minL)){minL=0;maxL=1;}
  minL=Math.floor(minL);maxL=Math.ceil(maxL);if(maxL-minL<1){maxL=minL+1;}
  const L=ALGOS[state.leftId],R=ALGOS[state.rightId];
  function X(i){return pl+(hist.length<=1?0:i/(hist.length-1))*(wc-pl-pr);}
- function Y(v){return pt+(1-(Math.log10(Math.max(1,v))-minL)/(maxL-minL))*(hc-pt-pb);}
+ function Y(v){return pt+(1-(lg(v)-minL)/(maxL-minL))*(hc-pt-pb);}
  let svg='<svg viewBox="0 0 '+wc+' '+hc+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="算法增长曲线">';
  for(let g=0;g<=3;g++){const y=pt+g*(hc-pt-pb)/3;const val=Math.pow(10,maxL-(maxL-minL)*g/3);svg+='<line x1="'+pl+'" y1="'+y+'" x2="'+(wc-pr)+'" y2="'+y+'" stroke="rgba(165,193,245,.14)" stroke-width="1"/><text x="'+(pl-6)+'" y="'+(y+4)+'" text-anchor="end" font-size="9" fill="#7f97bd">'+esc(formatHuge(val))+'</text>';}
  for(let i=0;i<hist.length;i++){
@@ -716,15 +827,19 @@ function showResult(){
  const L=ALGOS[state.leftId],R=ALGOS[state.rightId],c=state.current;
  const w=state.winner;
  const wAlgo=w==='left'?L:(w==='right'?R:null);
+ $('resultScreen').classList.toggle('crush-purple',!!state.earlyKO);
  $('resultIcon').textContent=wAlgo?wAlgo.icon:'🤝';
- $('resultEyebrow').textContent=wAlgo?('WINNER · '+wAlgo.tag.toUpperCase()):'DRAW';
- $('resultTitle').textContent=wAlgo?(wAlgo.name+' 获胜！'):'势均力敌 · 平局';
+ $('resultEyebrow').textContent=wAlgo?(state.earlyKO?'💜 PURPLE CRUSH · 数值碾压':('WINNER · '+wAlgo.tag.toUpperCase())):'DRAW';
+ $('resultTitle').textContent=wAlgo?(wAlgo.name+(state.earlyKO?' 碾压获胜！':' 获胜！')):'势均力敌 · 平局';
  let ratioText='—';
  if(c){const hi=Math.max(c.left.value,c.right.value),lo=Math.max(1e-9,Math.min(c.left.value,c.right.value));ratioText=formatHuge(hi/lo)+'×';}
  const classic=(state.leftId==='factorial'&&state.rightId==='pi_shift');
- $('resultSub').textContent=(classic?'经典复刻完成：第15回合阶乘反超，第16回合终结！ ':'')+'共 '+state.round+' 回合 · '+mainText(c.left)+'  VS  '+mainText(c.right);
+ const crushDesc=state.earlyKO?('第 '+state.round+' 回合一方数值达到另一方 '+formatCrushMultiplier(state.crushMultiplier)+' 倍，触发 💜 数值碾压直接终结。 '):'';
+ const classicDesc=(classic&&!state.earlyKO&&!isInfiniteRounds()?'经典复刻完成：第15回合阶乘反超，第16回合终结！ ':'');
+ $('resultSub').textContent=crushDesc+classicDesc+'共 '+state.round+' 回合 · '+mainText(c.left)+'  VS  '+mainText(c.right);
  let stats='';
- stats+='<div class="statBox"><span>对局回合</span><b>'+state.round+' / '+state.maxRounds+'</b></div>';
+ stats+='<div class="statBox"><span>对局回合</span><b>'+state.round+' / '+roundLimitLabel()+'</b></div>';
+ stats+='<div class="statBox"><span>结束方式</span><b>'+(state.earlyKO?'💜 数值碾压':'🏁 最终结算')+'</b></div>';
  stats+='<div class="statBox"><span>最终数值倍率</span><b>'+esc(ratioText)+'</b></div>';
  stats+='<div class="statBox"><span>领先易手次数</span><b>'+state.leadFlips+' 次</b></div>';
  stats+='<div class="statBox"><span>回合领先数</span><b>'+L.icon+' '+state.roundWins.left+' : '+state.roundWins.right+' '+R.icon+'</b></div>';
@@ -1538,7 +1653,7 @@ function drawScene(t){
  drawIslandsAndCharacters(t);
  drawStreams(t);
  drawShards();
- if(state.flash>0.01){ctx.fillStyle='rgba(255,245,216,'+Math.min(.32,state.flash*.27).toFixed(3)+')';ctx.fillRect(0,0,W,H);}
+ if(state.flash>0.01){const fa=Math.min(.32,state.flash*.27).toFixed(3);ctx.fillStyle=(state.earlyKO?'rgba(178,122,255,':'rgba(255,245,216,')+fa+')';ctx.fillRect(0,0,W,H);}
 }
 
 // ===== 主循环与事件 =====
@@ -1566,7 +1681,8 @@ function loop(now){
 function bindEvents(){
  $('pickLeft').addEventListener('click',function(){setActiveSide('left');});
  $('pickRight').addEventListener('click',function(){setActiveSide('right');});
- $('startBtn').addEventListener('click',function(){ensureAudio();sfx('start');startBattle(state.leftId,state.rightId);});
+ $('startBtn').addEventListener('click',function(){readRulesFromUI();ensureAudio();sfx('start');startBattle(state.leftId,state.rightId);});
+ ['maxRoundsInput','infiniteRoundsCheck','crushEnabledCheck','crushMultiplierInput'].forEach(function(id){const el=$(id);if(el)el.addEventListener('change',readRulesFromUI);});
  const presets=document.querySelectorAll('.presetBtn');
  for(let i=0;i<presets.length;i++){presets[i].addEventListener('click',function(){applyPreset(this.getAttribute('data-preset'));});}
  $('btnPause').addEventListener('click',togglePause);
@@ -1589,12 +1705,14 @@ function bindEvents(){
   else if(e.key==='Escape'){if(state.screen==='battle'||state.screen==='result')backToSelect();}
  });
 }
+loadRuleSettings();
 buildTierFilters();
 buildAlgoCards();
+writeRulesToUI();
 updateSelectionUI();
 resize();
 bindEvents();
-window.__arena={state:state,ALGOS:ALGOS,ALGO_ORDER:ALGO_ORDER,startBattle:startBattle,beginRound:beginRound,updateBattle:updateBattle,finishRoundResolution:finishRoundResolution,startFinish:startFinish,showResult:showResult,backToSelect:backToSelect,togglePause:togglePause,cycleSpeed:cycleSpeed,restartSame:restartSame,formatHuge:formatHuge,mainText:mainText,drawScene:drawScene,getBalls:function(){return balls;},getBallFx:function(){return ballFx;},spawnBall:spawnBall,updateBallPhysics:updateBallPhysics,updateBallBattle:updateBallBattle,getBallSprite:getBallSprite};
+window.__arena={state:state,ALGOS:ALGOS,ALGO_ORDER:ALGO_ORDER,readRulesFromUI:readRulesFromUI,writeRulesToUI:writeRulesToUI,updateRuleSummary:updateRuleSummary,signedLogRatio:signedLogRatio,crushThresholdLog:crushThresholdLog,isInfiniteRounds:isInfiniteRounds,startBattle:startBattle,beginRound:beginRound,updateBattle:updateBattle,finishRoundResolution:finishRoundResolution,startFinish:startFinish,showResult:showResult,backToSelect:backToSelect,togglePause:togglePause,cycleSpeed:cycleSpeed,restartSame:restartSame,formatHuge:formatHuge,mainText:mainText,drawScene:drawScene,getBalls:function(){return balls;},getBallFx:function(){return ballFx;},spawnBall:spawnBall,updateBallPhysics:updateBallPhysics,updateBallBattle:updateBallBattle,getBallSprite:getBallSprite};
 requestAnimationFrame(loop);
 })();
 </script>
