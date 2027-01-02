@@ -662,7 +662,7 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
         let userRole = 'guest';
         let activeRolePassword = '';
         let allGamesCache = [];
-        let offlineMode = false;
+        let offlineMode = (function(){try{return navigator.onLine === false || localStorage.getItem('abyssOfflineMode') === '1';}catch(e){return false;}})();
         let currentFeedbackTarget = '站主';
         let currentAnnouncement = DEFAULT_ANNOUNCEMENT;
         let currentLore = DEFAULT_LORE;
@@ -1081,11 +1081,10 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
             const grid = document.getElementById('game-grid');
             if (offlineMode) {
                 const all = readOfflineGames();
-                extAllGames = all;
-                const inCat = all.filter(function (g) { return g.category === currentSeries; });
-                allGamesCache = inCat.length ? inCat : all;
+                extAllGames = all; seriesList = ['全部']; currentSeries = '全部'; allGamesCache = all;
+                renderCategories();
                 const title = document.getElementById('current-series-title');
-                if (title) title.textContent = inCat.length ? currentSeries : '📴 离线游戏库';
+                if (title) title.textContent = '📴 全部游戏（离线）';
                 filterGames();
                 if (typeof window.__paintOfflineBanner === 'function') window.__paintOfflineBanner();
                 return;
@@ -2403,6 +2402,7 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
         }
         function toggleOfflineMode(force){
             offlineMode = (typeof force === 'boolean') ? force : !offlineMode;
+            try{ if(offlineMode) localStorage.setItem('abyssOfflineMode','1'); else localStorage.removeItem('abyssOfflineMode'); }catch(e){}
             const btn=document.getElementById('offline-mode-btn');
             if(btn){btn.classList.toggle('on',offlineMode);btn.textContent=offlineMode?'🌐 返回在线':'📴 离线模式';}
             document.body.classList.toggle('offline-mode',offlineMode);
@@ -2413,7 +2413,10 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
                 showTip('📴 离线模式已开启：仅使用本地缓存');
             }else{
                 extAllGames=null;allGamesCache=[];
+                if(currentSeries==='全部'){ seriesList=[...DEFAULT_SERIES]; currentSeries=seriesList[0]; }
+                renderCategories();
                 loadGames();
+                if(navigator.onLine!==false){ try{ loadSettingsFromCloud().then(function(){ if(!offlineMode){ renderCategories(); loadGames(); } }).catch(function(){}); }catch(e){} }
                 showTip('🌐 已恢复在线模式');
             }
             if(typeof window.__paintOfflineBanner==='function')window.__paintOfflineBanner();
