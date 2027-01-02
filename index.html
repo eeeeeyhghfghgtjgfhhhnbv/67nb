@@ -297,6 +297,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 #offline-mode-btn:hover{filter:brightness(1.08);transform:translateY(-2px)}
 #offline-mode-btn.on{background:linear-gradient(135deg,#25c86b,#a6f5bd);border-color:#e8ffec;color:#082a15;animation:none;box-shadow:0 0 0 4px rgba(37,200,107,.22),0 10px 28px rgba(37,200,107,.45)}
 body.in-game #offline-mode-btn{display:none!important}
+/* ===== 离线缓存状态 ===== */
+.offline-cache-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.3px;margin:0 0 7px 0;border:1px solid transparent;align-self:flex-start}
+.offline-cache-badge.cached{background:rgba(34,197,94,.15);color:#8ef0ad;border-color:rgba(34,197,94,.5)}
+.offline-cache-badge.uncached{background:rgba(245,158,11,.12);color:#ffc86b;border-color:rgba(245,158,11,.45)}
+#detail-offline-cache{margin:8px 0 4px;padding:9px 12px;border-radius:8px;font-size:14px;font-weight:700;border:1px solid transparent;line-height:1.5}
+#detail-offline-cache.cached{background:rgba(34,197,94,.15);color:#9df4b8;border-color:rgba(34,197,94,.45)}
+#detail-offline-cache.uncached{background:rgba(245,158,11,.14);color:#ffd08a;border-color:rgba(245,158,11,.45)}
+#offline-cache-notice{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:10050;display:none;max-width:86vw;padding:18px 26px;border-radius:14px;background:#1b1206;color:#ffe1a6;border:2px solid #ffb340;box-shadow:0 18px 60px rgba(0,0,0,.72);font-size:18px;font-weight:800;text-align:center;line-height:1.55}
+
 body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(255,151,45,.22);color:#ffe0a3}
 @keyframes abyssOfflinePulse{0%,100%{box-shadow:0 0 0 4px rgba(255,140,40,.25),0 10px 28px rgba(255,140,40,.55)}50%{box-shadow:0 0 0 10px rgba(255,200,60,.12),0 12px 34px rgba(255,200,60,.8)}}
 #game-ctrl-bar{display:none}
@@ -663,6 +672,9 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
         let activeRolePassword = '';
         let allGamesCache = [];
         let offlineMode = (function(){try{return navigator.onLine === false || localStorage.getItem('abyssOfflineMode') === '1';}catch(e){return false;}})();
+        let offlineCacheIndex = Object.create(null);
+        let offlineCacheReady = false;
+        let offlineCachedGameCount = 0;
         let currentFeedbackTarget = '站主';
         let currentAnnouncement = DEFAULT_ANNOUNCEMENT;
         let currentLore = DEFAULT_LORE;
@@ -1082,9 +1094,11 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
             if (offlineMode) {
                 const all = readOfflineGames();
                 extAllGames = all; seriesList = ['全部']; currentSeries = '全部'; allGamesCache = all;
+                await refreshOfflineCacheIndex();
                 renderCategories();
+                const cachedCount = all.filter(isGameCachedOffline).length;
                 const title = document.getElementById('current-series-title');
-                if (title) title.textContent = '📴 全部游戏（离线）';
+                if (title) title.textContent = '📴 全部游戏（离线） · 已缓存 ' + cachedCount + ' / 未缓存 ' + Math.max(0, all.length - cachedCount);
                 filterGames();
                 if (typeof window.__paintOfflineBanner === 'function') window.__paintOfflineBanner();
                 return;
@@ -1108,7 +1122,13 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
             } catch (e) {
                 const cached = readOfflineGames();
                 if (cached && cached.length) {
-                    extAllGames = cached; allGamesCache = cached; filterGames();
+                    offlineMode = true; document.body.classList.add('offline-mode');
+                    extAllGames = cached; allGamesCache = cached; seriesList = ['全部']; currentSeries = '全部';
+                    await refreshOfflineCacheIndex(); renderCategories();
+                    const cachedCount = cached.filter(isGameCachedOffline).length;
+                    const t = document.getElementById('current-series-title');
+                    if (t) t.textContent = '📴 全部游戏（离线） · 已缓存 ' + cachedCount + ' / 未缓存 ' + Math.max(0, cached.length - cachedCount);
+                    filterGames();
                     showTip('⚠ 网络读取失败，已自动使用离线缓存');
                     if (typeof window.__paintOfflineBanner === 'function') window.__paintOfflineBanner();
                     return;
@@ -1127,6 +1147,10 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
             if (!game) return;
             const cacheObj = allGamesCache.find(g => g.id === game.id);
             if (cacheObj) game = cacheObj;
+            if (offlineMode && offlineCacheReady && offlineCachedGameCount === 0) {
+                showOfflineCacheNotice('还未缓存任何游戏');
+                return;
+            }
             currentDetailGame = game;
 
             const cover = document.getElementById('detail-cover');
@@ -1156,6 +1180,20 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
 
             const pref = localStorage.getItem('preferredDevice') === 'mobile' ? '手机/平板' : '电脑';
             document.getElementById('preferred-hint').innerText = `上次选择设备：${pref}（可在上方按钮随时切换）`;
+            let detailCacheEl = document.getElementById('detail-offline-cache');
+            if (offlineMode) {
+                if (!detailCacheEl) {
+                    detailCacheEl = document.createElement('div');
+                    detailCacheEl.id = 'detail-offline-cache';
+                    const descEl = document.getElementById('detail-desc');
+                    descEl.parentNode.insertBefore(detailCacheEl, descEl.nextSibling);
+                }
+                const ok = isGameCachedOffline(game);
+                detailCacheEl.className = ok ? 'cached' : 'uncached';
+                detailCacheEl.textContent = ok ? '✅ 此游戏已缓存，可离线游玩' : ('⬜ 该游戏未缓存' + (offlineCachedGameCount === 0 ? '，当前还未缓存任何游戏' : '，联网游玩一次后会自动缓存'));
+            } else if (detailCacheEl) {
+                detailCacheEl.remove();
+            }
             updateDetailStats();
             mountDetailExt(game);
             document.getElementById('detail-modal').style.display = 'flex';
@@ -1175,7 +1213,16 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
             document.getElementById('detail-modal').style.display = 'none';
             try { if (location.hash.indexOf('#game=') === 0) history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
         }
-        function playFromDetail(mode) { if (currentDetailGame) launchGame(currentDetailGame, mode); }
+        async function playFromDetail(mode) {
+            if (!currentDetailGame) return;
+            if (offlineMode) {
+                await refreshOfflineCacheIndex();
+                if (offlineCachedGameCount === 0) { showOfflineCacheNotice('还未缓存任何游戏'); return; }
+                if (!isGameCachedOffline(currentDetailGame)) { showOfflineCacheNotice('该游戏未缓存'); return; }
+                filterGames();
+            }
+            launchGame(currentDetailGame, mode);
+        }
 
         function updateRotateHint() {
             const hint = document.getElementById('rotate-hint');
@@ -2377,7 +2424,7 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
         const OFFLINE_FALLBACK_GAMES=[
             {id:9001,name:'算法对战 ARENA',category:'核心游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/algorithm-arena.html?v=3',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/algorithm-arena.html?v=3',description:'60种算法弹球对战，支持梯度筛选。',tags:'算法',controls:'点击选择算法→开始对战'},
             {id:9002,name:'细胞进化·原始汤',category:'核心游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/cell-evolution.html?v=9',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/cell-evolution.html?v=9',description:'四路线进化、真实鱼类演化阶梯、物种贴图与翻译引擎。',tags:'进化',controls:'WASD/摇杆移动，自动分裂'},
-            {id:9003,name:'坦克动荡',category:'核心游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/tank-turmoil.html?v=3',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/tank-turmoil.html?v=3',description:'经典随机石墙迷宫坦克对战，支持AI、双人与触屏操作。',tags:'坦克,射击',controls:'WASD 移动转向，空格开火，手机下方按键'},
+            {id:9003,name:'坦克动荡',category:'核心游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/tank-turmoil.html?v=4',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/tank-turmoil.html?v=4',description:'经典随机石墙迷宫坦克对战，支持AI、双人与触屏操作。',tags:'坦克,射击',controls:'WASD 移动转向，空格开火，手机下方按键'},
             {id:9004,name:'武器对决（电子斗蛐蛐）',category:'核心游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/weapon-battle.html?v=126',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/weapon-battle.html?v=126',description:'自动对战，武器即角色。',tags:'自动对战',controls:'选择队伍→开打'},
             {id:9005,name:'只狼小猫（联机）',category:'核心游戏',lang:'js',status:'正式版',author:'大肥鱼',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/shiroko-cat.html',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/shiroko-cat.html?v=3',description:'只狼式弹反战斗，支持AI和联机。',tags:'弹反,联机',controls:'A/D 移动，J 斩击，K 弹反，手机触屏按键'},
             {id:9006,name:'2048',category:'益智',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/2048/index.html?v=2',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/2048/index.html?v=2',description:'经典2048，支持滑动和手机方向键。',tags:'益智',controls:'滑动/方向键'},
@@ -2399,6 +2446,51 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
                 if(Array.isArray(list)){for(const g of list){if(!g)continue;const i=existing.findIndex(function(x){return String(x.id)===String(g.id);});if(i>=0)existing[i]=g;else existing.push(g);}}
                 if(existing.length)localStorage.setItem('abyssOfflineGames',JSON.stringify(existing));
             }catch(e){}
+        }
+        /* ---------- 离线缓存精确校验：路径 + SW 写入的游戏标记 ---------- */
+        function gameCachePath(g){
+            const raw=String((g&&(g.url||g.mobile_url))||'').trim();
+            if(!raw)return null;
+            try{const u=new URL(raw,location.href);if(u.origin!==location.origin)return null;return u.pathname;}catch(e){return null;}
+        }
+        function isGameCachedOffline(g){
+            const p=gameCachePath(g); if(!p)return false;
+            const ent=offlineCacheIndex[p];
+            return !!(ent&&ent.cached);
+        }
+        async function refreshOfflineCacheIndex(){
+            const idx=Object.create(null);
+            if(!('caches' in window)){offlineCacheIndex=idx;offlineCacheReady=true;offlineCachedGameCount=0;return idx;}
+            let names=[];try{names=(await caches.keys()).filter(function(n){return n.indexOf('abyss-shell-')===0;});}catch(e){}
+            const entries=new Map();
+            for(const n of names){
+                try{const c=await caches.open(n);const reqs=await c.keys();for(const r of reqs){try{const u=new URL(r.url);if(u.origin===location.origin)entries.set(u.pathname,{cacheName:n,req:r});}catch(e){}}}catch(e){}
+            }
+            const pool=new Map();
+            const add=function(g){if(g)pool.set(String(g.id),g);};
+            try{if(typeof allGamesCache!=='undefined'&&Array.isArray(allGamesCache))allGamesCache.forEach(add);}catch(e){}
+            try{if(typeof extAllGames!=='undefined'&&Array.isArray(extAllGames))extAllGames.forEach(add);}catch(e){}
+            try{OFFLINE_FALLBACK_GAMES.forEach(add);}catch(e){}
+            const cachedPaths=new Set();
+            for(const g of pool.values()){
+                const path=gameCachePath(g); if(!path)continue;
+                if(cachedPaths.has(path)){idx[path]={cached:true};continue;}
+                const ent=entries.get(path); if(!ent){idx[path]={cached:false};continue;}
+                let ok=false;
+                try{const c=await caches.open(ent.cacheName);const res=await c.match(ent.req);if(res){const marker=res.headers.get('X-Abyss-Game-Path');if(marker===path)ok=true;}}catch(e){}
+                idx[path]={cached:ok};
+                if(ok)cachedPaths.add(path);
+            }
+            offlineCacheIndex=idx;offlineCacheReady=true;offlineCachedGameCount=cachedPaths.size;
+            return idx;
+        }
+        function showOfflineCacheNotice(msg){
+            try{showTip(msg);}catch(e){}
+            let el=document.getElementById('offline-cache-notice');
+            if(!el){el=document.createElement('div');el.id='offline-cache-notice';document.body.appendChild(el);}
+            el.textContent=msg;el.style.display='block';
+            clearTimeout(window.__offlineNoticeTimer);
+            window.__offlineNoticeTimer=setTimeout(function(){el.style.display='none';},2800);
         }
         function toggleOfflineMode(force){
             offlineMode = (typeof force === 'boolean') ? force : !offlineMode;
@@ -2482,6 +2574,11 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
             if (game && game.link_broken) {
                 if (!confirm('该游戏链接已被管理员标记为失效，可能打不开。仍要尝试启动吗？')) return;
             }
+            if (offlineMode) {
+                if (!offlineCacheReady) { showOfflineCacheNotice('正在检查离线缓存，请稍候'); return; }
+                if (offlineCachedGameCount === 0) { showOfflineCacheNotice('还未缓存任何游戏'); return; }
+                if (!isGameCachedOffline(game)) { showOfflineCacheNotice('该游戏未缓存'); return; }
+            }
             const url = mode === 'mobile' ? (game.mobile_url || game.url) : game.url;
             if (!url) { alert('该游戏暂无可用链接！'); return; }
             if (!extIsHttp(url)) { alert('该游戏链接不合法（只允许 http:// 或 https://），已阻止启动。'); return; }
@@ -2502,7 +2599,22 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
             extUpdatePauseBtn();
             if (frame) {
                 const focusFrame = function () { try { frame.focus(); if (frame.contentWindow) frame.contentWindow.focus(); } catch (e) {} };
-                frame.onload = function () { if (window.hideGameLoading) hideGameLoading(); focusFrame(); };
+                frame.onload = function () {
+                    if (window.hideGameLoading) hideGameLoading();
+                    if (offlineMode) {
+                        try {
+                            const expected = gameCachePath(game);
+                            const actual = frame.contentWindow && frame.contentWindow.location ? frame.contentWindow.location.pathname : '';
+                            if (expected && actual && actual !== expected) {
+                                frame.onload = null;
+                                closeGame();
+                                showOfflineCacheNotice('该游戏未缓存');
+                                return;
+                            }
+                        } catch (e) {}
+                    }
+                    focusFrame();
+                };
                 try { frame.removeAttribute('srcdoc'); } catch (e) {}
                 if (packed) {
                     frame.removeAttribute('src');
@@ -3315,6 +3427,8 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
                 }
                 const isLiked = likedGames.includes(game.id);
                 const isFav = favIds.includes(game.id);
+                const offlineCached = offlineMode && isGameCachedOffline(game);
+                const offlineBadge = offlineMode ? `<div class="offline-cache-badge ${offlineCached ? 'cached' : 'uncached'}">${offlineCached ? '✅ 已缓存' : '⬜ 未缓存'}</div>` : '';
                 const coverHtml = game.cover_url
                     ? `<div class="card-cover"><div class="cover-placeholder">🎮</div><img loading="lazy" src="${escapeHtml(game.cover_url)}" onerror="this.style.display='none'"></div>`
                     : `<div class="card-cover"><div class="cover-placeholder">🎮</div></div>`;
@@ -3333,6 +3447,7 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
                     (game.link_broken ? `<span class="badge risk-tag">⚠ 链接失效</span>` : '') +
                     (__lv ? `<span class="badge lv-tag">Lv.${__lv.lv} ${escapeHtml(__lv.name)}</span>` : '');
                 card.innerHTML = `
+                    ${offlineBadge}
                     ${coverHtml}
                     ${canEdit ? `<button class="del-game-btn" style="display:block" onclick="event.stopPropagation(); deleteGame(${game.id})">✕</button>
                                  <button class="edit-game-btn" style="display:block" onclick="event.stopPropagation(); openGameFormModal('edit', ${game.id})">✏️</button>` : ''}

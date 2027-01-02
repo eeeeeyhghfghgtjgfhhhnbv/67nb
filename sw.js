@@ -1,19 +1,25 @@
-/* 深渊游戏库 Service Worker —— 页面壳 + 本地游戏离线缓存 */
-const CACHE = 'abyss-shell-v28';
-const SHELL = [
-  './', './index.html', './2027.html',
-  './games/tank-turmoil.html', './games/algorithm-arena.html', './games/cell-evolution.html',
-  './games/weapon-battle.html', './games/shiroko-cat.html',
-  './games/gravity-flip-mobile.html', './games/soku-mobile.html', './games/abyss-defender-mobile.html',
-  './games/translation-engine.js', './games/mobile-controls.js',
-  './games/2048/index.html', './games/2048/style/main.css', './games/2048/style/fonts/clear-sans.css',
-  './games/2048/style/fonts/ClearSans-Regular-webfont.woff', './games/2048/style/fonts/ClearSans-Bold-webfont.woff', './games/2048/style/fonts/ClearSans-Light-webfont.woff',
-  './games/2048/js/animframe_polyfill.js', './games/2048/js/bind_polyfill.js', './games/2048/js/classlist_polyfill.js', './games/2048/js/application.js', './games/2048/js/game_manager.js', './games/2048/js/grid.js', './games/2048/js/html_actuator.js', './games/2048/js/keyboard_input_manager.js', './games/2048/js/local_storage_manager.js', './games/2048/js/tile.js',
-  './games/hextris/index.html', './games/hextris/style/style.css', './games/hextris/style/rrssb.css',
-  './games/hextris/js/Block.js', './games/hextris/js/checking.js', './games/hextris/js/comboTimer.js', './games/hextris/js/Hex.js', './games/hextris/js/initialization.js', './games/hextris/js/input.js', './games/hextris/js/main.js', './games/hextris/js/math.js', './games/hextris/js/render.js', './games/hextris/js/save-state.js', './games/hextris/js/Text.js', './games/hextris/js/update.js', './games/hextris/js/view.js', './games/hextris/js/wavegen.js',
-  './games/hextris/vendor/jquery.js', './games/hextris/vendor/hammer.min.js', './games/hextris/vendor/keypress.min.js', './games/hextris/vendor/js.cookie.js', './games/hextris/vendor/jsonfn.min.js', './games/hextris/vendor/rrssb.min.js', './games/hextris/vendor/sweet-alert.min.js',
-  './games/hextris/images/btn_help.svg', './games/hextris/images/btn_pause.svg', './games/hextris/images/btn_restart.svg', './games/hextris/images/btn_resume.svg', './games/hextris/images/btn_back.svg', './games/hextris/images/icon_arrows.svg', './games/hextris/images/btn_share.svg', './games/hextris/images/android.png', './games/hextris/images/appstore.svg'
-];
+/* 深渊游戏库 Service Worker —— 按游戏按需缓存 v29
+   规则：
+   - 主站壳：联网优先，断网回退已缓存首页
+   - 游戏页：联网优先并写入缓存（带游戏路径标记）；断网仅返回完全匹配的缓存
+   - 同源静态资源：联网优先并更新缓存；断网回退缓存
+   不再预缓存所有游戏，只有玩家联网打开过的游戏才会被缓存。
+*/
+const CACHE = 'abyss-shell-v29';
+const SHELL = ['./', './index.html'];
+
+function gameCacheRequest(url) {
+  return new Request(url.origin + url.pathname);
+}
+
+async function markGameHtml(res, path) {
+  const buf = await res.clone().arrayBuffer();
+  const headers = new Headers(res.headers);
+  headers.delete('content-length');
+  headers.delete('content-encoding');
+  headers.set('X-Abyss-Game-Path', path);
+  return new Response(buf, { status: res.status, statusText: res.statusText, headers: headers });
+}
 
 self.addEventListener('install', e => {
   e.waitUntil(
@@ -50,32 +56,46 @@ self.addEventListener('fetch', e => {
           .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return res; })
           .catch(() => caches.match('./index.html').then(hit => hit || new Response('离线缓存尚未准备好，请先联网打开一次网站。', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })))
       );
-    } else {
-      e.respondWith(
-        caches.match(req, { ignoreSearch: true }).then(function (hit) {
-          if (hit) return hit;
-          return fetch(req).then(function (res) {
-            if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
-            return res;
-          }).catch(function () {
-            return new Response('📴 离线缓存中还没有这个游戏页面，请先联网打开一次。', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-          });
-        })
-      );
+      return;
     }
+
+    // 游戏页：只有精确路径且带正确标记的缓存才可离线使用
+    const canonical = gameCacheRequest(url);
+    e.respondWith(
+      fetch(req).then(async function (res) {
+        if (res && res.ok) {
+          try {
+            const marked = await markGameHtml(res, path);
+            const c = await caches.open(CACHE);
+            await c.put(canonical, marked.clone());
+            return marked;
+          } catch (err) {
+            return res;
+          }
+        }
+        return res;
+      }).catch(async function () {
+        const c = await caches.open(CACHE);
+        const hit = await c.match(canonical);
+        if (hit && hit.headers.get('X-Abyss-Game-Path') === path) return hit;
+        return new Response('该游戏未缓存', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      })
+    );
     return;
   }
 
+  // 同源资源：联网优先并更新缓存，断网使用缓存
   e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(function (hit) {
-      if (hit) return hit;
-      return fetch(req).then(function (res) {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(req, copy); });
-        }
-        return res;
-      }).catch(function () { return new Response('', { status: 504 }); });
+    fetch(req).then(function (res) {
+      if (res && res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(req, { ignoreSearch: true }).then(function (hit) {
+        return hit || new Response('', { status: 504 });
+      });
     })
   );
 });

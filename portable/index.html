@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>深渊游戏库 · 离线便携版</title>
+<style>
+:root{--bg:#080d14;--panel:#111a26;--card:#152233;--line:#263a52;--text:#e8f4ff;--muted:#8ba6c1;--accent:#ff5a36;--accent2:#ffb02e;--ok:#39d98a}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 0,#182b44 0,#080d14 58%);color:var(--text);font-family:system-ui,"Microsoft YaHei",sans-serif}
+body{padding:0 0 36px}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.top{position:sticky;top:0;z-index:20;padding:16px 22px;background:rgba(8,13,20,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brand h1{margin:0;font-size:22px;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
+.brand h1 span{font-size:12px;color:#ffd08a;border:1px solid #7a5424;background:#2a1b08;border-radius:999px;padding:3px 9px;font-weight:700}
+.brand p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tools input[type=search]{width:min(230px,54vw);padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:#0b1522;color:var(--text);outline:none}
+.tools input[type=search]:focus{border-color:var(--accent2)}
+.btn{padding:9px 13px;border-radius:9px;border:1px solid var(--line);background:#172638;color:#dcefff;font-weight:700;font-size:13px;transition:.15s}
+.btn:hover{border-color:var(--accent2);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:#ffd58e;color:#2a1300}
+.btn.good{border-color:#2b7a55;color:#98f0c1;background:#102a1f}
+.btn.danger{border-color:#7a3333;color:#ffb0b0;background:#2a1212}
+.grid{max-width:1320px;margin:0 auto;padding:22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:16px}
+.card{background:linear-gradient(180deg,#17273a,#111a27);border:1px solid var(--line);border-radius:15px;overflow:hidden;display:flex;flex-direction:column;min-height:260px;box-shadow:0 10px 26px rgba(0,0,0,.28);transition:.18s}
+.card:hover{transform:translateY(-3px);border-color:#48688e;box-shadow:0 14px 32px rgba(0,0,0,.45)}
+.cover{height:92px;display:flex;align-items:center;justify-content:center;font-size:42px;background:radial-gradient(circle at 25% 20%,rgba(255,176,46,.24),transparent 55%),linear-gradient(135deg,#193251,#0d1724)}
+.body{padding:13px 14px 14px;display:flex;flex-direction:column;flex:1}
+.title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.title-row h3{margin:0;font-size:17px;line-height:1.35}
+.pill{font-size:10px;border-radius:999px;padding:3px 7px;border:1px solid #38516f;color:#a9c7e5;white-space:nowrap}
+.pill.local{border-color:#6a4a1e;color:#ffd08a;background:#2a1b08}
+.meta{margin:6px 0 0;font-size:12px;color:var(--muted)}
+.desc{margin:8px 0 0;font-size:13px;color:#b9cde0;line-height:1.55;flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tags{margin:9px 0 0;display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:11px;color:#9fc4e8;background:#0c1724;border:1px solid #29415e;border-radius:6px;padding:2px 6px}
+.actions{display:flex;gap:6px;margin-top:12px;align-items:center}
+.actions .play{flex:1;padding:8px 10px;border-radius:8px;border:1px solid #ffbb63;background:linear-gradient(135deg,#ff6736,#ffb02e);color:#2a1300;font-weight:900}
+.actions .icon{width:34px;height:34px;padding:0;border-radius:8px;border:1px solid var(--line);background:#0e1a28;color:#cfe5fa;font-size:15px}
+.actions .fav{width:auto;padding:0 9px;font-size:12px;font-weight:700}
+.actions .fav.on{color:#ffe17c;border-color:#8b6a24;background:#2a2108}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:70px 20px;font-size:15px}
+.overlay{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:18px}
+.overlay.show{display:flex}
+.box{width:min(480px,100%);max-height:92vh;overflow:auto;background:#121d2b;border:1px solid #3a5575;border-radius:16px;padding:20px;box-shadow:0 22px 70px rgba(0,0,0,.72)}
+.box h2{margin:0 0 14px;font-size:19px}
+.field{display:block;margin:0 0 11px;font-size:13px;color:#bcd2e8}
+.field input,.field textarea{display:block;width:100%;margin-top:5px;padding:9px 10px;border-radius:8px;border:1px solid #304963;background:#0a131f;color:var(--text);outline:none}
+.field textarea{min-height:74px;resize:vertical}
+.field input:focus,.field textarea:focus{border-color:var(--accent2)}
+.note{font-size:12px;color:#ffd08a;background:#271b09;border:1px solid #65491d;border-radius:8px;padding:8px 10px;margin:4px 0 12px;line-height:1.5}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.player{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;background:#000}
+.player.show{display:flex}
+.player-bar{height:48px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 12px;background:#0e1824;border-bottom:1px solid #2d4663;color:#e9f4ff}
+.player-bar b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player-bar .pbtns{display:flex;gap:7px;flex:0 0 auto}
+.player iframe{flex:1;width:100%;height:100%;border:0;background:#000}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:100;display:none;max-width:90vw;padding:10px 18px;border-radius:999px;background:#201405;border:1px solid #ffb340;color:#ffe1a6;font-size:13px;font-weight:700;box-shadow:0 10px 34px rgba(0,0,0,.65);text-align:center}
+.foot{max-width:1320px;margin:0 auto;padding:0 22px;color:#68829d;font-size:12px;line-height:1.7}
+@media (max-width:720px){.top{padding:12px}.brand h1{font-size:18px}.tools{width:100%}.tools input[type=search]{flex:1;width:auto}.grid{padding:12px;grid-template-columns:1fr}.btn{padding:8px 10px;font-size:12px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>🎮 深渊游戏库 <span>离线便携版</span></h1>
+    <p>不连数据库 · 不访问网络 · 数据保存在本机 / 绑定本地文件</p>
+  </div>
+  <div class="tools">
+    <input id="search" type="search" placeholder="搜索游戏 / 标签..." aria-label="搜索游戏">
+    <button class="btn primary" id="btnUpload" title="上传单个或多个 HTML 游戏文件">＋ 上传游戏</button>
+    <button class="btn" id="btnAddPath" title="添加已复制到便携版内的本地游戏路径">＋ 本地路径</button>
+    <button class="btn good" id="btnBind" title="绑定 U 盘或本机中的 JSON 数据文件，之后修改自动写入">🔗 绑定数据文件</button>
+    <button class="btn" id="btnExport">📤 导出</button>
+    <button class="btn" id="btnImport">📥 导入</button>
+    <button class="btn danger" id="btnReset">↺ 恢复内置</button>
+  </div>
+</header>
+
+<main id="grid" class="grid"></main>
+<p class="foot" id="foot"></p>
+
+<input id="fileUpload" type="file" accept=".html,.htm,text/html" multiple hidden>
+<input id="fileImport" type="file" accept=".json,application/json" hidden>
+
+<div id="editor" class="overlay">
+  <div class="box">
+    <h2 id="editorTitle">编辑游戏</h2>
+    <label class="field">游戏名称 *<input id="edName" maxlength="80"></label>
+    <label class="field">作者<input id="edAuthor" maxlength="60"></label>
+    <label class="field">分类<input id="edCategory" maxlength="40"></label>
+    <label class="field">标签（用逗号分隔）<input id="edTags" maxlength="120"></label>
+    <label class="field">简介<textarea id="edDesc" maxlength="500"></textarea></label>
+    <label class="field" id="pathWrap">本地相对路径（例如 games/my-game.html）<input id="edPath" placeholder="games/my-game.html"></label>
+    <div class="note" id="editorNote" style="display:none;"></div>
+    <div class="modal-actions">
+      <button class="btn" id="edCancel">取消</button>
+      <button class="btn primary" id="edSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="player" class="player">
+  <div class="player-bar">
+    <b id="playerTitle">游戏</b>
+    <div class="pbtns">
+      <button class="btn" id="btnReload">🔄 重开</button>
+      <button class="btn primary" id="btnClose">✕ 关闭游戏</button>
+    </div>
+  </div>
+  <iframe id="gameFrame" allowfullscreen></iframe>
+</div>
+
+<div id="toast"></div>
+
+<script src="data/games.js"></script>
+<script>
+(function(){
+'use strict';
+var SEED=window.ABYSS_PORTABLE_DATA||{version:'0',games:[]};
+var LS_KEY='abyssPortableStateV2';
+var DB_NAME='abyssPortableFilesV1';
+var DB_STORE='files';
+var state={seedVersion:'',updatedAt:0,games:[]};
+var editing=null;
+var currentBlobUrl=null;
+var currentPlaying=null;
+var dbPromise=null;
+var dataFileHandle=null;
+var fileWriteTimer=null;
+var toastTimer=null;
+
+function $(id){return document.getElementById(id);}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function nextId(prefix){return prefix+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);}
+function showToast(msg){var el=$('toast');if(!el)return;el.textContent=msg;el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.style.display='none';},3000);}
+
+function openDB(){
+  if(dbPromise)return dbPromise;
+  dbPromise=new Promise(function(resolve,reject){
+    var req=indexedDB.open(DB_NAME,1);
+    req.onupgradeneeded=function(){var db=req.result;if(!db.objectStoreNames.contains(DB_STORE))db.createObjectStore(DB_STORE);};
+    req.onsuccess=function(){resolve(req.result);};
+    req.onerror=function(){reject(req.error);};
+  });
+  return dbPromise;
+}
+function idbPut(key,val){
+  return openDB().then(function(db){return new Promise(function(resolve,reject){
+    var tx=db.transaction(DB_STORE,'readwrite');
+    tx.objectStore(DB_STORE).put(val,key);
+    tx.oncomplete=function(){resolve(true);};
+    tx.onerror=function(){reject(tx.error);};
+  });});
+}
+function idbGet(key){
+  return openDB().then(function(db){return new Promise(function(resolve,reject){
+    var tx=db.transaction(DB_STORE,'readonly');
+    var req=tx.objectStore(DB_STORE).get(key);
+    req.onsuccess=function(){resolve(req.result);};
+    req.onerror=function(){reject(req.error);};
+  });});
+}
+function idbDel(key){
+  return openDB().then(function(db){return new Promise(function(resolve,reject){
+    var tx=db.transaction(DB_STORE,'readwrite');
+    tx.objectStore(DB_STORE).delete(key);
+    tx.oncomplete=function(){resolve(true);};
+    tx.onerror=function(){reject(tx.error);};
+  });});
+}
+
+function mergeSeed(){
+  var changed=false;
+  var ver=SEED.version||'0';
+  (SEED.games||[]).forEach(function(sg){
+    var i=state.games.findIndex(function(g){return g.id===sg.id;});
+    if(i<0){
+      var n=clone(sg);n.builtin=true;n._seed=ver;n.plays=Number(n.plays)||0;n.fav=!!n.fav;
+      state.games.push(n);changed=true;
+    }else{
+      var cur=state.games[i];
+      if(cur.builtin&&!cur._edited&&cur._seed!==ver){
+        var keep={plays:Number(cur.plays)||0,fav:!!cur.fav};
+        Object.assign(cur,clone(sg),keep,{builtin:true,_seed:ver});
+        changed=true;
+      }
+    }
+  });
+  state.seedVersion=ver;
+  return changed;
+}
+function loadStateFromLocal(){
+  var saved=null;
+  try{saved=JSON.parse(localStorage.getItem(LS_KEY)||'null');}catch(e){}
+  if(saved&&Array.isArray(saved.games))state=saved;
+  else state={seedVersion:'',updatedAt:0,games:[]};
+  if(!Array.isArray(state.games))state.games=[];
+  var changed=mergeSeed();
+  if(changed||!saved)saveState(false);
+}
+function saveState(scheduleFile){
+  state.updatedAt=Date.now();
+  try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}
+  if(scheduleFile!==false&&dataFileHandle){
+    clearTimeout(fileWriteTimer);
+    fileWriteTimer=setTimeout(function(){writeDataFile().catch(function(e){showToast('写入数据文件失败：'+e.message);});},180);
+  }
+}
+
+function iconFor(g){
+  var t=((g&&g.name)||'')+' '+((g&&g.tags)||'');
+  if(t.indexOf('坦克')>=0)return '🪖';
+  if(t.indexOf('细胞')>=0||t.indexOf('进化')>=0)return '🧬';
+  if(t.indexOf('算法')>=0)return '🔮';
+  if(t.indexOf('武器')>=0)return '⚔️';
+  if(t.indexOf('猫')>=0)return '🐱';
+  if(t.indexOf('2048')>=0)return '🔢';
+  if(t.indexOf('Hextris')>=0)return '⬡';
+  if(t.indexOf('重力')>=0)return '🌀';
+  if(t.indexOf('箱')>=0||t.indexOf('解谜')>=0)return '📦';
+  if(t.indexOf('守卫')>=0||t.indexOf('射击')>=0)return '🛡️';
+  if(t.indexOf('烟花')>=0||t.indexOf('2027')>=0)return '🎆';
+  if(t.indexOf('球')>=0)return '⚽';
+  return '🎮';
+}
+
+function visibleGames(){
+  var q=($('search').value||'').trim().toLowerCase();
+  return state.games.filter(function(g){
+    if(!q)return true;
+    return ((g.name||'')+' '+(g.author||'')+' '+(g.category||'')+' '+(g.tags||'')+' '+(g.description||'')).toLowerCase().indexOf(q)>=0;
+  });
+}
+
+function render(){
+  var grid=$('grid');
+  var list=visibleGames();
+  if(!list.length){
+    grid.innerHTML='<div class="empty">'+(state.games.length?'没有找到匹配的游戏。':'还没有游戏，点击「＋ 上传游戏」添加一个。')+'</div>';
+  }else{
+    grid.innerHTML='';
+    list.forEach(function(g){
+      var card=document.createElement('article');
+      card.className='card';
+      card.dataset.id=g.id;
+      var tags=String(g.tags||'').split(/[,，]/).map(function(x){return x.trim();}).filter(Boolean).slice(0,5);
+      var tagHtml=tags.map(function(t){return '<span class="tag">#'+esc(t)+'</span>';}).join('');
+      var kind=g.builtin?'<span class="pill">内置</span>':'<span class="pill local">本地</span>';
+      var fav=!!g.fav;
+      card.innerHTML=
+        '<div class="cover">'+iconFor(g)+'</div>'+
+        '<div class="body">'+
+          '<div class="title-row"><h3>'+esc(g.name)+'</h3>'+kind+'</div>'+
+          '<p class="meta">'+esc(g.author||'本地')+' · '+esc(g.category||'游戏')+' · 已玩 '+(Number(g.plays)||0)+' 次</p>'+
+          '<p class="desc">'+esc(g.description||'本地离线游戏')+'</p>'+
+          (tagHtml?'<div class="tags">'+tagHtml+'</div>':'')+
+          '<div class="actions">'+
+            '<button class="play" data-act="play">▶ 开始游戏</button>'+
+            '<button class="icon fav'+(fav?' on':'')+'" data-act="fav" title="收藏">'+(fav?'★':'☆')+'</button>'+
+            '<button class="icon" data-act="edit" title="编辑">✏️</button>'+
+            '<button class="icon" data-act="del" title="删除">🗑</button>'+
+          '</div>'+
+        '</div>';
+      card.querySelector('[data-act="play"]').addEventListener('click',function(){launchGame(g);});
+      card.querySelector('[data-act="fav"]').addEventListener('click',function(){g.fav=!g.fav;saveState();render();});
+      card.querySelector('[data-act="edit"]').addEventListener('click',function(){openEditor(g,'edit');});
+      card.querySelector('[data-act="del"]').addEventListener('click',function(){deleteGame(g);});
+      grid.appendChild(card);
+    });
+  }
+  var customCount=state.games.filter(function(g){return !g.builtin;}).length;
+  $('foot').textContent='共 '+state.games.length+' 个游戏（内置 '+(state.games.length-customCount)+' · 本地 ' + customCount + '）。数据默认存在本机浏览器；点击「绑定数据文件」可直接把数据写入 U 盘/本机 JSON 文件。';
+  $('btnBind').textContent=dataFileHandle?'✅ 已绑定数据文件':'🔗 绑定数据文件';
+}
+
+function openEditor(game,mode){
+  editing={game:game,mode:mode};
+  $('editorTitle').textContent=mode==='add'?'添加本地路径游戏':(mode==='edit'?'编辑游戏':'添加游戏');
+  $('edName').value=game.name||'';
+  $('edAuthor').value=game.author||'';
+  $('edCategory').value=game.category||'';
+  $('edTags').value=game.tags||'';
+  $('edDesc').value=game.description||'';
+  $('edPath').value=game.url||'';
+  var isBlob=!!game.blobKey;
+  $('pathWrap').style.display=isBlob?'none':'block';
+  $('editorNote').style.display=isBlob?'block':'none';
+  $('editorNote').textContent=isBlob?'这是一个上传的 HTML 游戏，文件内容保存在本地；可修改名称、作者、标签和简介。':'路径必须是便携版目录内的相对路径，例如 games/xxx.html；不支持网络链接。';
+  $('editor').classList.add('show');
+  setTimeout(function(){$('edName').focus();},30);
+}
+function closeEditor(){$('editor').classList.remove('show');editing=null;}
+
+function safeLocalPath(v){
+  v=String(v||'').trim().replace(/\\/g,'/');
+  if(!v||/^[a-z]+:/i.test(v)||v.indexOf('..')>=0||v.charAt(0)==='/')return '';
+  if(!/\.html?$/i.test(v))return '';
+  return v;
+}
+function saveEditor(){
+  if(!editing)return;
+  var g=editing.game;
+  var name=$('edName').value.trim();
+  if(!name){showToast('请填写游戏名称');return;}
+  var path=safeLocalPath($('edPath').value);
+  if(!g.blobKey&&!path){showToast('请填写正确的本地 HTML 相对路径');return;}
+  g.name=name;
+  g.author=$('edAuthor').value.trim()||'本地';
+  g.category=$('edCategory').value.trim()||'游戏';
+  g.tags=$('edTags').value.trim();
+  g.description=$('edDesc').value.trim();
+  if(!g.blobKey)g.url=path;
+  if(g.builtin)g._edited=true;
+  if(editing.mode==='add')state.games.unshift(g);
+  saveState();render();closeEditor();
+}
+function addPathGame(){
+  var g={id:nextId('game'),name:'',author:'本地',category:'本地路径',tags:'本地',description:'',url:'',builtin:false,plays:0,fav:false};
+  openEditor(g,'add');
+}
+function deleteGame(g){
+  if(!confirm('确定删除「'+(g.name||'游戏')+'」吗？'))return;
+  state.games=state.games.filter(function(x){return x.id!==g.id;});
+  if(g.blobKey){try{idbDel(g.blobKey);}catch(e){}}
+  saveState();render();
+}
+
+async function uploadFiles(files){
+  var arr=Array.prototype.slice.call(files||[]);
+  var ok=0;
+  for(var i=0;i<arr.length;i++){
+    var f=arr[i];
+    if(!/\.html?$/i.test(f.name))continue;
+    try{
+      var text=await f.text();
+      var key=nextId('html');
+      await idbPut(key,text);
+      var name=f.name.replace(/\.html?$/i,'');
+      state.games.unshift({id:nextId('game'),name:name,author:'本地上传',category:'本地上传',tags:'本地,上传',description:'本地上传的 HTML 游戏（'+Math.max(1,Math.round(text.length/1024))+' KB）',url:'',blobKey:key,builtin:false,plays:0,fav:false});
+      ok++;
+    }catch(e){}
+  }
+  if(ok){saveState();render();showToast('已上传 '+ok+' 个 HTML 游戏，保存在本机');}
+  else showToast('没有找到可上传的 .html 游戏文件');
+}
+
+async function launchGame(g){
+  var src=g.url||'';
+  if(g.blobKey){
+    try{
+      var txt=await idbGet(g.blobKey);
+      if(!txt){showToast('找不到这个上传游戏的文件，请重新上传');return;}
+      if(currentBlobUrl){try{URL.revokeObjectURL(currentBlobUrl);}catch(e){}}
+      currentBlobUrl=URL.createObjectURL(new Blob([txt],{type:'text/html;charset=utf-8'}));
+      src=currentBlobUrl;
+    }catch(e){showToast('读取上传游戏失败：'+e.message);return;}
+  }
+  if(!src){showToast('这个游戏没有配置本地文件');return;}
+  currentPlaying={game:g,src:src};
+  g.plays=(Number(g.plays)||0)+1;
+  saveState();
+  $('playerTitle').textContent=g.name||'游戏';
+  $('gameFrame').src=src;
+  $('player').classList.add('show');
+  document.body.style.overflow='hidden';
+  try{$('gameFrame').focus();}catch(e){}
+  render();
+}
+function closePlayer(){
+  $('player').classList.remove('show');
+  document.body.style.overflow='';
+  try{$('gameFrame').src='about:blank';}catch(e){}
+  if(currentBlobUrl){try{URL.revokeObjectURL(currentBlobUrl);}catch(e){}currentBlobUrl=null;}
+  currentPlaying=null;
+  render();
+}
+function reloadPlayer(){
+  if(!currentPlaying)return;
+  try{$('gameFrame').src=currentPlaying.src;}catch(e){}
+}
+
+function buildExport(){
+  var out={app:'abyss-portable',version:SEED.version||'0',exportedAt:new Date().toISOString(),updatedAt:state.updatedAt||0,games:[]};
+  var tasks=state.games.map(function(g){
+    var c=clone(g);
+    if(c.blobKey){
+      return idbGet(c.blobKey).then(function(txt){if(txt)c.html=txt;delete c.blobKey;out.games.push(c);}).catch(function(){delete c.blobKey;out.games.push(c);});
+    }
+    out.games.push(c);
+    return Promise.resolve();
+  });
+  return Promise.all(tasks).then(function(){return out;});
+}
+function downloadJson(data,filename){
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();
+  setTimeout(function(){try{a.remove();URL.revokeObjectURL(url);}catch(e){}},1500);
+}
+async function exportData(){
+  var data=await buildExport();
+  var stamp=new Date().toISOString().slice(0,10);
+  downloadJson(data,'abyss-portable-data-'+stamp+'.json');
+  showToast('已导出本地数据 JSON 文件');
+}
+async function importDataObject(data,replace){
+  var arr=Array.isArray(data)?data:(data&&data.games);
+  if(!Array.isArray(arr))throw new Error('JSON 中没有 games 列表');
+  if(replace)state={seedVersion:SEED.version,updatedAt:data&&data.updatedAt||Date.now(),games:[]};
+  var count=0;
+  for(var i=0;i<arr.length;i++){
+    var raw=arr[i]; if(!raw||!raw.name)continue;
+    var g=clone(raw);
+    var html=g.html; delete g.html;
+    if(html){
+      if(g.blobKey){try{await idbDel(g.blobKey);}catch(e){}}
+      var key=nextId('html'); await idbPut(key,html);
+      g.blobKey=key;g.url='';g.builtin=false;
+    }
+    var idx=state.games.findIndex(function(x){return x.id===g.id;});
+    if(idx>=0){state.games[idx]=Object.assign(state.games[idx],g);}
+    else state.games.push(g);
+    count++;
+  }
+  mergeSeed();
+  saveState();
+  render();
+  return count;
+}
+async function importFile(file){
+  try{
+    var txt=await file.text();
+    var data=JSON.parse(txt);
+    var mode=confirm('导入方式：\n确定 = 合并到当前游戏库\n取消 = 替换当前游戏库');
+    var n=await importDataObject(data,!mode);
+    showToast('已导入 '+n+' 个游戏');
+  }catch(e){showToast('导入失败：'+e.message);}
+}
+
+async function writeDataFile(){
+  if(!dataFileHandle)return;
+  var perm=await dataFileHandle.queryPermission({mode:'readwrite'});
+  if(perm!=='granted')perm=await dataFileHandle.requestPermission({mode:'readwrite'});
+  if(perm!=='granted')throw new Error('没有文件写入权限');
+  var data=await buildExport();
+  var w=await dataFileHandle.createWritable();
+  await w.write(JSON.stringify(data,null,2));
+  await w.close();
+}
+async function bindDataFile(){
+  if(!window.showSaveFilePicker){
+    showToast('当前浏览器不支持绑定本地文件，请使用「导出 / 导入」');
+    return;
+  }
+  try{
+    var handle=await window.showSaveFilePicker({suggestedName:'portable-data.json',types:[{description:'便携版数据 JSON',accept:{'application/json':['.json']}}]});
+    dataFileHandle=handle;
+    try{await idbPut('__data_handle__',handle);}catch(e){}
+    var existing='';
+    try{var f=await handle.getFile();existing=await f.text();}catch(e){}
+    if(existing.trim()){
+      try{
+        var parsed=JSON.parse(existing);
+        if(confirm('该文件里已有游戏数据，是否载入这个文件的数据？\n确定 = 载入文件数据\n取消 = 用当前游戏库覆盖保存')){
+          await importDataObject(parsed,true);
+        }
+      }catch(e){}
+    }
+    await writeDataFile();
+    render();
+    showToast('已绑定本地数据文件，之后修改会自动写入');
+  }catch(e){
+    if(e&&e.name==='AbortError')return;
+    showToast('绑定失败：'+(e&&e.message||e));
+  }
+}
+async function restoreBoundHandle(){
+  try{
+    var h=await idbGet('__data_handle__');
+    if(!h)return;
+    dataFileHandle=h;
+    var perm=await h.queryPermission({mode:'readwrite'});
+    if(perm==='granted'){
+      var f=await h.getFile();
+      var txt=await f.text();
+      if(txt.trim()){
+        var data=JSON.parse(txt);
+        if(data&&Array.isArray(data.games)){
+          state={seedVersion:SEED.version,updatedAt:data.updatedAt||Date.now(),games:[]};
+          await importDataObject(data,true);
+          render();
+        }
+      }
+    }else{
+      showToast('已保留数据文件绑定，点击「已绑定数据文件」授权后继续自动保存');
+    }
+  }catch(e){}
+}
+
+function resetBuiltin(){
+  if(!confirm('将清除本地添加、上传和修改，恢复为内置游戏列表。\n建议先导出数据备份。继续吗？'))return;
+  var keepCustom=false;
+  state={seedVersion:'',updatedAt:0,games:[]};
+  try{localStorage.removeItem(LS_KEY);}catch(e){}
+  loadStateFromLocal();
+  saveState();
+  render();
+  showToast('已恢复内置游戏');
+}
+
+$('search').addEventListener('input',render);
+$('btnUpload').addEventListener('click',function(){$('fileUpload').click();});
+$('fileUpload').addEventListener('change',function(e){var fs=e.target.files;uploadFiles(fs).then(function(){$('fileUpload').value='';});});
+$('btnAddPath').addEventListener('click',addPathGame);
+$('btnBind').addEventListener('click',bindDataFile);
+$('btnExport').addEventListener('click',exportData);
+$('btnImport').addEventListener('click',function(){$('fileImport').click();});
+$('fileImport').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];if(f)importFile(f).then(function(){$('fileImport').value='';});});
+$('btnReset').addEventListener('click',resetBuiltin);
+$('edCancel').addEventListener('click',closeEditor);
+$('edSave').addEventListener('click',saveEditor);
+$('editor').addEventListener('click',function(e){if(e.target===$('editor'))closeEditor();});
+$('btnClose').addEventListener('click',closePlayer);
+$('btnReload').addEventListener('click',reloadPlayer);
+document.addEventListener('dragover',function(e){if(e.dataTransfer&&e.dataTransfer.types&&Array.prototype.indexOf.call(e.dataTransfer.types,'Files')>=0)e.preventDefault();});
+document.addEventListener('drop',function(e){if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length){e.preventDefault();uploadFiles(e.dataTransfer.files);}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if($('player').classList.contains('show'))closePlayer();else if($('editor').classList.contains('show'))closeEditor();}});
+
+loadStateFromLocal();
+render();
+restoreBoundHandle();
+})();
+</script>
+</body>
+</html>

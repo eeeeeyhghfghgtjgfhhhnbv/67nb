@@ -16,3 +16,9 @@
 ## .sb3 打包说明
 「添加游戏」表单里选 .sb3 → 浏览器内自动打包成单文件 HTML → 上传到 Supabase Storage（game-html 桶）→ 自动填入「电脑版游戏 URL」。
 `scaffolding-min.js` 必须和 index.html 放在同一目录。
+
+## 离线便携版（portable/）
+- 纯静态、不依赖 Supabase / 数据库，入口：`portable/index.html`（双击即可）。
+- 内置游戏数据在 `portable/data/games.js`，游戏文件在 `portable/games/`。
+- 支持本地上传 HTML 游戏、添加本地路径、编辑/删除/收藏、导出导入 JSON、绑定本地数据文件自动写入。
+- `sync-portable.ps1` 会先把站点最新 `games/` 同步进 `portable/`，再自动查找并复制到 U 盘 `\深渊游戏库离线便携版`。每次更新站点后运行一次即可同步 U 盘。
