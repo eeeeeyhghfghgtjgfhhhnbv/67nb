@@ -5,7 +5,7 @@ window.ABYSS_PORTABLE_DATA = {
   version: '2027.01.02.1',
   games: [
     { id: 'tank-turmoil', name: '坦克动荡', author: '原创', category: '动作射击', tags: '坦克,射击,迷宫,双人', description: '1500×1000 宽道连通薄墙迷宫、6px墙厚、纯黑10秒子弹、可选超级人机与8人机大乱斗；玩家子弹可反弹打到自己，敌方子弹不误伤AI。', controls: 'W/S 前后 · A/D 转向 · 空格开火 · R 重开 · 1 开双人 · B 大乱斗 · G 超级人机', url: 'games/tank-turmoil.html' },
-    { id: 'algorithm-arena', name: '算法对战 ARENA', author: '原创', category: '策略对战', tags: '算法,弹球,对战', description: '60 种算法弹球对战；每回合按运算结果数值发射对应数量子弹，大数值双方等比压缩，子弹过多自动暂停重置；支持自定义轮次/无限轮与数值碾压。', controls: '点击选择算法 → 开始对战', url: 'games/algorithm-arena.html' },
+    { id: 'algorithm-arena', name: '算法对战 ARENA', author: '原创', category: '策略对战', tags: '算法,弹球,对战', description: '60 种算法弹球对战；每回合按运算结果发弹，可设压缩阈值、单方最高10000颗，弹球变多自动缩放全景，子弹过多自动暂停重置；支持自定义轮次/无限轮与数值碾压。', controls: '点击选择算法 → 开始对战', url: 'games/algorithm-arena.html' },
     { id: 'cell-evolution', name: '细胞进化·原始汤', author: '原创', category: '进化生存', tags: '进化,生存,养成,鱼类', description: '四路线进化、真实体长比例、物种专属贴图、鱼类演化阶梯与病毒雾团。', controls: 'WASD / 摇杆移动，自动分裂，点击节点进化', url: 'games/cell-evolution.html' },
     { id: 'weapon-battle', name: '武器对决', author: '原创', category: '自动对战', tags: '武器,自动对战,斗蛐蛐', description: '武器即角色，自动对战，选择队伍后开打。', controls: '选择队伍 → 开战', url: 'games/weapon-battle.html' },
     { id: 'shiroko-cat', name: '只狼小猫', author: '大肥鱼', category: '动作', tags: '弹反,动作,小猫', description: '只狼式弹反战斗，支持单机 AI 对战。', controls: 'A/D 移动 · J 斩击 · K 弹反', url: 'games/shiroko-cat.html' },

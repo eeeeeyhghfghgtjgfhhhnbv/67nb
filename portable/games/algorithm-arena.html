@@ -172,7 +172,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;outline:none}
 .crHead{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-bottom:8px;flex-wrap:wrap}
 .crTitle{font-size:12px;font-weight:900;color:#d9c2ff;letter-spacing:1px}
 .crSummary{font-size:10.5px;color:#b9c7e8;text-align:right;line-height:1.45}
-.crGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.crGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .crItem{padding:8px 10px;border-radius:11px;background:rgba(7,10,24,.55);border:1px solid rgba(161,190,239,.14)}
 .crItem>label{display:block;font-size:10.5px;color:#a7bbda;font-weight:800;margin-bottom:5px;letter-spacing:.5px}
 .crLine{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:11px;color:#cbd9ef}
@@ -242,6 +242,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;outline:none}
        <span>一方达到另一方</span>
        <input id="crushMultiplierInput" type="number" min="1.1" max="1000000000000000" step="any" value="10000" aria-label="数值碾压倍率">
        <span>倍 → <b class="crPurple">💜 直接出紫终结</b></span>
+      </div>
+     </div>
+     <div class="crItem">
+      <label>法球压缩阈值</label>
+      <div class="crLine">
+       <span>一方原始弹数达到</span>
+       <input id="bulletThresholdInput" type="number" min="1" max="10000" step="1" value="300" aria-label="法球压缩阈值">
+       <span>后开始等比压缩，单方最高 <b class="crPurple">10000</b> 颗</span>
       </div>
      </div>
     </div>
@@ -435,27 +443,40 @@ ALGO_ORDER.forEach(function(id){const a=ALGOS[id];const v=a.evaluate(16).value;a
 // ===== 弹球物理战场 =====
 let balls=[], ballFx=[], ballSeq=1, ballSpawnAcc={left:0,right:0}, ballSpriteCache={}, ballSfxCd=0;
 function ballLimit(){ return W<700?520:1280; }
-const BULLET_DIRECT_MAX=300,BULLET_MIN=30,BULLET_BASE_MAX=300;
+const BULLET_HARD_CAP=10000,BULLET_MIN=30;
 function computeRoundBulletPlan(lv,rv){
+ const threshold=clamp(Math.round(Number(state.bulletCompressThreshold)||300),1,BULLET_HARD_CAP);
  const finiteL=isFinite(lv),finiteR=isFinite(rv);
- if(finiteL&&finiteR&&lv<=BULLET_DIRECT_MAX&&rv<=BULLET_DIRECT_MAX){
-  return {left:Math.max(1,Math.round(lv)),right:Math.max(1,Math.round(rv)),compressed:false,target:Math.max(Math.round(lv),Math.round(rv))};
+ if(finiteL&&finiteR&&lv<=threshold&&rv<=threshold){
+  const cl=Math.min(BULLET_HARD_CAP,Math.max(1,Math.round(lv)));
+  const cr=Math.min(BULLET_HARD_CAP,Math.max(1,Math.round(rv)));
+  return {left:cl,right:cr,compressed:false,target:Math.max(cl,cr),threshold:threshold};
  }
  const lgL=finiteL?Math.log10(Math.max(1,lv)):308;
  const lgR=finiteR?Math.log10(Math.max(1,rv)):308;
  const lgMax=Math.max(lgL,lgR);
- const ratio=Math.pow(10,Math.max(0,lgMax-Math.log10(BULLET_DIRECT_MAX)));
- const target=clamp(Math.round(BULLET_BASE_MAX/Math.sqrt(ratio)),BULLET_MIN,BULLET_BASE_MAX);
+ const ratio=Math.pow(10,Math.max(0,lgMax-Math.log10(threshold)));
+ const target=clamp(Math.round(threshold/Math.sqrt(ratio)),BULLET_MIN,BULLET_HARD_CAP);
  let cl,cr;
  if(!finiteL&&!finiteR){cl=cr=target;}
  else{
   const shift=lgMax-Math.log10(target);
-  cl=finiteL?Math.max(1,Math.min(target,Math.round(Math.pow(10,clamp(lgL-shift,-12,12))))):target;
-  cr=finiteR?Math.max(1,Math.min(target,Math.round(Math.pow(10,clamp(lgR-shift,-12,12))))):target;
+  cl=finiteL?Math.max(1,Math.min(target,Math.min(BULLET_HARD_CAP,Math.round(Math.pow(10,clamp(lgL-shift,-12,12)))))):target;
+  cr=finiteR?Math.max(1,Math.min(target,Math.min(BULLET_HARD_CAP,Math.round(Math.pow(10,clamp(lgR-shift,-12,12)))))):target;
  }
- return {left:Math.max(1,cl),right:Math.max(1,cr),compressed:true,target:target};
+ return {left:Math.min(BULLET_HARD_CAP,Math.max(1,cl)),right:Math.min(BULLET_HARD_CAP,Math.max(1,cr)),compressed:true,target:Math.min(BULLET_HARD_CAP,target),threshold:threshold};
 }
 function ballSafetyLimit(){ return W<700?360:820; }
+function autoViewZoom(){
+ const n=balls.length;
+ const start=W<700?70:150,full=W<700?320:650;
+ return clamp(1-(Math.max(0,n-start)/Math.max(1,full-start))*0.28,0.72,1);
+}
+function combatViewZoom(cin){
+ const out=autoViewZoom();
+ if(out<0.999)return out;
+ return 1+cin*(W<700?0.42:0.82);
+}
 function autoPauseResetBalls(){
  if(state.autoPaused)return;
  state.autoPaused=true;state.paused=true;state.safetyResets=(state.safetyResets||0)+1;
@@ -486,7 +507,7 @@ const state={
  winner:null,earlyKO:false,finishReason:'',resultShown:false,
  speech:{left:null,right:null},uiTime:0,sceneT:0,shake:0,flash:0,shards:[],orbPulse:{left:0,right:0},
  pendingOvertake:null,roundResolved:false,clashStarted:false,freezeHistory:[],roundCancels:0,totalCancels:0,ballCounts:{left:0,right:0},charHit:{left:0,right:0},characterHits:{left:0,right:0},roundCharHits:{left:0,right:0},
- infiniteRounds:false,crushEnabled:true,crushMultiplier:10000
+ infiniteRounds:false,crushEnabled:true,crushMultiplier:10000,bulletCompressThreshold:300
 };
 const RULES_KEY='algoArenaCustomRulesV1';
 function logValue(v){if(v===Infinity)return Infinity;if(!isFinite(v))return -Infinity;return Math.log10(Math.max(1,v));}
@@ -495,7 +516,7 @@ function isInfiniteRounds(){return !!state.infiniteRounds;}
 function roundLimitLabel(){return isInfiniteRounds()?'∞':String(state.maxRounds);}
 function crushThresholdLog(){return Math.log10(Math.max(1.1,Number(state.crushMultiplier)||10000));}
 function formatCrushMultiplier(v){const n=Number(v)||10000;if(n<1000000)return String(Math.round(n*100)/100);return formatHuge(n);}
-function saveRuleSettings(){try{localStorage.setItem(RULES_KEY,JSON.stringify({infiniteRounds:!!state.infiniteRounds,maxRounds:state.maxRounds,crushEnabled:!!state.crushEnabled,crushMultiplier:state.crushMultiplier}));}catch(e){}}
+function saveRuleSettings(){try{localStorage.setItem(RULES_KEY,JSON.stringify({infiniteRounds:!!state.infiniteRounds,maxRounds:state.maxRounds,crushEnabled:!!state.crushEnabled,crushMultiplier:state.crushMultiplier,bulletCompressThreshold:state.bulletCompressThreshold}));}catch(e){}}
 function loadRuleSettings(){
  try{
   const r=JSON.parse(localStorage.getItem(RULES_KEY)||'null');
@@ -506,34 +527,39 @@ function loadRuleSettings(){
    state.crushEnabled=r.crushEnabled!==false;
    const cm=Number(r.crushMultiplier);
    state.crushMultiplier=(isFinite(cm)&&cm>=1.1&&cm<=1e15)?cm:10000;
+   const bt=Math.round(Number(r.bulletCompressThreshold));
+   state.bulletCompressThreshold=clamp((isFinite(bt)&&bt>0)?bt:300,1,10000);
   }
  }catch(e){}
 }
 function updateRuleSummary(){
  const lim=isInfiniteRounds()?'♾ 无限轮':('最多 '+state.maxRounds+' 回合');
  const crush=state.crushEnabled?('第 3 回合起，一方达到另一方 '+formatCrushMultiplier(state.crushMultiplier)+' 倍 → 💜 数值碾压直接出紫终结'):'已关闭数值碾压（不会提前结束，打满轮次按最终数值结算）';
- const sum=$('crSummary');if(sum)sum.textContent=lim+' · '+crush;
+ const ballRule='原始弹数≥'+state.bulletCompressThreshold+' 开始等比压缩（单方≤10000）';
+ const sum=$('crSummary');if(sum)sum.textContent=lim+' · '+ballRule+' · '+crush;
  const note=$('ruleNote');
- if(note)note.innerHTML='当前规则：<b>'+lim+'</b> · '+(state.crushEnabled?('第 3 回合起，一方数值达到另一方 <b>'+formatCrushMultiplier(state.crushMultiplier)+' 倍</b> 即触发 <b class="crPurple">💜 数值碾压（紫色终结）</b>'):'已关闭数值碾压，不会提前结束')+' · 数值领先者发射更密集弹球，最终数值更高者获胜';
+ if(note)note.innerHTML='当前规则：<b>'+lim+'</b> · 一方原始弹数达到 <b>'+state.bulletCompressThreshold+'</b> 后双方按数值比例等比压缩，单方最高 <b>10000</b> 颗 · '+(state.crushEnabled?('第 3 回合起，一方数值达到另一方 <b>'+formatCrushMultiplier(state.crushMultiplier)+' 倍</b> 即触发 <b class="crPurple">💜 数值碾压（紫色终结）</b>'):'已关闭数值碾压，不会提前结束');
 }
 function writeRulesToUI(){
- const mr=$('maxRoundsInput'),inf=$('infiniteRoundsCheck'),ce=$('crushEnabledCheck'),cm=$('crushMultiplierInput');
+ const mr=$('maxRoundsInput'),inf=$('infiniteRoundsCheck'),ce=$('crushEnabledCheck'),cm=$('crushMultiplierInput'),bt=$('bulletThresholdInput');
  if(mr)mr.value=String(state.maxRounds);
  if(inf)inf.checked=!!state.infiniteRounds;
  if(ce)ce.checked=!!state.crushEnabled;
  if(cm)cm.value=String(state.crushMultiplier);
+ if(bt)bt.value=String(state.bulletCompressThreshold);
  if(mr)mr.disabled=!!state.infiniteRounds;
  if(cm)cm.disabled=!state.crushEnabled;
  updateRuleSummary();
 }
 function readRulesFromUI(){
- const mrEl=$('maxRoundsInput'),infEl=$('infiniteRoundsCheck'),ceEl=$('crushEnabledCheck'),cmEl=$('crushMultiplierInput');
- if(!mrEl||!infEl||!ceEl||!cmEl)return;
+ const mrEl=$('maxRoundsInput'),infEl=$('infiniteRoundsCheck'),ceEl=$('crushEnabledCheck'),cmEl=$('crushMultiplierInput'),btEl=$('bulletThresholdInput');
+ if(!mrEl||!infEl||!ceEl||!cmEl||!btEl)return;
  const mr=Math.round(Number(mrEl.value));state.maxRounds=clamp((isFinite(mr)&&mr>0)?mr:16,1,999);
  state.infiniteRounds=!!infEl.checked;
  state.crushEnabled=!!ceEl.checked;
  const cm=Number(cmEl.value);state.crushMultiplier=(isFinite(cm)&&cm>=1.1&&cm<=1e15)?cm:10000;
- mrEl.value=String(state.maxRounds);cmEl.value=String(state.crushMultiplier);
+ const bt=Math.round(Number(btEl.value));state.bulletCompressThreshold=clamp((isFinite(bt)&&bt>0)?bt:300,1,10000);
+ mrEl.value=String(state.maxRounds);cmEl.value=String(state.crushMultiplier);btEl.value=String(state.bulletCompressThreshold);
  mrEl.disabled=state.infiniteRounds;cmEl.disabled=!state.crushEnabled;
  saveRuleSettings();updateRuleSummary();
 }
@@ -753,7 +779,7 @@ function updateBattle(dt){
   let cin=0;
   if(t>0.95&&t<3.65){const u=clamp((t-0.95)/2.7,0,1);cin=Math.pow(Math.sin(Math.PI*u),1.15)*(0.72+0.28*state.energy);if(state.round>=15)cin=Math.min(1,cin*1.12);}
   state.cinematic+=(cin-state.cinematic)*Math.min(1,dt*3.2);
-  state.camZoom=1+state.cinematic*(W<700?0.42:0.82);
+  state.camZoom=combatViewZoom(state.cinematic);
   state.shake=Math.max(0,state.shake-dt*2.8);state.flash=Math.max(0,state.flash-dt*2.5);
   if(t>0.95&&!state.clashStarted){state.clashStarted=true;sfx('clash');state.shake=0.55;}
   if(t>=3.55&&!state.roundResolved){
@@ -767,7 +793,7 @@ function updateBattle(dt){
   const target=state.winner==='left'?0.985:(state.winner==='right'?0.015:0.5);
   state.front+=(target-state.front)*Math.min(1,dt*2.25);
   state.cinematic+=(0-state.cinematic)*Math.min(1,dt*2.6);
-  state.camZoom=1+state.cinematic*(W<700?0.42:0.82);
+  state.camZoom=combatViewZoom(state.cinematic);
   state.shake=Math.max(0,state.shake-dt*2.2);state.flash=Math.max(0,state.flash-dt*1.9);
   if(state.finishT>=2.85&&!state.resultShown)showResult();
  }
@@ -822,7 +848,7 @@ function startFinish(winner){
  if(winner==='left'||winner==='right'){
   state.overrunSide=winner;state.defeatedSide=winner==='left'?'right':'left';state.crownSide=winner;
  }else{state.overrunSide=0;state.defeatedSide=0;state.crownSide=0;}
- state.camZoom=1;state.cinematic=0;state.shake=1.05;state.flash=0.85;
+ state.camZoom=autoViewZoom();state.cinematic=0;state.shake=1.05;state.flash=0.85;
  showBanner(winner==='tie'?'平局！':(state.earlyKO?'💜 数值碾压！':'终极击破！'),winner==='right'?'right':'left',state.earlyKO?'purple':'');
  sfx('win');setTimeout(function(){sfx('hit');},180);
  const L=ALGOS[state.leftId],R=ALGOS[state.rightId],c=state.current;
@@ -1677,6 +1703,7 @@ function drawOverrun(t){
 }
 function drawScene(t){
  ctx.setTransform(DPR,0,0,DPR,0,0);
+ ctx.fillStyle='#070b18';ctx.fillRect(0,0,W,H);
  const zoom=state.screen==='select'?1:(state.camZoom||1);
  const shX=(Math.random()-.5)*state.shake*22,shY=(Math.random()-.5)*state.shake*14;
  ctx.save();ctx.translate(W*.5+shX,H*.47+shY);ctx.scale(zoom,zoom);ctx.translate(-W*.5,-H*.47);
@@ -1690,11 +1717,11 @@ function drawScene(t){
  ctx.restore();
  if(state.screen==='select'){drawAmbientSwirl(t);}
  else{drawBallBattle(t);}
- ctx.restore();
  drawAmbientMotes(t);
  drawIslandsAndCharacters(t);
  drawStreams(t);
  drawShards();
+ ctx.restore();
  if(state.flash>0.01){const fa=Math.min(.32,state.flash*.27).toFixed(3);ctx.fillStyle=(state.earlyKO?'rgba(178,122,255,':'rgba(255,245,216,')+fa+')';ctx.fillRect(0,0,W,H);}
 }
 
@@ -1710,7 +1737,7 @@ function loop(now){
   state.sceneT+=rawDt;state.finishT+=rawDt;
   const target=state.winner==='left'?.985:(state.winner==='right'?.015:.5);
   state.front+=(target-state.front)*Math.min(1,rawDt*1.6);
-  state.cloud=Math.max(state.cloud,1);state.cinematic+=(0-state.cinematic)*Math.min(1,rawDt*2);state.camZoom=1;
+  state.cloud=Math.max(state.cloud,1);state.cinematic+=(0-state.cinematic)*Math.min(1,rawDt*2);state.camZoom=autoViewZoom();
   state.shake=Math.max(0,state.shake-rawDt*2);state.flash=Math.max(0,state.flash-rawDt*2);
   for(let i=state.shards.length-1;i>=0;i--){const s=state.shards[i];s.life-=rawDt;s.x+=s.vx*rawDt;s.y+=s.vy*rawDt;s.vy+=rawDt*520;s.rot+=s.vr*rawDt;if(s.life<=0)state.shards.splice(i,1);}
   if(state.charHit){state.charHit.left=Math.max(0,state.charHit.left-rawDt);state.charHit.right=Math.max(0,state.charHit.right-rawDt);}
@@ -1724,7 +1751,7 @@ function bindEvents(){
  $('pickLeft').addEventListener('click',function(){setActiveSide('left');});
  $('pickRight').addEventListener('click',function(){setActiveSide('right');});
  $('startBtn').addEventListener('click',function(){readRulesFromUI();ensureAudio();sfx('start');startBattle(state.leftId,state.rightId);});
- ['maxRoundsInput','infiniteRoundsCheck','crushEnabledCheck','crushMultiplierInput'].forEach(function(id){const el=$(id);if(el)el.addEventListener('change',readRulesFromUI);});
+ ['maxRoundsInput','infiniteRoundsCheck','crushEnabledCheck','crushMultiplierInput','bulletThresholdInput'].forEach(function(id){const el=$(id);if(el)el.addEventListener('change',readRulesFromUI);});
  const presets=document.querySelectorAll('.presetBtn');
  for(let i=0;i<presets.length;i++){presets[i].addEventListener('click',function(){applyPreset(this.getAttribute('data-preset'));});}
  $('btnPause').addEventListener('click',togglePause);
@@ -1754,7 +1781,7 @@ writeRulesToUI();
 updateSelectionUI();
 resize();
 bindEvents();
-window.__arena={state:state,ALGOS:ALGOS,ALGO_ORDER:ALGO_ORDER,computeRoundBulletPlan:computeRoundBulletPlan,ballSafetyLimit:ballSafetyLimit,autoPauseResetBalls:autoPauseResetBalls,readRulesFromUI:readRulesFromUI,writeRulesToUI:writeRulesToUI,updateRuleSummary:updateRuleSummary,signedLogRatio:signedLogRatio,crushThresholdLog:crushThresholdLog,isInfiniteRounds:isInfiniteRounds,startBattle:startBattle,beginRound:beginRound,updateBattle:updateBattle,finishRoundResolution:finishRoundResolution,startFinish:startFinish,showResult:showResult,backToSelect:backToSelect,togglePause:togglePause,cycleSpeed:cycleSpeed,restartSame:restartSame,formatHuge:formatHuge,mainText:mainText,drawScene:drawScene,getBalls:function(){return balls;},getBallFx:function(){return ballFx;},spawnBall:spawnBall,updateBallPhysics:updateBallPhysics,updateBallBattle:updateBallBattle,getBallSprite:getBallSprite};
+window.__arena={state:state,ALGOS:ALGOS,ALGO_ORDER:ALGO_ORDER,computeRoundBulletPlan:computeRoundBulletPlan,ballSafetyLimit:ballSafetyLimit,autoPauseResetBalls:autoPauseResetBalls,autoViewZoom:autoViewZoom,combatViewZoom:combatViewZoom,readRulesFromUI:readRulesFromUI,writeRulesToUI:writeRulesToUI,updateRuleSummary:updateRuleSummary,signedLogRatio:signedLogRatio,crushThresholdLog:crushThresholdLog,isInfiniteRounds:isInfiniteRounds,startBattle:startBattle,beginRound:beginRound,updateBattle:updateBattle,finishRoundResolution:finishRoundResolution,startFinish:startFinish,showResult:showResult,backToSelect:backToSelect,togglePause:togglePause,cycleSpeed:cycleSpeed,restartSame:restartSame,formatHuge:formatHuge,mainText:mainText,drawScene:drawScene,getBalls:function(){return balls;},getBallFx:function(){return ballFx;},spawnBall:spawnBall,updateBallPhysics:updateBallPhysics,updateBallBattle:updateBallBattle,getBallSprite:getBallSprite};
 requestAnimationFrame(loop);
 })();
 </script>
