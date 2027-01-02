@@ -435,6 +435,43 @@ ALGO_ORDER.forEach(function(id){const a=ALGOS[id];const v=a.evaluate(16).value;a
 // ===== 弹球物理战场 =====
 let balls=[], ballFx=[], ballSeq=1, ballSpawnAcc={left:0,right:0}, ballSpriteCache={}, ballSfxCd=0;
 function ballLimit(){ return W<700?520:1280; }
+const BULLET_DIRECT_MAX=300,BULLET_MIN=30,BULLET_BASE_MAX=300;
+function computeRoundBulletPlan(lv,rv){
+ const finiteL=isFinite(lv),finiteR=isFinite(rv);
+ if(finiteL&&finiteR&&lv<=BULLET_DIRECT_MAX&&rv<=BULLET_DIRECT_MAX){
+  return {left:Math.max(1,Math.round(lv)),right:Math.max(1,Math.round(rv)),compressed:false,target:Math.max(Math.round(lv),Math.round(rv))};
+ }
+ const lgL=finiteL?Math.log10(Math.max(1,lv)):308;
+ const lgR=finiteR?Math.log10(Math.max(1,rv)):308;
+ const lgMax=Math.max(lgL,lgR);
+ const ratio=Math.pow(10,Math.max(0,lgMax-Math.log10(BULLET_DIRECT_MAX)));
+ const target=clamp(Math.round(BULLET_BASE_MAX/Math.sqrt(ratio)),BULLET_MIN,BULLET_BASE_MAX);
+ let cl,cr;
+ if(!finiteL&&!finiteR){cl=cr=target;}
+ else{
+  const shift=lgMax-Math.log10(target);
+  cl=finiteL?Math.max(1,Math.min(target,Math.round(Math.pow(10,clamp(lgL-shift,-12,12))))):target;
+  cr=finiteR?Math.max(1,Math.min(target,Math.round(Math.pow(10,clamp(lgR-shift,-12,12))))):target;
+ }
+ return {left:Math.max(1,cl),right:Math.max(1,cr),compressed:true,target:target};
+}
+function ballSafetyLimit(){ return W<700?360:820; }
+function autoPauseResetBalls(){
+ if(state.autoPaused)return;
+ state.autoPaused=true;state.paused=true;state.safetyResets=(state.safetyResets||0)+1;
+ state.roundBulletSpawned={left:state.roundBulletPlan.left,right:state.roundBulletPlan.right};
+ balls=[];ballFx=[];ballSpawnAcc={left:0,right:0};
+ const po=$('pauseOverlay');if(po){po.innerHTML='⚠ 子弹过多，已自动暂停重置<span>场面已清空，马上继续战斗…</span>';po.classList.remove('hidden');}
+ const bp=$('btnPause');if(bp)bp.textContent='▶ 继续';
+ setLog('⚠ 子弹量接近性能上限，已自动暂停并重置弹球场面');
+ clearTimeout(state.autoResetTimer);
+ state.autoResetTimer=setTimeout(function(){
+  balls=[];ballFx=[];ballSpawnAcc={left:0,right:0};
+  state.paused=false;state.autoPaused=false;state.autoResetTimer=null;
+  const po2=$('pauseOverlay');if(po2){po2.innerHTML='⏸ 已暂停<span>按空格或点击画面继续</span>';po2.classList.add('hidden');}
+  const bp2=$('btnPause');if(bp2)bp2.textContent='⏸ 暂停';
+ },900);
+}
 function screenToWorld(sx,sy){ const z=state.screen==="select"?1:(state.camZoom||1); return {x:W*.5+(sx-W*.5)/z,y:H*.47+(sy-H*.47)/z}; }
 function arenaMetrics(){ const charPx=clamp(Math.min(W,H)*.19,62,136); const islY=H*(W<700?.64:.645); const leftX=W*(W<700?.17:.155),rightX=W*(W<700?.83:.845); return {charPx:charPx,islY:islY,leftX:leftX,rightX:rightX}; }
 
@@ -442,7 +479,7 @@ function arenaMetrics(){ const charPx=clamp(Math.min(W,H)*.19,62,136); const isl
 const state={
  screen:'select',paused:false,speed:1,sound:true,
  leftId:'factorial',rightId:'pi_shift',activeSide:'left',
- round:0,maxRounds:16,phase:'idle',roundT:0,finishT:0,
+ round:0,maxRounds:16,phase:'idle',roundT:0,finishT:0,roundBulletPlan:{left:0,right:0},roundBulletSpawned:{left:0,right:0},safetyResets:0,autoPaused:false,autoResetTimer:null,
  front:0.5,cloud:0,camZoom:1,cinematic:0,energy:0.2,
  frozenSide:0,breakFreeAt:0,freezeShown:{left:false,right:false},determinedSide:0,crownSide:0,overrunSide:0,defeatedSide:0,
  current:null,history:[],roundWins:{left:0,right:0},leadFlips:0,prevLead:0,leadStreakSide:0,leadStreak:0,
@@ -610,7 +647,7 @@ function updateHudValues(animate){
  $('leftDetail').innerHTML=c.left.detailHtml||esc(c.left.detail);
  $('rightDetail').innerHTML=c.right.detailHtml||esc(c.right.detail);
  if(animate){$('leftMain').classList.remove('pop');$('rightMain').classList.remove('pop');void $('leftMain').offsetWidth;$('leftMain').classList.add('pop');$('rightMain').classList.add('pop');}
- $('roundNum').textContent=String(state.round);$('roundSub').textContent='ROUND '+state.round+' / '+roundLimitLabel();
+ $('roundNum').textContent=String(state.round);$('roundSub').textContent='ROUND '+state.round+' / '+roundLimitLabel()+' · ⚡'+(state.roundBulletPlan?state.roundBulletPlan.left+':'+state.roundBulletPlan.right:'0:0');
  renderPips();
  updateForceHud();
 }
@@ -652,6 +689,7 @@ function startBattle(leftId,rightId){
  state.screen='battle';state.paused=false;state.speed=1;state.history=[];state.roundWins={left:0,right:0};state.leadFlips=0;state.prevLead=0;state.leadStreakSide=0;state.leadStreak=0;
  state.frozenSide=0;state.breakFreeAt=0;state.freezeShown={left:false,right:false};state.determinedSide=0;state.crownSide=0;state.overrunSide=0;state.defeatedSide=0;
  state.finishT=0;state.resultShown=false;state.winner=null;state.earlyKO=false;state.finishReason='';state.shards=[];state.pendingOvertake=null;state.roundResolved=false;state.clashStarted=false;state.freezeHistory=[];
+ clearTimeout(state.autoResetTimer);state.autoResetTimer=null;state.autoPaused=false;state.safetyResets=0;state.roundBulletPlan={left:0,right:0};state.roundBulletSpawned={left:0,right:0};
  balls=[];ballFx=[];ballSpawnAcc={left:0,right:0};ballSfxCd=0;charSfxCd=0;state.roundCancels=0;state.totalCancels=0;state.ballCounts={left:0,right:0};state.charHit={left:0,right:0};state.characterHits={left:0,right:0};state.roundCharHits={left:0,right:0};
  $('selectScreen').classList.add('hidden');$('resultScreen').classList.add('hidden');$('battleUI').classList.remove('hidden');$('pauseOverlay').classList.add('hidden');
  $('btnPause').textContent='⏸ 暂停';$('btnSpeed').textContent='⚡ 1×';$('btnSpeed').classList.remove('active');
@@ -662,6 +700,8 @@ function beginRound(n){
  const L=ALGOS[state.leftId],R=ALGOS[state.rightId];
  const lv=L.evaluate(n),rv=R.evaluate(n);
  state.current={left:lv,right:rv,winner:lv.value>rv.value?'left':(rv.value>lv.value?'right':'tie')};
+ state.roundBulletPlan=computeRoundBulletPlan(lv.value,rv.value);
+ state.roundBulletSpawned={left:0,right:0};
  const logRatio=signedLogRatio(lv.value,rv.value);
  state.logRatio=logRatio;state.adv=Math.tanh(logRatio*1.1);
  state.energy=clamp(Math.log10(Math.max(1,lv.value,rv.value))/16,0.12,1);
@@ -681,7 +721,7 @@ function beginRound(n){
  if(state.frozenSide){state.breakFreeAt=0.86;}else{state.breakFreeAt=0;}
  updateHudValues(true);
  const L2=ALGOS[state.leftId],R2=ALGOS[state.rightId];
- setLog('第 '+n+' 回合 · '+L2.name+' '+mainText(lv)+'   VS   '+R2.name+' '+mainText(rv));
+ setLog('第 '+n+' 回合 · '+L2.name+' '+mainText(lv)+'   VS   '+R2.name+' '+mainText(rv)+' · 本轮弹球 左'+state.roundBulletPlan.left+' / 右'+state.roundBulletPlan.right+(state.roundBulletPlan.compressed?'（数值等比压缩）':''));
  sfx('round');
  if(state.pendingOvertake){state.pendingOvertake.t=1.06;}
 }
@@ -852,13 +892,13 @@ function showResult(){
 function hideResult(){ $('resultScreen').classList.add('hidden'); }
 function restartSame(){ hideResult(); startBattle(state.leftId,state.rightId); }
 function backToSelect(){
- hideResult();state.screen='select';state.phase='idle';state.paused=false;state.cloud=0;state.front=0.5;state.cinematic=0;state.camZoom=1;
+ hideResult();clearTimeout(state.autoResetTimer);state.autoResetTimer=null;state.autoPaused=false;state.screen='select';state.phase='idle';state.paused=false;state.cloud=0;state.front=0.5;state.cinematic=0;state.camZoom=1;
  state.frozenSide=0;state.breakFreeAt=0;state.determinedSide=0;state.crownSide=0;state.overrunSide=0;state.defeatedSide=0;state.shards=[];balls=[];ballFx=[];ballSpawnAcc={left:0,right:0};state.ballCounts={left:0,right:0};state.charHit={left:0,right:0};state.speech.left=null;state.speech.right=null;state.resultShown=false;state.history=[];state.current=null;state.round=0;
  $('battleUI').classList.add('hidden');$('resultScreen').classList.add('hidden');$('pauseOverlay').classList.add('hidden');$('selectScreen').classList.remove('hidden');
  updateSelectionUI();
 }
 function togglePause(){
- if(state.screen!=='battle'||state.phase==='finish')return;
+ if(state.screen!=='battle'||state.phase==='finish'||state.autoPaused)return;
  state.paused=!state.paused;
  $('btnPause').textContent=state.paused?'▶ 继续':'⏸ 暂停';
  $('pauseOverlay').classList.toggle('hidden',!state.paused);
@@ -1267,20 +1307,22 @@ function updateBallPhysics(dt){
 }
 function updateBallBattle(dt){
  if(!state.current)return;
- let factor=0;
- if(state.phase==='battle'){const t=state.roundT;factor=t<.85?.30:(t<3.55?1:.55);}
- const adv=Math.tanh((state.logRatio||0)*1.1),shareL=clamp(.5+adv*.46,.05,.95);
- const baseRate=W<700?38+state.energy*150:78+state.energy*350;
- let rateL=baseRate*(.14+.86*shareL)*factor,rateR=baseRate*(.14+.86*(1-shareL))*factor;
- if(state.frozenSide==='left')rateL=0;else if(state.frozenSide==='right')rateR=0;
- if(state.phase==='finish'){
-  if(state.winner==='left'){rateL=baseRate*1.7;rateR=0;}else if(state.winner==='right'){rateR=baseRate*1.7;rateL=0;}else{rateL=rateR=0;}
+ // 每回合按运算结果发放弹球：小数值 1:1，大数值双方等比压缩
+ if(state.phase==='battle'&&!state.autoPaused){
+  const plan=state.roundBulletPlan||{left:0,right:0};
+  const prog=clamp(state.roundT/2.2,0,1);
+  const wantL=Math.round(plan.left*prog),wantR=Math.round(plan.right*prog);
+  let guard=0;
+  while(state.roundBulletSpawned.left<wantL&&guard++<140){
+   if(balls.length>=ballSafetyLimit()){autoPauseResetBalls();return;}
+   spawnBall('left');state.roundBulletSpawned.left++;
+  }
+  while(state.roundBulletSpawned.right<wantR&&guard++<280){
+   if(balls.length>=ballSafetyLimit()){autoPauseResetBalls();return;}
+   spawnBall('right');state.roundBulletSpawned.right++;
+  }
+  if(balls.length>=ballSafetyLimit()){autoPauseResetBalls();return;}
  }
- const lim=ballLimit();
- ballSpawnAcc.left=Math.min(24,ballSpawnAcc.left+rateL*dt);ballSpawnAcc.right=Math.min(24,ballSpawnAcc.right+rateR*dt);
- let guard=0;
- while(ballSpawnAcc.left>=1&&balls.length<lim&&guard++<18){ballSpawnAcc.left-=1;spawnBall('left');}
- while(ballSpawnAcc.right>=1&&balls.length<lim&&guard++<36){ballSpawnAcc.right-=1;spawnBall('right');}
  const pdt=Math.min(.08,Math.max(dt,.0001)),steps=Math.max(1,Math.min(8,Math.ceil(pdt/.01))),sdt=pdt/steps;
  for(let k=0;k<steps;k++)updateBallPhysics(sdt);
 }
@@ -1712,7 +1754,7 @@ writeRulesToUI();
 updateSelectionUI();
 resize();
 bindEvents();
-window.__arena={state:state,ALGOS:ALGOS,ALGO_ORDER:ALGO_ORDER,readRulesFromUI:readRulesFromUI,writeRulesToUI:writeRulesToUI,updateRuleSummary:updateRuleSummary,signedLogRatio:signedLogRatio,crushThresholdLog:crushThresholdLog,isInfiniteRounds:isInfiniteRounds,startBattle:startBattle,beginRound:beginRound,updateBattle:updateBattle,finishRoundResolution:finishRoundResolution,startFinish:startFinish,showResult:showResult,backToSelect:backToSelect,togglePause:togglePause,cycleSpeed:cycleSpeed,restartSame:restartSame,formatHuge:formatHuge,mainText:mainText,drawScene:drawScene,getBalls:function(){return balls;},getBallFx:function(){return ballFx;},spawnBall:spawnBall,updateBallPhysics:updateBallPhysics,updateBallBattle:updateBallBattle,getBallSprite:getBallSprite};
+window.__arena={state:state,ALGOS:ALGOS,ALGO_ORDER:ALGO_ORDER,computeRoundBulletPlan:computeRoundBulletPlan,ballSafetyLimit:ballSafetyLimit,autoPauseResetBalls:autoPauseResetBalls,readRulesFromUI:readRulesFromUI,writeRulesToUI:writeRulesToUI,updateRuleSummary:updateRuleSummary,signedLogRatio:signedLogRatio,crushThresholdLog:crushThresholdLog,isInfiniteRounds:isInfiniteRounds,startBattle:startBattle,beginRound:beginRound,updateBattle:updateBattle,finishRoundResolution:finishRoundResolution,startFinish:startFinish,showResult:showResult,backToSelect:backToSelect,togglePause:togglePause,cycleSpeed:cycleSpeed,restartSame:restartSame,formatHuge:formatHuge,mainText:mainText,drawScene:drawScene,getBalls:function(){return balls;},getBallFx:function(){return ballFx;},spawnBall:spawnBall,updateBallPhysics:updateBallPhysics,updateBallBattle:updateBallBattle,getBallSprite:getBallSprite};
 requestAnimationFrame(loop);
 })();
 </script>
