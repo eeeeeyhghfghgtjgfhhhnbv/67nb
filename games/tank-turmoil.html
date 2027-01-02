@@ -7,9 +7,12 @@ body{display:flex;align-items:center;justify-content:center}
 canvas{display:block;width:min(100vw,150vh);height:auto;max-height:100vh;background:#132a33;touch-action:none;box-shadow:0 0 50px rgba(0,0,0,.55);border-radius:4px}
 #hud{position:fixed;top:8px;left:12px;max-width:calc(100vw - 130px);font-size:12px;line-height:1.55;text-shadow:0 0 5px #000;pointer-events:none;z-index:8;color:#bfe9f7}
 #hud b{color:#8fe6ff;letter-spacing:1px}
-@media (max-height:500px){#hud{font-size:10px;line-height:1.35;top:4px;left:6px}}
+#modeBtn{position:fixed;left:12px;top:60px;z-index:9;padding:7px 12px;border-radius:999px;border:1px solid #58c7e8;background:rgba(7,25,34,.86);color:#bff3ff;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:manipulation}
+#modeBtn.brawl{border-color:#ff8a65;color:#ffe0d2;background:rgba(55,17,10,.9);box-shadow:0 0 16px rgba(255,100,60,.35)}
+@media (max-height:500px){#hud{font-size:10px;line-height:1.35;top:4px;left:6px}#modeBtn{top:42px;left:6px;padding:5px 9px;font-size:10px}}
 </style></head><body>
-<div id="hud"><b>坦克动荡</b> · W/S 前后 · A/D 转向 · 空格开火 · R 重开 · 1 开双人<br>手机：下方虚拟方向键 + 开火</div>
+<div id="hud"><b>坦克动荡</b> · W/S 前后 · A/D 转向 · 空格开火 · R 重开 · 1 开双人 · B 大乱斗<br>手机：下方虚拟方向键 + 开火</div>
+<button id="modeBtn" title="切换普通模式 / 大乱斗模式">🎯 普通模式</button>
 <canvas id="cv" width="1500" height="1000"></canvas>
 <script>
 'use strict';
@@ -17,13 +20,14 @@ const cv=document.getElementById('cv'),g=cv.getContext('2d');
 const W=1500,H=1000,TAU=Math.PI*2;
 const CELL=50,GW=30,GH=20,OFFY=(H-GH*CELL)/2;
 const WALL_PAD=12,BORDER=16,BULLET_LIFE=10;
-const ROUND_KILLS=5;
+const ROUND_KILLS=5,BRAWL_BOTS=8;
 let keys={},mouse={down:false};
 let p1,p2,enemies,bullets,walls,items,mazeGrid,mazeCanvas,over,score,kills,itemT,spawnT,mazeSeed=1;
+let gameMode='normal',roundTarget=ROUND_KILLS,fx=[];
 function rect(x,y,w,h){return {x:x,y:y,w:w,h:h};}
 function hit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
 function tankBox(o){return rect(o.x-15,o.y-13,30,26);}
-function makeTank(x,y,ang,color,isPlayer){return {x:x,y:y,ang:ang,hp:1,cd:0,color:color,speed:isPlayer?195:150,buff:null,buffT:0,aiPath:[],aiThink:0,aiStrafe:Math.random()<.5?1:-1,id:Math.random()};}
+function makeTank(x,y,ang,color,isPlayer){return {x:x,y:y,ang:ang,hp:1,cd:0,color:color,speed:isPlayer?195:150,buff:null,buffT:0,aiPath:[],aiThink:0,aiStrafe:Math.random()<.5?1:-1,id:Math.random(),team:'enemy'};}
 function collideAt(x,y){const b=tankBox({x:x,y:y});for(let i=0;i<walls.length;i++) if(hit(b,walls[i]))return true;return false;}
 function tryMove(o,nx,ny){if(!collideAt(nx,ny)){o.x=nx;o.y=ny;return true;} if(!collideAt(nx,o.y)){o.x=nx;return true;} if(!collideAt(o.x,ny)){o.y=ny;return true;} return false;}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;}
@@ -134,20 +138,26 @@ function freeSpot(avoid,minD){
  return {x:W/2,y:OFFY+GH*CELL/2,ang:0};
 }
 function newRound(){
- carveMaze();bullets=[];items=[];kills=0;itemT=0;spawnT=0;over=0;
- const s=freeSpot();p1=makeTank(s.x,s.y,s.ang,'#4fc3f7',true);p1.buff=null;p1.buffT=0;
+ carveMaze();bullets=[];items=[];fx=[];kills=0;itemT=0;spawnT=0;over=0;
+ roundTarget=gameMode==='brawl'?BRAWL_BOTS:ROUND_KILLS;
+ const s=freeSpot();p1=makeTank(s.x,s.y,s.ang,'#4fc3f7',true);p1.team=gameMode==='brawl'?'p1':'player';p1.buff=null;p1.buffT=0;
  const avoid=[p1];
- if(p2){const s2=freeSpot(avoid,180);p2=makeTank(s2.x,s2.y,s2.ang,'#84e39a',true);avoid.push(p2);}
- enemies=[];for(let i=0;i<ROUND_KILLS;i++)spawnEnemy(avoid);
+ if(p2){const s2=freeSpot(avoid,180);p2=makeTank(s2.x,s2.y,s2.ang,'#84e39a',true);p2.team=gameMode==='brawl'?'p2':'player';avoid.push(p2);}
+ enemies=[];for(let i=0;i<roundTarget;i++)spawnEnemy(avoid);
 }
 function spawnEnemy(avoid){
- const s=freeSpot(avoid,175);const e=makeTank(s.x,s.y,s.ang,'#ff7043',false);e.aiDir=Math.random()<.5?1:-1;e.cd=.7+Math.random()*.9;enemies.push(e);if(avoid)avoid.push(e);
+ const s=freeSpot(avoid,175);const botColors=['#ff7043','#ff4f9a','#b37dff','#ffd54f','#55d6ff','#ff8a3d','#9be36d','#ff5e5e'];
+ const color=gameMode==='brawl'?botColors[enemies.length%botColors.length]:'#ff7043';
+ const e=makeTank(s.x,s.y,s.ang,color,false);e.team=gameMode==='brawl'?('bot'+e.id):'enemy';e.aiDir=Math.random()<.5?1:-1;e.cd=.7+Math.random()*.9;enemies.push(e);if(avoid)avoid.push(e);
 }
+function updateModeButton(){const b=document.getElementById('modeBtn');if(!b)return;b.textContent=gameMode==='brawl'?'💥 大乱斗模式':'🎯 普通模式';b.classList.toggle('brawl',gameMode==='brawl');}
+function toggleGameMode(){gameMode=gameMode==='brawl'?'normal':'brawl';score=0;kills=0;over=0;updateModeButton();newRound();}
+
 function shoot(o,ang){
  const spread=(o.buff==='shotgun')?[-.18,0,.18]:[0];
  for(let i=0;i<spread.length;i++){
   const a=ang+spread[i];
-  bullets.push({x:o.x+Math.cos(a)*22,y:o.y+Math.sin(a)*22,vx:Math.cos(a)*560,vy:Math.sin(a)*560,owner:o,team:(o===p1||o===p2)?'player':'enemy',life:BULLET_LIFE,r:4,homing:o.buff==='homing'});
+  bullets.push({x:o.x+Math.cos(a)*22,y:o.y+Math.sin(a)*22,vx:Math.cos(a)*560,vy:Math.sin(a)*560,owner:o,team:o.team||((o===p1||o===p2)?'player':'enemy'),selfHit:(o===p1||o===p2),life:BULLET_LIFE,r:4,homing:o.buff==='homing'});
  }
 }
 function openCellAt(x,y){
@@ -181,35 +191,52 @@ function ballHitsWall(x,y,r){
  for(let i=0;i<walls.length;i++){const w=walls[i];if(x>w.x-r&&x<w.x+w.w+r&&y>w.y-r&&y<w.y+w.h+r)return true;}
  return false;
 }
+function enemyTarget(e){
+ if(gameMode!=='brawl')return p1;
+ let best=p1,bd=Math.hypot(p1.x-e.x,p1.y-e.y);
+ if(p2){const d=Math.hypot(p2.x-e.x,p2.y-e.y);if(d<bd){bd=d;best=p2;}}
+ for(const o of enemies){if(o===e)continue;const d=Math.hypot(o.x-e.x,o.y-e.y);if(d<bd){bd=d;best=o;}}
+ return best;
+}
 function enemyThink(e,dt){
- e.cd-=dt;const tx=p1.x,ty=p1.y,dist=Math.hypot(tx-e.x,ty-e.y);
+ e.cd-=dt;const target=enemyTarget(e);const tx=target.x,ty=target.y,dist=Math.hypot(tx-e.x,ty-e.y);
  const los=!segHit(e.x,e.y,tx,ty,0);
  e.aiThink-=dt;
- if(e.aiThink<=0||!e.aiPath.length){e.aiThink=.32;e.aiPath=findPath(e,p1);}
+ if(e.aiThink<=0||!e.aiPath.length){e.aiThink=.32;e.aiPath=findPath(e,target);}
  let aim=Math.atan2(ty-e.y,tx-e.x),wantsMove=true;
  if(!los&&e.aiPath.length){
   while(e.aiPath.length&&Math.hypot(e.aiPath[0].x-e.x,e.aiPath[0].y-e.y)<13)e.aiPath.shift();
   if(e.aiPath.length){const w=e.aiPath[0];aim=Math.atan2(w.y-e.y,w.x-e.x);}
  }
  if(los&&dist<150){wantsMove=false;aim+=Math.sin(performance.now()/650+e.id*10)*.35;}
- // 近弹回避：侧移
+ // 近弹回避：只躲能伤到自己的子弹
  let dodge=0;
- for(let i=0;i<bullets.length;i++){const b=bullets[i];if(b.owner===e)continue;const dx=e.x-b.x,dy=e.y-b.y,d=Math.hypot(dx,dy);if(d<120&&b.vx*dx+b.vy*dy>0){dodge=(b.vx*dy-b.vy*dx>0?1:-1);break;}}
+ for(let i=0;i<bullets.length;i++){const b=bullets[i];if(!bulletHitsTank(b,e))continue;const dx=e.x-b.x,dy=e.y-b.y,d=Math.hypot(dx,dy);if(d<120&&b.vx*dx+b.vy*dy>0){dodge=(b.vx*dy-b.vy*dx>0?1:-1);break;}}
  if(dodge&&los){aim+=dodge*.9;wantsMove=true;}
  let da=aim-e.ang;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;
  const mt=3.2*dt; e.ang+=Math.max(-mt,Math.min(mt,da*1.7));
  if(wantsMove&&Math.abs(da)<1.0) tryMove(e,e.x+Math.cos(e.ang)*e.speed*dt,e.y+Math.sin(e.ang)*e.speed*dt);
  if(e.cd<=0&&los&&dist<680&&Math.abs(da)<.25){shoot(e,e.ang);e.cd=.72+Math.random()*.65;}
 }
+function bulletHitsTank(b,t){
+ if(!t)return false;
+ if(t===b.owner)return !!(b.selfHit&&(t===p1||t===p2));
+ if(gameMode==='brawl')return (t.team||'')!==(b.team||'');
+ if(b.team==='player')return true;
+ if(b.team==='enemy')return t===p1||t===p2;
+ return false;
+}
+function boom(x,y,color,count){
+ for(let i=0;i<count;i++){const a=Math.random()*TAU,sp=45+Math.random()*230;fx.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:.32+Math.random()*.36,max:.68,color:i%3===0?'#ffffff':(color||'#ffb36a'),size:2+Math.random()*4.2});}
+}
 function updateBullets(dt){
  for(let i=bullets.length-1;i>=0;i--){
   const b=bullets[i];b.life-=dt;
   if(b.homing){
-   let target=p1,td=1e9;
-   for(const e of enemies){const d=Math.hypot(e.x-b.x,e.y-b.y);if(b.owner!==e&&d<td){td=d;target=e;}}
-   if(b.owner===p1){td=1e9;for(const e of enemies){const d=Math.hypot(e.x-b.x,e.y-b.y);if(d<td){td=d;target=e;}}}
-   const dx=target.x-b.x,dy=target.y-b.y,dd=Math.hypot(dx,dy)||1;
-   b.vx+=(dx/dd*520-b.vx)*Math.min(1,dt*1.7);b.vy+=(dy/dd*520-b.vy)*Math.min(1,dt*1.7);
+   let target=null,td=1e9;
+   const candidates=[p1];if(p2)candidates.push(p2);for(const e of enemies)candidates.push(e);
+   for(const t of candidates){if(!bulletHitsTank(b,t))continue;const d=Math.hypot(t.x-b.x,t.y-b.y);if(d<td){td=d;target=t;}}
+   if(target){const dx=target.x-b.x,dy=target.y-b.y,dd=Math.hypot(dx,dy)||1;b.vx+=(dx/dd*520-b.vx)*Math.min(1,dt*1.7);b.vy+=(dy/dd*520-b.vy)*Math.min(1,dt*1.7);}
   }
   let dead=b.life<=0||b.x<-30||b.y<-30||b.x>W+30||b.y>H+30;
   if(!dead){
@@ -217,18 +244,36 @@ function updateBullets(dt){
    if(ballHitsWall(nx,b.y,b.r)){b.vx=-b.vx;}else b.x=nx;
    if(ballHitsWall(b.x,ny,b.r)){b.vy=-b.vy;}else b.y=ny;
   }
-  if(!dead&&b.team==='enemy'&&Math.hypot(p1.x-b.x,p1.y-b.y)<18){
-   if(p1.buff==='shield'){p1.buff=null;p1.buffT=0;} else {p1.hp=0;over=1;}
-   dead=true;
-  }
-  if(!dead&&b.team==='enemy'&&p2&&Math.hypot(p2.x-b.x,p2.y-b.y)<18){p2.hp=0;over=1;dead=true;}
-  if(!dead&&b.team==='player'){
-   for(let k=0;k<enemies.length;k++){const e=enemies[k];if(Math.hypot(e.x-b.x,e.y-b.y)<18){dead=true;enemies.splice(k,1);score++;kills++;if(kills>=ROUND_KILLS&&!over){newRound();return;}break;}}
+  if(!dead){
+   const targets=[p1];if(p2)targets.push(p2);for(const e of enemies)targets.push(e);
+   for(const t of targets){
+    if(!bulletHitsTank(b,t))continue;
+    if(Math.hypot(t.x-b.x,t.y-b.y)>=18)continue;
+    if(t===p1){
+     if(p1.buff==='shield'){p1.buff=null;p1.buffT=0;boom(t.x,t.y,'#a5f3ff',10);}
+     else{p1.hp=0;over=1;boom(t.x,t.y,'#4fc3f7',26);}
+     dead=true;break;
+    }
+    if(t===p2){p2.hp=0;over=1;boom(t.x,t.y,'#84e39a',26);dead=true;break;}
+    const k=enemies.indexOf(t);
+    if(k>=0){
+     enemies.splice(k,1);boom(t.x,t.y,t.color,18);
+     if(gameMode==='brawl'){
+      if(b.owner===p1||b.owner===p2){score++;kills++;}
+      if(!enemies.length&&!over){over=2;score++;}
+     }else{
+      score++;kills++;
+      if(kills>=roundTarget&&!over){newRound();return;}
+     }
+     dead=true;break;
+    }
+   }
   }
   if(dead)bullets.splice(i,1);
  }
 }
 function step(dt){
+ for(let i=fx.length-1;i>=0;i--){const q=fx[i];q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.96;q.vy*=.96;if(q.life<=0)fx.splice(i,1);}
  if(over){if(mouse.down||keys[' ']){newRound();mouse.down=false;}return;}
  p1.ang+=((keys['d']?1:0)-(keys['a']?1:0))*3.0*dt;
  const f1=(keys['w']?1:0)-(keys['s']?1:0);if(f1){const sp=p1.speed*(p1.buff==='speed'?1.5:1);tryMove(p1,p1.x+Math.cos(p1.ang)*sp*dt*f1,p1.y+Math.sin(p1.ang)*sp*dt*f1);}
@@ -272,30 +317,45 @@ function drawItems(){
 function draw(){
  if(mazeCanvas)g.drawImage(mazeCanvas,0,0);
  drawItems();
- for(const b of bullets){g.save();g.globalAlpha=.24;g.strokeStyle='#ffe082';g.lineWidth=7;g.beginPath();g.moveTo(b.x-b.vx*.035,b.y-b.vy*.035);g.lineTo(b.x,b.y);g.stroke();g.globalAlpha=1;g.fillStyle='#fff4b8';g.beginPath();g.arc(b.x,b.y,b.r+1,0,TAU);g.fill();g.strokeStyle='#ff9f1a';g.lineWidth=1.5;g.stroke();g.restore();}
  drawTank(p1,true);if(p2)drawTank(p2,true);for(const e of enemies)drawTank(e,false);
- // 枪口火焰
+ // 爆炸碎片
+ for(const q of fx){g.globalAlpha=Math.max(0,q.life/q.max);g.fillStyle=q.color;g.beginPath();g.arc(q.x,q.y,q.size,0,TAU);g.fill();}
+ g.globalAlpha=1;
+ // 子弹：玩家青色，敌方按坦克颜色高亮，带更明显拖尾与光晕
+ for(const b of bullets){
+  const enemy=!(b.owner===p1||b.owner===p2);
+  const trail=enemy?((b.owner&&b.owner.color)||'#ff5a2e'):'#67e8ff';
+  const core=enemy?'#ffe6d4':'#fff6b8';
+  g.save();g.globalCompositeOperation='lighter';
+  g.globalAlpha=.34;g.strokeStyle=trail;g.lineWidth=10;g.lineCap='round';g.beginPath();g.moveTo(b.x-b.vx*.06,b.y-b.vy*.06);g.lineTo(b.x,b.y);g.stroke();
+  g.globalAlpha=.45;g.fillStyle=trail;g.beginPath();g.arc(b.x,b.y,b.r+5,0,TAU);g.fill();
+  g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=core;g.beginPath();g.arc(b.x,b.y,b.r+1.8,0,TAU);g.fill();g.strokeStyle=enemy?'#ff3214':'#ffad00';g.lineWidth=2.2;g.stroke();g.restore();
+ }
  // 底部状态
- g.fillStyle='rgba(5,16,23,.76)';g.fillRect(14,H-38,420,28);g.fillStyle='#dff7ff';g.font='bold 15px system-ui';g.textAlign='left';g.textBaseline='middle';
- g.fillText('第 '+(Math.floor(score/ROUND_KILLS)+1)+' 局   击杀 '+kills+'/'+ROUND_KILLS+'   敌人 '+enemies.length+(p1.buff?'   道具：'+p1.buff:'') ,24,H-23);
- if(p1.buffT>0){g.fillStyle='rgba(255,213,79,.25)';g.fillRect(14,H-38,420*Math.min(1,p1.buffT/8),28);}
+ g.fillStyle='rgba(5,16,23,.78)';g.fillRect(14,H-38,560,28);g.fillStyle='#dff7ff';g.font='bold 15px system-ui';g.textAlign='left';g.textBaseline='middle';
+ if(gameMode==='brawl')g.fillText('💥 大乱斗   存活敌人 '+enemies.length+'   击杀 '+kills+'   玩家 '+(p2?2:1)+(p1.buff?'   道具：'+p1.buff:''),24,H-23);
+ else g.fillText('第 '+(Math.floor(score/ROUND_KILLS)+1)+' 局   击杀 '+kills+'/'+ROUND_KILLS+'   敌人 '+enemies.length+(p1.buff?'   道具：'+p1.buff:''),24,H-23);
+ if(p1.buffT>0){g.fillStyle='rgba(255,213,79,.25)';g.fillRect(14,H-38,560*Math.min(1,p1.buffT/8),28);}
  if(over){
   g.fillStyle='rgba(0,0,0,.66)';g.fillRect(0,0,W,H);
-  g.fillStyle='#ff8a80';g.font='bold 50px system-ui';g.textAlign='center';g.fillText('被击毁！',W/2,H/2-30);
-  g.fillStyle='#dff7ff';g.font='20px system-ui';g.fillText('点击画面 / 空格 下一局',W/2,H/2+32);g.textAlign='left';
+  g.fillStyle=over===2?'#9df4b8':'#ff8a80';g.font='bold 52px system-ui';g.textAlign='center';g.fillText(over===2?'大乱斗胜利！':'被击毁！',W/2,H/2-32);
+  g.fillStyle='#dff7ff';g.font='20px system-ui';g.fillText(over===2?'点击画面 / 空格 再来一局大乱斗':'点击画面 / 空格 下一局',W/2,H/2+34);g.textAlign='left';
  }
 }
 let last=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;step(dt);draw();requestAnimationFrame(loop);}
-addEventListener('keydown',function(e){const k=e.key.toLowerCase();keys[k]=true;if(['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright','enter'].indexOf(k)>=0)e.preventDefault();if(k==='r')newRound();if(e.key==='1'){if(p2){p2=null;}else{const s=freeSpot([p1],170);p2=makeTank(s.x,s.y,s.ang,'#84e39a',true);}}try{window.focus();}catch(err){}});
+addEventListener('keydown',function(e){const k=e.key.toLowerCase();keys[k]=true;if(['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright','enter'].indexOf(k)>=0)e.preventDefault();if(k==='r')newRound();if(e.key==='1'){if(p2){p2=null;}else{const s=freeSpot([p1],170);p2=makeTank(s.x,s.y,s.ang,'#84e39a',true);p2.team=gameMode==='brawl'?'p2':'player';}}
+ if(k==='b'&&!e.repeat){toggleGameMode();}try{window.focus();}catch(err){}});
 addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
 addEventListener('blur',function(){keys={};mouse.down=false;});
 cv.addEventListener('pointerdown',function(e){mouse.down=true;try{window.focus();}catch(err){}e.preventDefault();});
 addEventListener('pointerup',function(){mouse.down=false;});
 addEventListener('pointercancel',function(){mouse.down=false;});
 cv.addEventListener('contextmenu',function(e){e.preventDefault();});
+const __modeBtn=document.getElementById('modeBtn');if(__modeBtn)__modeBtn.addEventListener('click',function(e){e.stopPropagation();toggleGameMode();});
+updateModeButton();
 newRound();score=0;requestAnimationFrame(loop);
-window.__tank={get p1(){return p1;},get p2(){return p2;},get enemies(){return enemies;},get walls(){return walls;},get mazeGrid(){return mazeGrid;},get bullets(){return bullets;},get over(){return over;},get keys(){return keys;},get score(){return score;},get kills(){return kills;},newRound:newRound,step:step,draw:draw,freeSpot:freeSpot,findPath:findPath};
+window.__tank={get p1(){return p1;},get p2(){return p2;},get enemies(){return enemies;},get walls(){return walls;},get mazeGrid(){return mazeGrid;},get bullets(){return bullets;},get over(){return over;},get keys(){return keys;},get score(){return score;},get kills(){return kills;},get mode(){return gameMode;},get roundTarget(){return roundTarget;},get fx(){return fx;},toggleGameMode:toggleGameMode,newRound:newRound,step:step,draw:draw,freeSpot:freeSpot,findPath:findPath};
 </script>
 <script src="mobile-controls.js"></script>
 </body></html>
