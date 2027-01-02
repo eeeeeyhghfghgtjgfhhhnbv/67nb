@@ -152,6 +152,9 @@ button:hover{background:#164058;border-color:#4fc3f7}
 .uniNode:hover{border-color:var(--ug,#5ce1f0);background:rgba(20,58,78,.92)}
 .uniNode.on{border-color:var(--ug,#ffd54f);background:rgba(255,213,79,.12);color:#fff;box-shadow:0 0 8px rgba(255,213,79,.14)}
 .uniNode .uc{color:#ffd54f;font-size:9px;margin-left:3px}
+.uniNode.pending{border-color:#ffb74d;background:rgba(255,171,64,.13);color:#ffe0a8}
+.uniNode small{display:block;margin-top:2px;font-size:8px;line-height:1.3;color:#8fb3c7;font-weight:400;max-width:128px}
+.uniNode.pending small{color:#ffcf8a}
 #uniSummary{font-size:10px;line-height:1.55;color:#8fb5c8;border-top:1px solid rgba(255,255,255,.08);padding-top:7px;margin-top:4px}
 #uniPanel::-webkit-scrollbar{width:6px}#uniPanel::-webkit-scrollbar-thumb{background:rgba(255,213,79,.22);border-radius:999px}
 
@@ -220,6 +223,8 @@ button:hover{background:#164058;border-color:#4fc3f7}
 .elArrow{color:#46647a;font-size:10px}
 #elTip{margin-top:5px;font-size:10px;line-height:1.48;color:#82a7bb}
 #translatorBadge{margin-top:6px;padding:4px 7px;border-radius:8px;border:1px dashed rgba(125,220,154,.28);background:rgba(24,54,35,.35);font-size:10px;line-height:1.4;color:#a9e2b5}
+#tiEffect{margin:6px 0 0;padding:7px 8px;border-radius:9px;border:1px solid rgba(255,213,79,.28);background:rgba(74,52,18,.32);font-size:11px;line-height:1.55;color:#ffe6a6}
+#tiEffect b{color:#ffd54f}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="hud"></div>
@@ -254,10 +259,10 @@ button:hover{background:#164058;border-color:#4fc3f7}
   <div id="treeTools"><button id="treeZoomIn">＋</button><button id="treeZoomOut">－</button><button id="treeFit">全览</button><button id="treeRootBtn">起点</button><button id="btnCodex">📖 图鉴</button><button id="btnUni">🌐 万能图</button></div>
   <div id="translatorBadge">🌐 翻译引擎加载中…</div>
  </div>
- <div id="treeInfo"><div id="tiTitle">选择一个方向开始演化</div><div id="tiSub">真实物种数据 · iNaturalist / NCBI</div><div id="tiCompat"></div><div id="tiCost" style="font-size:11px;color:#ffd54f;margin:5px 0 0;line-height:1.4"></div><div id="tiImgWrap"><img id="tiImg" alt=""></div><div id="tiCredit"></div><div id="tiBody">点击节点会消耗 💠 技能点、增加右上角进化值，并在点击「进化」时根据你所点的分支决定物种。</div><div id="tiSpecies"></div><div id="tiHistory"></div></div>
+ <div id="treeInfo"><div id="tiTitle">选择一个方向开始演化</div><div id="tiSub">真实物种数据 · iNaturalist / NCBI</div><div id="tiCompat"></div><div id="tiCost" style="font-size:11px;color:#ffd54f;margin:5px 0 0;line-height:1.4"></div><div id="tiEffect"></div><div id="tiImgWrap"><img id="tiImg" alt=""></div><div id="tiCredit"></div><div id="tiBody">点击节点会消耗 💠 技能点、增加右上角进化值，并在点击「进化」时根据你所点的分支决定物种。</div><div id="tiSpecies"></div><div id="tiHistory"></div></div>
  <div id="uniPanel">
   <div id="uniHead"><b>🌐 万能进化图</b><span id="uniProg">0 / 53</span><button id="uniClose" aria-label="收起万能进化图">×</button></div>
-  <div id="uniHint">不受任何演化方向限制：无论选了哪条主支线，这里的节点始终可以点亮。每点亮 5 个节点还会提升 1 级万能共鸣（全属性 +2%）。</div>
+  <div id="uniHint">不受演化方向限制，点击后先记录效果，<b>下次进化时统一结算</b>；每结算 5 个节点提升 1 级万能共鸣（全属性 +2%）。</div>
   <div id="uniInfo">点击节点消耗 💠 技能点，获得永久万能加成。</div>
   <div id="uniBody"></div>
   <div id="uniSummary"></div>
@@ -927,14 +932,68 @@ let picked={};
 function pickedSpecial(tag){ let n=0; for(const s of EVO_NODES){ if(s.special===tag&&picked[s.id]) n++; } return n; }
 const DIRS={
  plant:{n:"植物",c:"#7ddc9a",stages:["微型藻类","绿藻群落","海带林"],eff:t=>{t.def+=0.22;t.rep+=0.14;}},
- animal:{n:"动物",c:"#ffb74d",stages:["草履虫","水蚤","文昌鱼","软骨鱼","硬骨鱼","肉鳍鱼"],eff:t=>{t.atk+=0.20;t.def+=0.12;t.speed+=0.20;}},
- virus:{n:"病毒",c:"#ce93d8",stages:["噬菌体","包膜病毒","巨型病毒"],eff:t=>{t.atk+=0.10;t.rep+=0.12;t.speed+=0.04;}},
+ animal:{n:"动物",c:"#ffb74d",stages:["草履虫","水蚤","原始脊索动物","软骨鱼","硬骨鱼","肉鳍鱼"],eff:t=>{t.atk+=0.20;t.def+=0.12;t.speed+=0.20;}},
+ virus:{n:"病毒",c:"#ce93d8",stages:["噬菌体","包膜病毒","巨型病毒"],eff:t=>{t.atk+=0.10;t.rep+=0.12;t.speed+=0.10;}},
  microbe:{n:"微生物",c:"#8fe6ff",stages:["细菌","放线菌","真菌群"],eff:t=>{t.rep+=0.25;t.def+=0.08;t.speed+=0.06;}}
 };
-function stageForSpecies(big,speciesIdx){
-  const arr=(DIRS[big]&&DIRS[big].stages)||[]; const n=Math.max(1,arr.length||3);
-  if(big==="animal")return Math.max(1,Math.min(n,1+Math.floor((Number(speciesIdx)||0)/10)));
-  return Math.max(1,Math.min(n,1+Math.floor((Number(speciesIdx)||0)/20)));
+function stageForSpecies(big,speciesIdx,cladeKey){
+  const arr=(DIRS[big]&&DIRS[big].stages)||[]; const n=Math.max(1,arr.length||3); const idx=Number(speciesIdx)||0;
+  if(big==="animal"){
+    if(cladeKey==="chordata"||!cladeKey)return idx<10?3:(idx<20?4:(idx<40?5:6));
+    return Math.max(1,Math.min(3,1+Math.floor(idx/20)));
+  }
+  return Math.max(1,Math.min(n,1+Math.floor(idx/20)));
+}
+let pendingTraitBonuses={}, pendingUniversalPicked={}, pendingNodeIds={}, treeTapArmed=null, lastSettlementLines=[];
+const TRAIT_NAMES={speed:"移速",atk:"攻击",def:"防御",rep:"繁殖",hp:"生命",regen:"回复",adapt:"气候适应",extraSplit:"额外分裂",atkSpeed:"攻速",lifesteal:"吸血"};
+function traitLabel(k){ return TRAIT_NAMES[k]||k||"属性"; }
+function specialEffectLabel(s){
+ if(!s)return "";
+ if(s==="extraSplit")return "每次分裂额外细胞";
+ if(s==="regen")return "持续回复增强";
+ if(s==="adapt")return "气候适应";
+ return String(s);
+}
+function nodeEffectInfo(nd){
+ if(!nd)return "";
+ if(nd.kind==="root")return "<b>点击效果</b>：演化起点，无消耗；点击四个大方向之一开启路线。";
+ const parts=[];
+ if(picked[nd.id]){ parts.push("已点亮"); }
+ else { parts.push("消耗 💠"+treeNodeCost(nd)); }
+ if(nd.evo)parts.push("进化值 +"+nd.evo+(picked[nd.id]?"（已领取）":"（立即可用）"));
+ if(nd.trait&&nd.bonus)parts.push(traitLabel(nd.trait)+" +"+Number(nd.bonus).toFixed(3)+(picked[nd.id]?(pendingNodeIds[nd.id]?"（已记录，下次进化结算）":"（已结算）"):"（点击后记录，下次进化统一结算）"));
+ if(nd.kind==="gate")parts.push("解锁该方向 8 条主支");
+ else if(nd.kind==="clade")parts.push("解锁 5 条亚支 × 12 物种节点"+(nd.special?"；支系特殊："+specialEffectLabel(nd.special):""));
+ else if(nd.kind==="tertiary")parts.push("解锁 12 个物种节点");
+ else if(nd.kind==="species"){
+  const nm=(window.CellTranslator?CellTranslator.zhSpeciesName(nd):(nd.common||nd.sci))||nd.label||"";
+  parts.push("发现图鉴物种："+nm);
+ }
+ return "<b>点击效果</b>："+parts.join(" · ");
+}
+function pendingEffectsCount(){ return Object.keys(pendingNodeIds).length+Object.keys(pendingUniversalPicked).length; }
+function settlePendingEvolutionEffects(){
+ const lines=[], nodeCount=Object.keys(pendingNodeIds).length;
+ for(const k in pendingTraitBonuses){
+  const v=Number(pendingTraitBonuses[k])||0;
+  if(v){ player.traits[k]=(player.traits[k]||0)+v; lines.push(traitLabel(k)+" +"+v.toFixed(3)); }
+ }
+ pendingTraitBonuses={}; pendingNodeIds={};
+ const bought=Object.keys(pendingUniversalPicked);
+ for(const id of bought){ universalPicked[id]=1; const n=UNIVERSAL_NODES.find(function(x){return x.id===id;}); if(n)lines.push("万能·"+n.name+"（"+n.desc+"）"); }
+ pendingUniversalPicked={};
+ const milestones=[];
+ if(bought.length){
+  recalcUniversalBonuses();
+  const found=Object.keys(universalPicked).length;
+  while(uniMilestoneIdx<UNI_MILESTONES.length&&found>=UNI_MILESTONES[uniMilestoneIdx].n){
+   const ms=UNI_MILESTONES[uniMilestoneIdx++]; skillPts+=ms.sp; evolutionValue+=ms.evo; milestones.push(ms);
+   lines.push("万能图里程碑 "+ms.n+" 节点：💠+"+ms.sp+"、进化值+"+ms.evo);
+  }
+ }
+ if(lines.length){ refreshPlayerCellStats(0); }
+ lastSettlementLines=lines.slice();
+ return {lines:lines,nodeCount:nodeCount,universalCount:bought.length,milestones:milestones};
 }
 let playerDir=null, stage=0, stageName="阿米巴原虫", evoFlash=0;
 let evolutionValue=0, evolutionCount=0, playerSpecies=null, evolutionHistory=[], discoveredSpecies={};
@@ -1023,18 +1082,18 @@ const EVO_ENEMY_AT=[16,30,50];
 
 // ===== 四路线玩法：动物正面搏杀 / 植物光合与倒刺反击 / 病毒寄生 / 微生物数量压制 =====
 let plantEnergy=0, plantEnergyRate=0;
-let virusHosts=[], virusCurrentHost=null, virusFreeT=0, virusAutoT=0;
+let virusHosts=[], virusCurrentHost=null, virusFreeT=0, virusAutoT=0, virusAutoHost=null;
 let microbeEscapeT=0, playerNeuroT=0, playerVirusT=0;
 const ROUTE_DESC={
  animal:"🦁 动物路线：正面硬碰硬。攻击、防御与移速全面提升，猎杀敌人获得技能点和进化值。",
  plant:"🌿 植物路线：移速极慢且不能主动攻击，但被动光合能量会转化为技能点；受到接触攻击时触发倒刺反伤与神经毒素麻痹。",
- virus:"🦠 病毒路线：体型极小、不能正面搏杀，但可寄生并同时感染多个宿主，持续削弱直到宿主死亡；离开宿主过久会裂解，强免疫宿主会反击。",
+ virus:"🦠 病毒路线：移速更快，会主动自动追踪最近的低免疫宿主并尝试寄生；可同时感染多个宿主持续削弱直到死亡；离开宿主过久会裂解，强免疫宿主会反击。",
  microbe:"🧫 微生物路线：攻击很弱，但繁殖极快、受击可爆发逃逸；依靠庞大数量一点点磨死对手。"
 };
 const ROUTE_MODS={
  animal:{dmg:1.35,def:1.30,speed:1.22,hp:1.12,rep:1.00,regen:0.02,lifesteal:0.06},
  plant:{dmg:0,def:1.45,speed:0.34,hp:1.18,rep:1.12,regen:0.10,lifesteal:0},
- virus:{dmg:0,def:0.88,speed:0.92,hp:0.82,rep:1.00,regen:0,lifesteal:0},
+ virus:{dmg:0,def:0.88,speed:1.55,hp:0.82,rep:1.00,regen:0,lifesteal:0},
  microbe:{dmg:0.38,def:0.95,speed:1.28,hp:0.94,rep:2.00,regen:0.03,lifesteal:0}
 };
 function playerMode(){ if(playerDir) return playerDir; if(committedGroup&&typeof COMPAT_GROUPS!=="undefined"&&COMPAT_GROUPS[committedGroup]) return COMPAT_GROUPS[committedGroup].big; return null; }
@@ -1044,14 +1103,14 @@ function enemyMoveSpeed(f){
  let mult=1;
  if(f.evoDir==="animal")mult*=1.32;
  else if(f.evoDir==="plant")mult*=0.26;
- else if(f.evoDir==="virus")mult*=1.28;
+ else if(f.evoDir==="virus")mult*=1.55;
  else if(f.evoDir==="microbe")mult*=(f.cells.length<14?1.38:1.05);
  mult*=1-hostInfectionLoad(f)*0.62;
  return 40*f.traits.speed*climMul(f,"spdMul")*mult;
 }
 function playerSpeedFactor(){
  let m=1; const mode=playerMode();
- if(mode==="animal")m*=1.22; else if(mode==="plant")m*=0.34; else if(mode==="microbe"){m*=1.28; if(microbeEscapeT>0)m*=1.75;} else if(mode==="virus")m*=0.92;
+ if(mode==="animal")m*=1.22; else if(mode==="plant")m*=0.34; else if(mode==="microbe"){m*=1.28; if(microbeEscapeT>0)m*=1.75;} else if(mode==="virus")m*=1.55;
  if(playerNeuroT>0)m*=0.56;
  return m;
 }
@@ -1064,7 +1123,8 @@ function playerModeSummary(){
   const cap=virusHostCap();
   let hostTxt="未依附宿主 · 离体 "+virusFreeT.toFixed(1)+"s";
   if(virusCurrentHost&&virusCurrentHost.cells.length)hostTxt="宿主 "+virusCurrentHost.name+" · 免疫 "+Math.round((virusCurrentHost.immune||0)*100)+"% · 感染 "+Math.round(virusCurrentHost.virusLoad||0)+"%";
-  return "🦠 病毒路线 · 寄生 "+virusHosts.length+"/"+cap+" · 病毒强度×"+virusPower().toFixed(2)+" · E寄生/转移 · "+hostTxt;
+  else if(virusAutoHost)hostTxt+=" · 🎯 自动追踪 "+virusAutoHost.name;
+  return "🦠 病毒路线 · 移速×"+ROUTE_MODS.virus.speed.toFixed(2)+" · 寄生 "+virusHosts.length+"/"+cap+" · 病毒强度×"+virusPower().toFixed(2)+" · E寄生/转移 · "+hostTxt;
  }
  return "";
 }
@@ -1098,7 +1158,7 @@ function tryVirusInfectFaction(f,auto){
  const cap=virusHostCap();
  if(virusHosts.length>=cap){ if(!auto)showToast("寄生虫容量已满（"+virusHosts.length+"/"+cap+"），继续进化可寄生更多宿主",2600); return false; }
  const imm=f.immune||0, evasion=virusEvasion(), threat=imm-evasion;
- if(auto&&threat>0.18)return false;
+ if(auto&&threat>0.30)return false;
  if(threat>0.30){
   const backlash=0.52+imm*1.12+(f.stage||0)*0.06;
   for(const c of player.cells){ if(c.dead)continue; c.hp-=backlash; c.hitT=0.3; if(c.hp<=0)c.dead=true; }
@@ -1116,17 +1176,29 @@ function tryVirusInfectFaction(f,auto){
  showToast("🦠 已寄生 "+f.name+"（免疫 "+Math.round(f.immune*100)+"%）· 按 E 可继续感染/转移宿主",3800); playSfx("ability");
  return true;
 }
+function nearestVirusHostForAuto(){
+ if(EXTINCT||playerMode()!=="virus")return null;
+ const evade=virusEvasion(); let best=null,bestScore=Infinity;
+ for(const f of factions){
+  if(f.isPlayer||!f.cells.length)continue;
+  const threat=(f.immune||0)-evade; if(threat>0.30)continue;
+  const d=Math.hypot(f.x-player.x,f.y-player.y);
+  const score=d+Math.max(0,threat)*1200;
+  if(score<bestScore){bestScore=score;best=f;}
+ }
+ return best;
+}
 function tryVirusInfectNearby(auto){
  if(EXTINCT||playerMode()!=="virus")return false;
- const maxDist=auto?78:720; let best=null,bd=maxDist;
- for(const f of factions){ if(f.isPlayer||!f.cells.length)continue; if(!auto&&virusCurrentHost===f)continue; const d=Math.hypot(f.x-player.x,f.y-player.y); if(d<bd){bd=d;best=f;} }
+ const maxDist=auto?140:720; let best=null,bd=maxDist;
+ for(const f of factions){ if(f.isPlayer||!f.cells.length)continue; if(!auto&&virusCurrentHost===f)continue; if(auto&&((f.immune||0)-virusEvasion())>0.30)continue; const d=Math.hypot(f.x-player.x,f.y-player.y); if(d<bd){bd=d;best=f;} }
  if(!best){ if(!auto)showToast(virusCurrentHost?"附近没有其他宿主：先移动脱离当前宿主，再靠近新目标":"附近没有可寄生宿主：靠近敌人后再按 E 或点「🦠 寄生」",2800); return false; }
  return tryVirusInfectFaction(best,auto);
 }
 function updateVirusSystem(dt){
- if(playerMode()!=="virus"){ if(virusHosts.length||virusCurrentHost)clearVirusHosts(); return; }
+ if(playerMode()!=="virus"){ virusAutoHost=null; if(virusHosts.length||virusCurrentHost)clearVirusHosts(); return; }
  if(virusCurrentHost&&(virusCurrentHost.cells.length===0||virusHosts.indexOf(virusCurrentHost)<0)){ virusCurrentHost=null; }
- if(virusCurrentHost){
+ if(virusCurrentHost){ virusAutoHost=null;
   virusFreeT=0;
   const hx=virusCurrentHost.x+Math.cos(simT*.8+player.id)*5, hy=virusCurrentHost.y+Math.sin(simT*.8+player.id)*5;
   player.x+=(hx-player.x)*Math.min(1,dt*6); player.y+=(hy-player.y)*Math.min(1,dt*6);
@@ -1169,7 +1241,7 @@ function updateVirusSystem(dt){
    }
   }
  }
- if(playerMode()==="virus"&&!virusCurrentHost){ virusAutoT-=dt; if(virusAutoT<=0){ virusAutoT=.5; tryVirusInfectNearby(true); } }
+ if(playerMode()==="virus"&&!virusCurrentHost){ virusAutoHost=nearestVirusHostForAuto(); virusAutoT-=dt; if(virusAutoT<=0){ virusAutoT=.22; tryVirusInfectNearby(true); } } else { virusAutoHost=null; }
 }
 function plantCounterAttack(attCell,plantCell){
  if(!attCell||attCell.dead||playerMode()!=="plant")return;
@@ -1322,7 +1394,7 @@ function applyEnemyMutation(f,id){
 function init(){
   factions=[]; playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; evoFlash=0; EXTINCT=false;
   worldOriginX=0; worldOriginY=0; worldRebaseCount=0; worldLastRebaseT=0;
-  plantEnergy=0; plantEnergyRate=0; virusHosts=[]; virusCurrentHost=null; virusFreeT=0; virusAutoT=0; microbeEscapeT=0; playerNeuroT=0; playerVirusT=0;
+  plantEnergy=0; plantEnergyRate=0; virusHosts=[]; virusCurrentHost=null; virusFreeT=0; virusAutoT=0; microbeEscapeT=0; playerNeuroT=0; playerVirusT=0; pendingTraitBonuses={}; pendingUniversalPicked={}; pendingNodeIds={}; treeTapArmed=null; virusAutoHost=null;
   hitFx=[]; floaters=[]; fxRings=[]; sparks=[]; shieldT=0; rageT=0; freezeT=0; speciesSkillCd=0; speciesBuff={id:null,t:0,max:0}; abilityZones=[];
   resetWeather();
   universalPicked={}; uniMilestoneIdx=0; recalcUniversalBonuses(); committedGroup=null; commitCladeKey=null;
@@ -1353,7 +1425,7 @@ function restartRun(){
   mutModalOpen=false; const mm=document.getElementById("mutModal"); if(mm) mm.style.display="none";
   evoOpen=false; if(evoEl) evoEl.style.display="none"; codexOpen=false; const cm=document.getElementById("codexModal"); if(cm) cm.style.display="none"; const up=document.getElementById("uniPanel"); if(up) up.classList.remove("open");
   playerDir=null; stage=0; stageName="阿米巴原虫"; picked={}; skillPts=0; kills=0; evoFlash=0; paused=false; timeScale=1; zoomMul=1; EXTINCT=false; setJoystick(0,0,false); moveVec.x=0; moveVec.y=0;
-  evolutionValue=0; evolutionCount=0; playerSpecies=null; evolutionHistory=[]; discoveredSpecies={}; universalPicked={}; uniMilestoneIdx=0; recalcUniversalBonuses(); committedGroup=null; commitCladeKey=null; treeViewInit=false; treeSelected=null; treeHover=null;
+  evolutionValue=0; evolutionCount=0; playerSpecies=null; evolutionHistory=[]; discoveredSpecies={}; universalPicked={}; pendingTraitBonuses={}; pendingUniversalPicked={}; pendingNodeIds={}; treeTapArmed=null; uniMilestoneIdx=0; recalcUniversalBonuses(); committedGroup=null; commitCladeKey=null; treeViewInit=false; treeSelected=null; treeHover=null;
   mutations=[]; activeCooldowns={}; shieldT=0; rageT=0; freezeT=0; hitFx=[]; floaters=[]; fxRings=[]; sparks=[]; lastHudHtml="";
   document.getElementById("btnSpeed").textContent="⏩ 时间 ×1";
   document.getElementById("btnPause").textContent="⏸ 暂停";
@@ -1436,7 +1508,7 @@ function renderEvoLadder(){
   const big=playerDir||(out&&out.big);
   if(!big){ rail.innerHTML='<span class="elPill">点亮任一主支线，开启演化阶梯</span>'; if(now)now.textContent=""; if(tip)tip.textContent="动物路线最高可一路进化为鱼类：草履虫 → 水蚤 → 文昌鱼 → 软骨鱼 → 硬骨鱼 → 肉鳍鱼。"; return; }
   const stages=(DIRS[big]&&DIRS[big].stages)||[];
-  let cur=(playerDir===big&&stage>0)?stage:((out&&out.big===big)?stageForSpecies(big,out.speciesIdx):1);
+  let cur=(playerDir===big&&stage>0)?stage:((out&&out.big===big)?stageForSpecies(big,out.speciesIdx,out.cladeKey):1);
   cur=Math.max(1,Math.min(stages.length||1,cur));
   rail.innerHTML=stages.map(function(nm,i){const idx=i+1;return '<span class="elPill'+(idx<=cur?' done':'')+(idx===cur?' current':'')+'"><b>'+idx+'</b>'+escHtml(nm)+'</span>';}).join('<span class="elArrow">→</span>');
   if(now)now.textContent=(DIRS[big].n||big)+' · 阶段 '+cur+'/'+stages.length;
@@ -1487,6 +1559,7 @@ function showTreeInfo(nd){
     else if(picked[nd.id])costEl.textContent="✓ 已点亮";
     else { const c=treeNodeCost(nd); const hint=nodeIncompatible(nd)?" · ⛔ 不兼容":(nodeClickable(nd)?"":" · 需先点亮前置"); costEl.textContent="需要 💠"+c+" 技能点 · 已点亮 "+Object.keys(picked).length+" 个节点（越点越贵）"+hint; costEl.style.color=nodeIncompatible(nd)?"#ff8a80":(skillPts>=c&&nodeClickable(nd)?"#9be37a":"#ffd54f"); }
   }
+  const effEl=document.getElementById("tiEffect"); if(effEl)effEl.innerHTML=nodeEffectInfo(nd);
   if(nd.kind==="root"){
     ti.textContent="🧫 原始细胞"; sub.textContent="生命之树起点 · 共 "+EVO_NODES.length+" 个节点";
     body.innerHTML=escHtml(nd.desc+" 初始只显示 4 个可点击的大方向；点击后会在后面逐步延伸出 8 条主支、每条主支 "+EVO_CHAINS+" 条亚支，每条亚支有 "+EVO_SPECIES_PER_CHAIN+" 个真实物种链节点。点击任一主支线后会确立演化方向，不兼容方向将变暗并锁定；右侧「🌐 万能进化图」的 "+UNIVERSAL_NODES.length+" 个节点在任何情况下都可点亮。右上角「全览」可查看整棵 "+EVO_NODES.length+" 节点巨树。<br><br><b>四条路线玩法：</b><br>🦁 动物：正面硬碰硬，强化攻击/防御/移速。<br>🌿 植物：移速极慢、不主动攻击；被动光合能量转技能点，接触时倒刺反伤+神经毒素麻痹。<br>🦠 病毒：极小体型、可同时寄生多个宿主直到其死亡；离开宿主会掉血，强免疫宿主会反杀。<br>🧫 微生物：攻击弱但繁殖与逃逸极强，靠数量磨死对手。<br>🧭 每次点亮节点所需技能点会随已点亮节点数逐步上涨。");
@@ -1505,7 +1578,7 @@ function showTreeInfo(nd){
   if(nd.kind==="species"){
     const s=cl.species[nd.speciesIdx]||{};
     const sName=(window.CellTranslator?CellTranslator.zhSpeciesName(s):(s.common||s.sci))||nd.label||"";
-    const stg=stageForSpecies(nd.big,nd.speciesIdx), stgs=(DIRS[nd.big]&&DIRS[nd.big].stages)||[];
+    const stg=stageForSpecies(nd.big,nd.speciesIdx,nd.cladeKey), stgs=(DIRS[nd.big]&&DIRS[nd.big].stages)||[];
     ti.textContent=sName; sub.textContent="学名："+(s.sci||"")+" · "+cl.zh+" · "+cl.latin+" · 阶段 "+stg+"/"+stgs.length;
     const tr=LINEAGE_TRAITS[cl.key];
     const srcLine=s.count?("iNaturalist 研究级观测记录：<b>"+s.count+"</b> 次。"):("数据来源："+(cl.source||"NCBI Taxonomy / ICTV")+"。");
@@ -1562,9 +1635,11 @@ function universalSummaryText(){
 }
 function renderUniversalPanel(){
   const body=document.getElementById("uniBody"); if(!body) return;
-  const found=UNIVERSAL_NODES.filter(function(n){return !!universalPicked[n.id];}).length;
+  const settled=UNIVERSAL_NODES.filter(function(n){return !!universalPicked[n.id];}).length;
+  const pending=UNIVERSAL_NODES.filter(function(n){return !!pendingUniversalPicked[n.id];}).length;
+  const total=settled+pending;
   const nextMile=UNI_MILESTONES[uniMilestoneIdx];
-  const prog=document.getElementById("uniProg"); if(prog) prog.textContent=found+" / "+UNIVERSAL_NODES.length+(nextMile?" · 下一里程碑 "+nextMile.n:" · 全部达成");
+  const prog=document.getElementById("uniProg"); if(prog) prog.textContent=settled+" / "+UNIVERSAL_NODES.length+(pending?" · ⏳待结算 "+pending:"")+(nextMile?" · 下一里程碑 "+nextMile.n:" · 全部达成");
   body.innerHTML="";
   for(const gid of Object.keys(UNIVERSAL_GROUPS)){
     const g=UNIVERSAL_GROUPS[gid], nodes=UNIVERSAL_NODES.filter(function(n){return n.group===gid;});
@@ -1572,35 +1647,31 @@ function renderUniversalPanel(){
     const gh=document.createElement("div"); gh.className="uniGroupHead"; gh.textContent=g.icon+" "+g.name; gw.appendChild(gh);
     const nb=document.createElement("div"); nb.className="uniNodes";
     for(const n of nodes){
-      const on=!!universalPicked[n.id];
-      const b=document.createElement("button"); b.type="button"; b.className="uniNode"+(on?" on":""); b.style.setProperty("--ug",g.color); b.title=n.desc;
+      const on=!!universalPicked[n.id], pend=!!pendingUniversalPicked[n.id];
+      const b=document.createElement("button"); b.type="button"; b.className="uniNode"+(on?" on":"")+(pend?" pending":""); b.style.setProperty("--ug",g.color); b.title=n.icon+" "+n.name+"："+n.desc+"（消耗💠"+n.cost+"，下次进化结算）";
       const t=document.createElement("span"); t.textContent=n.icon+" "+n.name;
-      const tag=document.createElement("span"); tag.className="uc"; tag.textContent=on?" ✓":" 💠"+n.cost;
-      b.appendChild(t); b.appendChild(tag);
+      const tag=document.createElement("span"); tag.className="uc"; tag.textContent=on?" ✓":(pend?" ⏳":" 💠"+n.cost);
+      const ef=document.createElement("small"); ef.textContent=n.desc+(pend?" · 待下次进化结算":(on?" · 已结算":" · 点击后记录，下次进化结算"));
+      b.appendChild(t); b.appendChild(tag); b.appendChild(ef);
       b.onclick=function(){ handleUniversalClick(n); };
-      b.onmouseenter=function(){ const inf=document.getElementById("uniInfo"); if(inf) inf.textContent=n.icon+" "+n.name+"（"+(on?"已点亮":"💠"+n.cost)+"）："+n.desc; };
-      b.onmouseleave=function(){ const inf=document.getElementById("uniInfo"); if(inf) inf.textContent="点击节点消耗 💠 技能点，获得永久万能加成。"; };
+      b.onmouseenter=function(){ const inf=document.getElementById("uniInfo"); if(inf) inf.textContent=n.icon+" "+n.name+"（"+n.desc+"） · 💠"+n.cost+" · "+(on?"已结算":(pend?"待下次进化结算":"点击后记录，下次进化结算")); };
+      b.onmouseleave=function(){ const inf=document.getElementById("uniInfo"); if(inf) inf.textContent="点击万能节点先记录效果，下次进化时统一结算；节点效果已标在按钮下方。"; };
       nb.appendChild(b);
     }
     gw.appendChild(nb); body.appendChild(gw);
   }
-  const sum=document.getElementById("uniSummary"); if(sum) sum.textContent=universalSummaryText();
+  const sum=document.getElementById("uniSummary"); if(sum) sum.textContent=universalSummaryText()+(pending?" · ⏳还有 "+pending+" 个万能节点效果待下次进化结算":"");
 }
 function handleUniversalClick(n){
   if(!n) return;
-  if(universalPicked[n.id]){ playSfx("click"); showToast(n.icon+" "+n.name+" 已点亮："+n.desc); return; }
+  if(universalPicked[n.id]){ playSfx("click"); showToast(n.icon+" "+n.name+" 已结算："+n.desc); return; }
+  if(pendingUniversalPicked[n.id]){ playSfx("click"); showToast(n.icon+" "+n.name+" 已记录效果："+n.desc+"（下次进化时结算）"); return; }
   if(skillPts<n.cost){ playSfx("click"); showToast("技能点不足：万能节点需要 💠"+n.cost+"，击败敌人可获得技能点"); return; }
-  skillPts-=n.cost; universalPicked[n.id]=1; recalcUniversalBonuses();
+  skillPts-=n.cost; pendingUniversalPicked[n.id]=1;
   playSfx("purchase");
-  const inf=document.getElementById("uniInfo"); if(inf) inf.textContent="已点亮 "+n.icon+" "+n.name+"："+n.desc;
-  showToast("🌐 万能进化："+n.name+" — "+n.desc,2800);
-  const found=Object.keys(universalPicked).length;
-  while(uniMilestoneIdx<UNI_MILESTONES.length&&found>=UNI_MILESTONES[uniMilestoneIdx].n){
-    const ms=UNI_MILESTONES[uniMilestoneIdx++]; skillPts+=ms.sp; evolutionValue+=ms.evo;
-    playSfx("epoch"); addSparks(player.x,player.y,"#ffd54f",30);
-    showToast("🌐 万能图里程碑 "+ms.n+" 节点：奖励 💠"+ms.sp+"、进化值+"+ms.evo,3600);
-  }
-  updateHud(); renderUniversalPanel(); updateCommitInfo(); updateEvoMeter();
+  const inf=document.getElementById("uniInfo"); if(inf) inf.textContent="已记录 "+n.icon+" "+n.name+"："+n.desc+"（💠"+n.cost+"，下次进化时结算）";
+  showToast("🌐 已记录万能节点："+n.name+" — "+n.desc+"；下次进化时统一结算",2800);
+  updateHud(); renderUniversalPanel(); updateEvoMeter();
 }
 function toggleUniPanel(){
   const p=document.getElementById("uniPanel"); if(!p) return;
@@ -1709,9 +1780,9 @@ function handleTreeClick(nd){
   if(!nodeClickable(nd)){ playSfx("click"); showToast("需要先点亮前置节点"); drawTree(); return; }
   const buyCost=treeNodeCost(nd);
   if(skillPts<buyCost){ playSfx("click"); showToast("技能点不足：需要 💠"+buyCost+"（已点亮 "+Object.keys(picked).length+" 个节点，价格会越点越贵）",2800); drawTree(); return; }
-  skillPts-=buyCost; picked[nd.id]=1;
+  skillPts-=buyCost; picked[nd.id]=1; pendingNodeIds[nd.id]=1;
   if(nd.kind==="species") discoverSpecies(nd.big,nd.cladeKey,nd.speciesIdx);
-  if(nd.trait&&nd.bonus) player.traits[nd.trait]+=nd.bonus;
+  if(nd.trait&&nd.bonus){ pendingTraitBonuses[nd.trait]=(pendingTraitBonuses[nd.trait]||0)+nd.bonus; }
   evolutionValue+=(nd.evo||0)+Math.round(uni("evoBonus",0));
   if(nd.kind==="gate") showToast("开启 "+nd.label+" 演化支：8 条主支已展开");
   else if(nd.kind==="clade"){
@@ -1725,8 +1796,8 @@ function handleTreeClick(nd){
 function showSpeciesModal(out){
   mutModalOpen=true; mutPrevPaused=paused; paused=true; document.getElementById("btnPause").textContent="▶ 继续";
   const card=document.getElementById("mutCard"); card.className="species";
-  const stg=stageForSpecies(out.big,out.speciesIdx), stgs=(DIRS[out.big]&&DIRS[out.big].stages)||[];
-  document.getElementById("mutType").textContent="✦ 进化成功 · 第 "+evolutionCount+" 次进化 · 阶段 "+stg+"/"+stgs.length+(out.big==="animal"&&stg>=3?" · 🐟 鱼类级别":"");
+  const stg=stageForSpecies(out.big,out.speciesIdx,out.cladeKey), stgs=(DIRS[out.big]&&DIRS[out.big].stages)||[];
+  document.getElementById("mutType").textContent="✦ 进化成功 · 第 "+evolutionCount+" 次进化 · 阶段 "+stg+"/"+stgs.length+(out.big==="animal"&&stg>=4?" · 🐟 鱼类级别":"");
   document.getElementById("mutIcon").innerHTML=out.clade.img?("<img src=\""+out.clade.img+"\" alt=\"\">"):("<span style=\"font-size:58px\">"+(out.big==="virus"?"🦠":out.big==="plant"?"🌿":out.big==="animal"?"🐾":"🔬")+"</span>");
   const sp=out.species||{}, sci=sp.sci||"";
   const cn=(window.CellTranslator?CellTranslator.zhSpeciesName(sp):(sp.common||""))||sp.common||sci;
@@ -1746,8 +1817,9 @@ function evolveFromTree(){
   if(evolutionValue<100){ showToast("进化值不足：还需要 "+(100-Math.floor(evolutionValue))+" 点"); return; }
   const out=determineEvolutionOutcome(); if(!out){ showToast("先点击一些支线节点再进化"); return; }
   evolutionValue=Math.max(0,evolutionValue-100); evolutionCount++;
+  const settled=settlePendingEvolutionEffects();
   playerDir=out.big; if(player) player.evoDir=out.big;
-  stage=stageForSpecies(out.big,out.speciesIdx);
+  stage=stageForSpecies(out.big,out.speciesIdx,out.cladeKey);
   stageName=out.species.common||out.species.sci;
   playerSpecies={big:out.big,cladeKey:out.cladeKey,speciesIdx:out.speciesIdx,sci:out.species.sci,common:out.species.common||"",sizeM:out.species.sizeM||DEFAULT_PLAYER_SIZE_M};
   discoverSpecies(out.big,out.cladeKey,out.speciesIdx);
@@ -1763,6 +1835,7 @@ function evolveFromTree(){
   playSfx("evolve"); addSparks(player.x,player.y,"#ffd54f",36);
   updateHud(); updateTreeUi(); updateEvoMeter(); drawTree(); if(evoOpen&&treeSelected) showTreeInfo(treeSelected);
   showSpeciesModal(out);
+  if(settled&&settled.lines.length){ const note=document.getElementById("mutNote"); if(note)note.textContent+=" · 本次结算："+settled.lines.join("；"); }
 }
 function openEvo(){
   evoOpen=true; evoPrevPaused=paused; paused=true; document.getElementById("btnPause").textContent="▶ 继续";
@@ -1820,16 +1893,23 @@ evoCv.addEventListener("pointermove",e=>{
     const dx=p.x-treeDrag.x, dy=p.y-treeDrag.y; treeDrag.moved=Math.max(treeDrag.moved,Math.abs(dx)+Math.abs(dy));
     treeView.cx=treeDrag.cx-dx/treeView.zoom; treeView.cy=treeDrag.cy-dy/treeView.zoom; drawTree();
   } else if(treePointers.size===0){
-    const nd=treeNodeAt(p.x,p.y); if(nd!==treeHover){ treeHover=nd; evoCv.style.cursor=nd?"pointer":"grab"; drawTree(); }
+    const nd=treeNodeAt(p.x,p.y); if(nd!==treeHover){ treeHover=nd; evoCv.style.cursor=nd?"pointer":"grab"; if(nd&&!IS_TOUCH){ treeSelected=nd; showTreeInfo(nd); } drawTree(); }
   }
 });
+function handleTreeTap(nd){
+  if(!nd)return;
+  treeSelected=nd; showTreeInfo(nd); drawTree();
+  if(treeTapArmed===nd.id){ treeTapArmed=null; handleTreeClick(nd); return; }
+  treeTapArmed=nd.id; playSfx("click");
+  showToast("👁 已显示节点效果：再次点击同一节点确认点亮；属性效果将在下次进化时统一结算",2800);
+}
 function treePointerEnd(e){
   if(!evoOpen) return;
   const p=treePointerPos(e); const was=treeDrag&&treeDrag.id===e.pointerId?treeDrag:null;
   treePointers.delete(e.pointerId); if(treePointers.size<2) treePinch=null;
   if(treePointers.size===0){
     treeDrag=null; evoCv.style.cursor=treeHover?"pointer":"grab";
-    if(was&&was.moved<6){ const nd=treeNodeAt(p.x,p.y); if(nd) handleTreeClick(nd); }
+    if(was&&was.moved<6){ const nd=treeNodeAt(p.x,p.y); if(nd){ if(IS_TOUCH)handleTreeTap(nd); else handleTreeClick(nd); } }
   }
 }
 evoCv.addEventListener("pointerup",treePointerEnd);
@@ -1997,12 +2077,14 @@ function updateHud(){
   const routeLine="<span style=\"color:#ffe08a\">"+playerModeSummary()+"</span>"+(debuffs.length?" · <span style=\"color:#ff9b9b\">"+debuffs.join(" · ")+"</span>":"");
   const pStageArr=(playerDir&&DIRS[playerDir]&&DIRS[playerDir].stages)||[];
   const pStageLbl=(playerDir==="animal"&&stage>0&&pStageArr.length)?(" · 阶段 "+Math.min(stage,pStageArr.length)+"/"+pStageArr.length+" "+pStageArr[Math.min(stage,pStageArr.length)-1]):"";
+  const pendingCnt=pendingEffectsCount();
+  const pendingLine=pendingCnt?("<span style=\"color:#ffcf8a\">🎁 待结算节点效果 "+pendingCnt+" 项（下次进化时统一生效）</span><br>"):"";
   const infectBtn=document.getElementById("btnInfect"); if(infectBtn){ const want=playerMode()==="virus"?"inline-flex":"none"; if(infectBtn.style.display!==want)infectBtn.style.display=want; }
   const html=
     "🦠 细胞 "+player.cells.length+" &nbsp; 击杀 "+kills+" &nbsp; 💠 技能点 "+skillPts+" &nbsp; 🌿 营养 "+nutrientsEaten+"<br>"+
     "🧬 速度 "+player.traits.speed.toFixed(2)+" · 攻击 "+player.traits.atk.toFixed(2)+" · 防御 "+player.traits.def.toFixed(2)+" · 繁殖 "+player.traits.rep.toFixed(2)+(playerDir?" · 方向: "+DIRS[playerDir].n:"")+"<br>"+
     "🧫 物种: "+stageName+pStageLbl+(lineageMods()?" · "+lineageMods().icon+lineageMods().name:"")+" · 体型≈"+formatBodySize(currentPlayerSizeM())+"（已进化 "+evolutionCount+" 次 · 点亮 "+pickedCount+" 个支线节点）<br>"+
-    routeLine+"<br>"+
+    routeLine+"<br>"+pendingLine+
     "🌡 当前气候: "+cl.name+"（"+cl.desc+(pickedSpecial("adapt")>0?" · 适应减半":"")+"）<br>"+
     "🌦 天气: "+wd.icon+" "+wd.name+"（"+wd.desc+"） · 剩余 "+wRemain+"s<br>"+
     epLine+"<br>"+
@@ -2240,6 +2322,10 @@ function step(dt){
   let dy=(keys["s"]||keys["arrowdown"]?1:0)-(keys["w"]||keys["arrowup"]?1:0);
   if(joystick.active || Math.hypot(joystick.x,joystick.y)>0.08){ dx=joystick.x; dy=joystick.y; }
   let L=Math.hypot(dx,dy);
+  if(playerMode()==="virus"&&!virusCurrentHost&&L<=0.06&&virusAutoHost){
+    const ax=virusAutoHost.x-player.x, ay=virusAutoHost.y-player.y, ad=Math.hypot(ax,ay);
+    if(ad>36){ dx=ax/ad; dy=ay/ad; L=1; }
+  }
   if(playerMode()==="virus"&&virusCurrentHost&&L>0.12){ detachVirus(false); }
   if(L>0.06 && !(playerMode()==="virus"&&virusCurrentHost)){
     const mag=Math.min(1,L); moveVec.x=dx/L*mag; moveVec.y=dy/L*mag;
@@ -2754,6 +2840,10 @@ try{
     if(typeof sv.committedGroup==="string"&&COMPAT_GROUPS[sv.committedGroup]) committedGroup=sv.committedGroup;
     if(typeof sv.commitCladeKey==="string") commitCladeKey=sv.commitCladeKey;
     plantEnergy=Math.max(0,Math.min(99,Number(sv.plantEnergy)||0)); virusHosts=[];virusCurrentHost=null;virusFreeT=0;microbeEscapeT=0;playerNeuroT=0;playerVirusT=0;
+    pendingTraitBonuses={};pendingUniversalPicked={};pendingNodeIds={};treeTapArmed=null;
+    if(sv.pendingTraitBonuses&&typeof sv.pendingTraitBonuses==="object"){ for(const k in sv.pendingTraitBonuses){ const v=Number(sv.pendingTraitBonuses[k]); if(v&&isFinite(v)&&Object.prototype.hasOwnProperty.call(player.traits,k)) pendingTraitBonuses[k]=v; } }
+    if(sv.pendingUniversalPicked&&typeof sv.pendingUniversalPicked==="object"){ for(const k in sv.pendingUniversalPicked){ if(UNIVERSAL_NODES.some(function(n){return n.id===k;})) pendingUniversalPicked[k]=1; } }
+    if(sv.pendingNodeIds&&typeof sv.pendingNodeIds==="object"){ for(const k in sv.pendingNodeIds){ if(EVO_NODE_MAP[k]) pendingNodeIds[k]=1; } }
     for(const k in picked){ const nd=EVO_NODE_MAP[k]; if(nd&&nd.kind==="species") discoverSpecies(nd.big,nd.cladeKey,nd.speciesIdx); }
     if(!committedGroup){ for(const k in picked){ const nd=EVO_NODE_MAP[k]; if(nd&&nd.kind==="clade"&&CLADE_GROUP[nd.cladeKey]){ committedGroup=CLADE_GROUP[nd.cladeKey]; commitCladeKey=nd.cladeKey; break; } } }
     if(sv.playerSpecies&&sv.playerSpecies.big&&DIRS[sv.playerSpecies.big]){
@@ -2771,7 +2861,7 @@ player.climate=climateAtWorld(player.x,player.y);
 seedNutrients();
 refreshPlayerCellStats(0);
 updateHud(); updateEvoMeter(); updateCommitInfo();
-setInterval(()=>{ if(EXTINCT) return; try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({version:3,x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul,mutations,evolutionValue,evolutionCount,playerSpecies,evolutionHistory,discoveredSpecies,speciesSkillCd,universalPicked,uniMilestoneIdx,committedGroup,commitCladeKey,plantEnergy,worldOriginX,worldOriginY,worldRebaseCount})); }catch(e){} },3000);
+setInterval(()=>{ if(EXTINCT) return; try{ localStorage.setItem("cell_evo_v2_save", JSON.stringify({version:3,x:player.x,y:player.y,traits:player.traits,skillPts,kills,picked,playerDir,stage,stageName,zoomMul,mutations,evolutionValue,evolutionCount,playerSpecies,evolutionHistory,discoveredSpecies,speciesSkillCd,universalPicked,uniMilestoneIdx,committedGroup,commitCladeKey,plantEnergy,worldOriginX,worldOriginY,worldRebaseCount,pendingTraitBonuses,pendingUniversalPicked,pendingNodeIds})); }catch(e){} },3000);
 
 // ===== 排行榜 =====
 (async function(){ const b=document.createElement("button"); b.textContent="🏆 排行榜"; b.onclick=async ()=>{
