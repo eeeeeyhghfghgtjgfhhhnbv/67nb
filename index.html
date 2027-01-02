@@ -291,7 +291,17 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         .series-item.drag-over { background: rgba(255,51,51,.2) !important; outline: 2px dashed var(--accent); outline-offset: -2px; }
         .game-card[draggable="true"] { cursor: grab; }
         .game-card.dragging { opacity: .4; }
-        .game-card[draggable="true"]:active { cursor: grabbing; }</style>
+        .game-card[draggable="true"]:active { cursor: grabbing; }
+/* ===== 醒目离线模式按钮 + 仅积木游戏显示控制条 ===== */
+#offline-mode-btn{position:fixed;right:18px;bottom:18px;z-index:1105;padding:12px 20px;border-radius:999px;border:2px solid #fff1b8;background:linear-gradient(135deg,#ff7a18,#ffd23f);color:#2a1400;font-weight:900;font-size:16px;letter-spacing:.6px;cursor:pointer;box-shadow:0 0 0 4px rgba(255,140,40,.25),0 10px 28px rgba(255,140,40,.55);animation:abyssOfflinePulse 1.8s ease-in-out infinite;font-family:inherit;white-space:nowrap}
+#offline-mode-btn:hover{filter:brightness(1.08);transform:translateY(-2px)}
+#offline-mode-btn.on{background:linear-gradient(135deg,#25c86b,#a6f5bd);border-color:#e8ffec;color:#082a15;animation:none;box-shadow:0 0 0 4px rgba(37,200,107,.22),0 10px 28px rgba(37,200,107,.45)}
+body.in-game #offline-mode-btn{display:none!important}
+body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(255,151,45,.22);color:#ffe0a3}
+@keyframes abyssOfflinePulse{0%,100%{box-shadow:0 0 0 4px rgba(255,140,40,.25),0 10px 28px rgba(255,140,40,.55)}50%{box-shadow:0 0 0 10px rgba(255,200,60,.12),0 12px 34px rgba(255,200,60,.8)}}
+#game-ctrl-bar{display:none}
+@media (max-width:768px){#offline-mode-btn{right:10px;bottom:12px;padding:10px 15px;font-size:14px}}
+</style>
 </head>
 <body>
 
@@ -627,6 +637,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     </div>
 
     <div id="offline-banner" class="offline-banner" style="display:none;">📴 离线模式，无法加载云端数据</div>
+<button id="offline-mode-btn" onclick="toggleOfflineMode()" title="一键切换到离线模式：仅使用本地缓存">📴 离线模式</button>
 
     <div id="tip"></div>
 
@@ -651,6 +662,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         let userRole = 'guest';
         let activeRolePassword = '';
         let allGamesCache = [];
+        let offlineMode = false;
         let currentFeedbackTarget = '站主';
         let currentAnnouncement = DEFAULT_ANNOUNCEMENT;
         let currentLore = DEFAULT_LORE;
@@ -1066,8 +1078,19 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
 
         async function loadGames() {
-            showSkeleton();
             const grid = document.getElementById('game-grid');
+            if (offlineMode) {
+                const all = readOfflineGames();
+                extAllGames = all;
+                const inCat = all.filter(function (g) { return g.category === currentSeries; });
+                allGamesCache = inCat.length ? inCat : all;
+                const title = document.getElementById('current-series-title');
+                if (title) title.textContent = inCat.length ? currentSeries : '📴 离线游戏库';
+                filterGames();
+                if (typeof window.__paintOfflineBanner === 'function') window.__paintOfflineBanner();
+                return;
+            }
+            showSkeleton();
             if (!supabaseClient) {
                 grid.innerHTML = '<p style="color:red; grid-column:1/-1;">Supabase JS 客户端未加载，数据库无法访问。</p>';
                 return;
@@ -1076,9 +1099,21 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 const { data, error } = await supabaseClient.from('games').select('*').eq('category', currentSeries);
                 if (error) throw error;
                 allGamesCache = data || [];
+                const merged = Array.isArray(extAllGames) ? extAllGames.slice() : [];
+                allGamesCache.forEach(function (g) { const i = merged.findIndex(function (x) { return String(x.id) === String(g.id); }); if (i >= 0) merged[i] = g; else merged.push(g); });
+                saveOfflineGames(merged.length ? merged : allGamesCache);
+                const title = document.getElementById('current-series-title');
+                if (title) title.textContent = currentSeries;
                 filterGames();
                 setTimeout(loadAuthorCounts, 50);
             } catch (e) {
+                const cached = readOfflineGames();
+                if (cached && cached.length) {
+                    extAllGames = cached; allGamesCache = cached; filterGames();
+                    showTip('⚠ 网络读取失败，已自动使用离线缓存');
+                    if (typeof window.__paintOfflineBanner === 'function') window.__paintOfflineBanner();
+                    return;
+                }
                 grid.innerHTML = '<p style="color:red; grid-column:1/-1;">读取游戏列表失败：' + escapeHtml(e && e.message ? e.message : String(e)) + '<br><span style="color:#888;font-size:12px;">请检查网络是否能访问 supabase.co，并确认 games 表已允许匿名读取（RLS）。</span></p>';
             }
         }
@@ -1768,10 +1803,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             else if (tab === 'visit') renderVisitTrend(box);
         }
         async function extFetchAllGames(force) {
+            if (offlineMode) { const all = readOfflineGames(); extAllGames = all; return all; }
             if (extAllGames && !force) return extAllGames;
             try {
                 const { data, error } = await supabaseClient.from('games').select('*');
-                if (!error && Array.isArray(data)) { extAllGames = data; return data; }
+                if (!error && Array.isArray(data)) { extAllGames = data; saveOfflineGames(data); return data; }
             } catch (e) {}
             return allGamesCache;
         }
@@ -2326,10 +2362,61 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         function initOfflineBanner() {
             const bar = document.getElementById('offline-banner');
             if (!bar) return;
-            const paint = () => { bar.style.display = (navigator.onLine === false) ? 'block' : 'none'; };
+            const paint = () => {
+                const off = offlineMode || navigator.onLine === false;
+                bar.style.display = off ? 'block' : 'none';
+                if (offlineMode) bar.textContent = '📴 离线模式已开启：仅使用本地缓存，不访问网络；点击右下角按钮可恢复在线';
+                else bar.textContent = '📴 网络已断开：当前处于离线状态';
+                const btn = document.getElementById('offline-mode-btn');
+                if (btn) { btn.classList.toggle('on', offlineMode); btn.textContent = offlineMode ? '🌐 返回在线' : '📴 离线模式'; }
+            };
+            window.__paintOfflineBanner = paint;
             window.addEventListener('online', paint);
             window.addEventListener('offline', paint);
             paint();
+        }
+        const OFFLINE_FALLBACK_GAMES=[
+            {id:9001,name:'算法对战 ARENA',category:'核心游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/algorithm-arena.html?v=3',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/algorithm-arena.html?v=3',description:'60种算法弹球对战，支持梯度筛选。',tags:'算法',controls:'点击选择算法→开始对战'},
+            {id:9002,name:'细胞进化·原始汤',category:'核心游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/cell-evolution.html?v=9',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/cell-evolution.html?v=9',description:'四路线进化、真实鱼类演化阶梯、物种贴图与翻译引擎。',tags:'进化',controls:'WASD/摇杆移动，自动分裂'},
+            {id:9003,name:'坦克动荡',category:'核心游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/tank-turmoil.html?v=3',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/tank-turmoil.html?v=3',description:'经典随机石墙迷宫坦克对战，支持AI、双人与触屏操作。',tags:'坦克,射击',controls:'WASD 移动转向，空格开火，手机下方按键'},
+            {id:9004,name:'武器对决（电子斗蛐蛐）',category:'核心游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/weapon-battle.html?v=126',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/weapon-battle.html?v=126',description:'自动对战，武器即角色。',tags:'自动对战',controls:'选择队伍→开打'},
+            {id:9005,name:'只狼小猫（联机）',category:'核心游戏',lang:'js',status:'正式版',author:'大肥鱼',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/shiroko-cat.html',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/shiroko-cat.html?v=3',description:'只狼式弹反战斗，支持AI和联机。',tags:'弹反,联机',controls:'A/D 移动，J 斩击，K 弹反，手机触屏按键'},
+            {id:9006,name:'2048',category:'益智',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/2048/index.html?v=2',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/2048/index.html?v=2',description:'经典2048，支持滑动和手机方向键。',tags:'益智',controls:'滑动/方向键'},
+            {id:9007,name:'Hextris',category:'消除',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/hextris/index.html?v=2',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/hextris/index.html?v=2',description:'六边形消除游戏。',tags:'消除',controls:'点击/方向键旋转'},
+            {id:9008,name:'重力翻转',category:'小游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/gravity-flip-mobile.html?v=3',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/gravity-flip-mobile.html?v=3',description:'重力翻转闯关。',tags:'闯关',controls:'左右移动，翻转重力'},
+            {id:9009,name:'推箱子传送门',category:'小游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/soku-mobile.html?v=3',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/soku-mobile.html?v=3',description:'带传送门的推箱子。',tags:'解谜',controls:'方向键/触屏按键'},
+            {id:9010,name:'深渊守卫者',category:'小游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/abyss-defender-mobile.html?v=3',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/abyss-defender-mobile.html?v=3',description:'深渊守卫者移动版。',tags:'射击',controls:'触屏方向与开火'},
+            {id:9011,name:'2027 跨年烟花',category:'小游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/2027.html',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/2027.html',description:'2027跨年烟花互动页。',tags:'跨年',controls:'点击屏幕放烟花'}
+        ];
+        function readOfflineGames(){
+            const out=OFFLINE_FALLBACK_GAMES.map(function(g){return Object.assign({},g);});
+            try{const raw=localStorage.getItem('abyssOfflineGames');if(raw){const arr=JSON.parse(raw);if(Array.isArray(arr)){for(const g of arr){if(!g)continue;const i=out.findIndex(function(x){return String(x.id)===String(g.id)||String(x.name||'')===String(g.name||'');});if(i>=0)out[i]=g;else out.push(g);}}}}catch(e){}
+            return out;
+        }
+        function saveOfflineGames(list){
+            try{
+                let existing=[];try{existing=JSON.parse(localStorage.getItem('abyssOfflineGames')||'[]');}catch(e){}
+                if(!Array.isArray(existing))existing=[];
+                if(Array.isArray(list)){for(const g of list){if(!g)continue;const i=existing.findIndex(function(x){return String(x.id)===String(g.id);});if(i>=0)existing[i]=g;else existing.push(g);}}
+                if(existing.length)localStorage.setItem('abyssOfflineGames',JSON.stringify(existing));
+            }catch(e){}
+        }
+        function toggleOfflineMode(force){
+            offlineMode = (typeof force === 'boolean') ? force : !offlineMode;
+            const btn=document.getElementById('offline-mode-btn');
+            if(btn){btn.classList.toggle('on',offlineMode);btn.textContent=offlineMode?'🌐 返回在线':'📴 离线模式';}
+            document.body.classList.toggle('offline-mode',offlineMode);
+            if(offlineMode){
+                const all=(typeof extAllGames!=='undefined'&&Array.isArray(extAllGames)&&extAllGames.length)?extAllGames:allGamesCache;
+                saveOfflineGames(all);
+                loadGames();
+                showTip('📴 离线模式已开启：仅使用本地缓存');
+            }else{
+                extAllGames=null;allGamesCache=[];
+                loadGames();
+                showTip('🌐 已恢复在线模式');
+            }
+            if(typeof window.__paintOfflineBanner==='function')window.__paintOfflineBanner();
         }
 
         /* ---------- 全局委托 ---------- */
@@ -2403,10 +2490,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             if (loading) { loading.style.display = 'flex'; loading.textContent = '正在进入领域，请稍候...'; }
             const frame = document.getElementById('game-frame');
             const packed = extIsPackedHtmlUrl(url);
-            extCurrentPacked = packed;
+            const isBlockGame = packed && (game.lang === 'scratch' || !game.lang);
+            extCurrentPacked = isBlockGame;
             extPaused = false;
+            const ctrlBar = document.getElementById('game-ctrl-bar');
+            if (ctrlBar) ctrlBar.style.display = isBlockGame ? 'flex' : 'none';
+            document.body.classList.add('in-game');
             extUpdatePauseBtn();
             if (frame) {
+                const focusFrame = function () { try { frame.focus(); if (frame.contentWindow) frame.contentWindow.focus(); } catch (e) {} };
+                frame.onload = function () { if (window.hideGameLoading) hideGameLoading(); focusFrame(); };
                 try { frame.removeAttribute('srcdoc'); } catch (e) {}
                 if (packed) {
                     frame.removeAttribute('src');
@@ -2422,6 +2515,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 } else {
                     frame.src = url;
                 }
+                setTimeout(focusFrame, 160);
+                setTimeout(focusFrame, 700);
             }
             if (typeof recordRecent === 'function') recordRecent(game);
             if (typeof playedGameIds !== 'undefined' && !playedGameIds.includes(game.id)) {
@@ -2463,6 +2558,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             document.getElementById('iframe-container').style.display = 'none';
             extCurrentPacked = false;
             extPaused = false;
+            document.body.classList.remove('in-game');
+            const ctrlBar = document.getElementById('game-ctrl-bar');
+            if (ctrlBar) ctrlBar.style.display = 'none';
             extUpdatePauseBtn();
             if (typeof hideGameLoading === 'function') hideGameLoading();
             if (typeof updateRotateHint === 'function') updateRotateHint();
@@ -4206,7 +4304,27 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         updateSoundLabel();
         applyTheme(currentTheme);
         initExt();
-    </script>
+    
+        /* ---------- 游戏 iframe 自动聚焦与按键转发 ---------- */
+        function __forwardKeyToGame(e) {
+            const c = document.getElementById('iframe-container');
+            if (!c || getComputedStyle(c).display === 'none') return;
+            const f = document.getElementById('game-frame');
+            if (!f) return;
+            if (document.activeElement === f) return;
+            if (e.target && e.target.closest && e.target.closest('#game-frame')) return;
+            try {
+                const cw = f.contentWindow; if (!cw) return;
+                const Ctor = cw.KeyboardEvent || KeyboardEvent;
+                const kc = e.keyCode || e.which || 0;
+                const ev = new Ctor(e.type, { key: e.key, code: e.code, keyCode: kc, which: kc, bubbles: true, cancelable: true, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey });
+                try { Object.defineProperty(ev, 'keyCode', { get: function () { return kc; } }); Object.defineProperty(ev, 'which', { get: function () { return kc; } }); } catch (err) {}
+                cw.dispatchEvent(ev);
+            } catch (err) {}
+        }
+        document.addEventListener('keydown', __forwardKeyToGame, true);
+        document.addEventListener('keyup', __forwardKeyToGame, true);
+</script>
 
 <a href="code-access.html" style="position:fixed;left:10px;bottom:10px;z-index:99999;padding:6px 10px;border-radius:8px;background:#123248;color:#8fe6ff;text-decoration:none;font-size:13px">📄 代码</a>
 </body>
