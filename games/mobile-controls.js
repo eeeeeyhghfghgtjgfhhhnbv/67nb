@@ -10,6 +10,8 @@
     preset={title:"2048",pad:{up:"ArrowUp",left:"ArrowLeft",down:"ArrowDown",right:"ArrowRight"},actions:[{key:"r",label:"↻ 重开",once:true}]};
   }else if(path.indexOf("/hextris/")>=0){
     preset={title:"Hextris",pad:{left:"ArrowLeft",right:"ArrowRight",down:"ArrowDown"},actions:[{key:"p",label:"⏸ 暂停",once:true}]};
+  }else if(path.indexOf("gravity-flip.html")>=0){
+    preset={title:"重力翻转",pad:{left:"a",right:"d"},actions:[{key:" ",label:"🔄 翻转重力",cls:"fire"},{key:"r",label:"↻ 重开",once:true}]};
   }
   if(!preset) return;
   var coarse=(window.matchMedia&&matchMedia("(pointer: coarse)").matches)||("ontouchstart" in window)||(navigator.maxTouchPoints>0)||innerWidth<=820;
