@@ -442,7 +442,6 @@ ALGO_ORDER.forEach(function(id){const a=ALGOS[id];const v=a.evaluate(16).value;a
 
 // ===== 弹球物理战场 =====
 let balls=[], ballFx=[], ballSeq=1, ballSpawnAcc={left:0,right:0}, ballSpriteCache={}, ballSfxCd=0;
-function ballLimit(){ return W<700?520:1280; }
 const BULLET_HARD_CAP=10000,BULLET_MIN=30;
 function computeRoundBulletPlan(lv,rv){
  const threshold=clamp(Math.round(Number(state.bulletCompressThreshold)||300),1,BULLET_HARD_CAP);
@@ -466,7 +465,6 @@ function computeRoundBulletPlan(lv,rv){
  }
  return {left:Math.min(BULLET_HARD_CAP,Math.max(1,cl)),right:Math.min(BULLET_HARD_CAP,Math.max(1,cr)),compressed:true,target:Math.min(BULLET_HARD_CAP,target),threshold:threshold};
 }
-function ballSafetyLimit(){ return W<700?360:820; }
 function autoViewZoom(){
  const n=balls.length;
  const start=W<700?70:150,full=W<700?320:650;
@@ -477,22 +475,6 @@ function combatViewZoom(cin){
  if(out<0.999)return out;
  return 1+cin*(W<700?0.42:0.82);
 }
-function autoPauseResetBalls(){
- if(state.autoPaused)return;
- state.autoPaused=true;state.paused=true;state.safetyResets=(state.safetyResets||0)+1;
- state.roundBulletSpawned={left:state.roundBulletPlan.left,right:state.roundBulletPlan.right};
- balls=[];ballFx=[];ballSpawnAcc={left:0,right:0};
- const po=$('pauseOverlay');if(po){po.innerHTML='⚠ 子弹过多，已自动暂停重置<span>场面已清空，马上继续战斗…</span>';po.classList.remove('hidden');}
- const bp=$('btnPause');if(bp)bp.textContent='▶ 继续';
- setLog('⚠ 子弹量接近性能上限，已自动暂停并重置弹球场面');
- clearTimeout(state.autoResetTimer);
- state.autoResetTimer=setTimeout(function(){
-  balls=[];ballFx=[];ballSpawnAcc={left:0,right:0};
-  state.paused=false;state.autoPaused=false;state.autoResetTimer=null;
-  const po2=$('pauseOverlay');if(po2){po2.innerHTML='⏸ 已暂停<span>按空格或点击画面继续</span>';po2.classList.add('hidden');}
-  const bp2=$('btnPause');if(bp2)bp2.textContent='⏸ 暂停';
- },900);
-}
 function screenToWorld(sx,sy){ const z=state.screen==="select"?1:(state.camZoom||1); return {x:W*.5+(sx-W*.5)/z,y:H*.47+(sy-H*.47)/z}; }
 function arenaMetrics(){ const charPx=clamp(Math.min(W,H)*.19,62,136); const islY=H*(W<700?.64:.645); const leftX=W*(W<700?.17:.155),rightX=W*(W<700?.83:.845); return {charPx:charPx,islY:islY,leftX:leftX,rightX:rightX}; }
 
@@ -500,7 +482,7 @@ function arenaMetrics(){ const charPx=clamp(Math.min(W,H)*.19,62,136); const isl
 const state={
  screen:'select',paused:false,speed:1,sound:true,
  leftId:'factorial',rightId:'pi_shift',activeSide:'left',
- round:0,maxRounds:16,phase:'idle',roundT:0,finishT:0,roundBulletPlan:{left:0,right:0},roundBulletSpawned:{left:0,right:0},safetyResets:0,autoPaused:false,autoResetTimer:null,
+ round:0,maxRounds:16,phase:'idle',roundT:0,finishT:0,roundBulletPlan:{left:0,right:0},roundBulletSpawned:{left:0,right:0},
  front:0.5,cloud:0,camZoom:1,cinematic:0,energy:0.2,
  frozenSide:0,breakFreeAt:0,freezeShown:{left:false,right:false},determinedSide:0,crownSide:0,overrunSide:0,defeatedSide:0,
  current:null,history:[],roundWins:{left:0,right:0},leadFlips:0,prevLead:0,leadStreakSide:0,leadStreak:0,
@@ -715,7 +697,7 @@ function startBattle(leftId,rightId){
  state.screen='battle';state.paused=false;state.speed=1;state.history=[];state.roundWins={left:0,right:0};state.leadFlips=0;state.prevLead=0;state.leadStreakSide=0;state.leadStreak=0;
  state.frozenSide=0;state.breakFreeAt=0;state.freezeShown={left:false,right:false};state.determinedSide=0;state.crownSide=0;state.overrunSide=0;state.defeatedSide=0;
  state.finishT=0;state.resultShown=false;state.winner=null;state.earlyKO=false;state.finishReason='';state.shards=[];state.pendingOvertake=null;state.roundResolved=false;state.clashStarted=false;state.freezeHistory=[];
- clearTimeout(state.autoResetTimer);state.autoResetTimer=null;state.autoPaused=false;state.safetyResets=0;state.roundBulletPlan={left:0,right:0};state.roundBulletSpawned={left:0,right:0};
+ state.roundBulletPlan={left:0,right:0};state.roundBulletSpawned={left:0,right:0};
  balls=[];ballFx=[];ballSpawnAcc={left:0,right:0};ballSfxCd=0;charSfxCd=0;state.roundCancels=0;state.totalCancels=0;state.ballCounts={left:0,right:0};state.charHit={left:0,right:0};state.characterHits={left:0,right:0};state.roundCharHits={left:0,right:0};
  $('selectScreen').classList.add('hidden');$('resultScreen').classList.add('hidden');$('battleUI').classList.remove('hidden');$('pauseOverlay').classList.add('hidden');
  $('btnPause').textContent='⏸ 暂停';$('btnSpeed').textContent='⚡ 1×';$('btnSpeed').classList.remove('active');
@@ -918,13 +900,13 @@ function showResult(){
 function hideResult(){ $('resultScreen').classList.add('hidden'); }
 function restartSame(){ hideResult(); startBattle(state.leftId,state.rightId); }
 function backToSelect(){
- hideResult();clearTimeout(state.autoResetTimer);state.autoResetTimer=null;state.autoPaused=false;state.screen='select';state.phase='idle';state.paused=false;state.cloud=0;state.front=0.5;state.cinematic=0;state.camZoom=1;
+ hideResult();state.screen='select';state.phase='idle';state.paused=false;state.cloud=0;state.front=0.5;state.cinematic=0;state.camZoom=1;
  state.frozenSide=0;state.breakFreeAt=0;state.determinedSide=0;state.crownSide=0;state.overrunSide=0;state.defeatedSide=0;state.shards=[];balls=[];ballFx=[];ballSpawnAcc={left:0,right:0};state.ballCounts={left:0,right:0};state.charHit={left:0,right:0};state.speech.left=null;state.speech.right=null;state.resultShown=false;state.history=[];state.current=null;state.round=0;
  $('battleUI').classList.add('hidden');$('resultScreen').classList.add('hidden');$('pauseOverlay').classList.add('hidden');$('selectScreen').classList.remove('hidden');
  updateSelectionUI();
 }
 function togglePause(){
- if(state.screen!=='battle'||state.phase==='finish'||state.autoPaused)return;
+ if(state.screen!=='battle'||state.phase==='finish')return;
  state.paused=!state.paused;
  $('btnPause').textContent=state.paused?'▶ 继续':'⏸ 暂停';
  $('pauseOverlay').classList.toggle('hidden',!state.paused);
@@ -1327,27 +1309,23 @@ function updateBallPhysics(dt){
   }
  }
  for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.dead||b.life>b.maxLife)balls.splice(i,1);}
- const lim=ballLimit();if(balls.length>lim)balls.splice(0,balls.length-lim);
  let lc=0,rc=0;for(const b of balls){if(b.side==='left')lc++;else rc++;}
  state.ballCounts.left=lc;state.ballCounts.right=rc;
 }
 function updateBallBattle(dt){
  if(!state.current)return;
  // 每回合按运算结果发放弹球：小数值 1:1，大数值双方等比压缩
- if(state.phase==='battle'&&!state.autoPaused){
+ if(state.phase==='battle'){
   const plan=state.roundBulletPlan||{left:0,right:0};
   const prog=clamp(state.roundT/2.2,0,1);
   const wantL=Math.round(plan.left*prog),wantR=Math.round(plan.right*prog);
   let guard=0;
   while(state.roundBulletSpawned.left<wantL&&guard++<140){
-   if(balls.length>=ballSafetyLimit()){autoPauseResetBalls();return;}
    spawnBall('left');state.roundBulletSpawned.left++;
   }
   while(state.roundBulletSpawned.right<wantR&&guard++<280){
-   if(balls.length>=ballSafetyLimit()){autoPauseResetBalls();return;}
    spawnBall('right');state.roundBulletSpawned.right++;
   }
-  if(balls.length>=ballSafetyLimit()){autoPauseResetBalls();return;}
  }
  const pdt=Math.min(.08,Math.max(dt,.0001)),steps=Math.max(1,Math.min(8,Math.ceil(pdt/.01))),sdt=pdt/steps;
  for(let k=0;k<steps;k++)updateBallPhysics(sdt);
@@ -1707,7 +1685,9 @@ function drawScene(t){
  const zoom=state.screen==='select'?1:(state.camZoom||1);
  const shX=(Math.random()-.5)*state.shake*22,shY=(Math.random()-.5)*state.shake*14;
  ctx.save();ctx.translate(W*.5+shX,H*.47+shY);ctx.scale(zoom,zoom);ctx.translate(-W*.5,-H*.47);
- if(bgCanvas)ctx.drawImage(bgCanvas,0,0,W,H);else drawBaseSky();
+ // 背景随视野无限延伸：按当前缩放铺满可视世界区域，视角拉远时不会露出黑边
+ const viewW=W/zoom,viewH=H/zoom,viewX=W*.5-viewW*.5,viewY=H*.47-H*.47/zoom;
+ if(bgCanvas)ctx.drawImage(bgCanvas,viewX,viewY,viewW,viewH);else drawBaseSky();
  // 动态星闪与水面反光（少量绘制，背景主体已缓存）
  ctx.save();ctx.globalCompositeOperation='lighter';
  for(let i=0;i<16;i++){const ph=(i*.173+t*.018)%1;const x=W*(.2+ph*.62),y=H*.545+H*.02+(i%6)*H*.045+Math.sin(t*1.5+i)*3;ctx.globalAlpha=.05+.13*(.5+.5*Math.sin(t*2.4+i));ctx.fillStyle=i%3?'#ffd1a1':'#9fe9ff';ctx.fillRect(x,y,10+(i%4)*6,1.4);}
@@ -1781,7 +1761,7 @@ writeRulesToUI();
 updateSelectionUI();
 resize();
 bindEvents();
-window.__arena={state:state,ALGOS:ALGOS,ALGO_ORDER:ALGO_ORDER,computeRoundBulletPlan:computeRoundBulletPlan,ballSafetyLimit:ballSafetyLimit,autoPauseResetBalls:autoPauseResetBalls,autoViewZoom:autoViewZoom,combatViewZoom:combatViewZoom,readRulesFromUI:readRulesFromUI,writeRulesToUI:writeRulesToUI,updateRuleSummary:updateRuleSummary,signedLogRatio:signedLogRatio,crushThresholdLog:crushThresholdLog,isInfiniteRounds:isInfiniteRounds,startBattle:startBattle,beginRound:beginRound,updateBattle:updateBattle,finishRoundResolution:finishRoundResolution,startFinish:startFinish,showResult:showResult,backToSelect:backToSelect,togglePause:togglePause,cycleSpeed:cycleSpeed,restartSame:restartSame,formatHuge:formatHuge,mainText:mainText,drawScene:drawScene,getBalls:function(){return balls;},getBallFx:function(){return ballFx;},spawnBall:spawnBall,updateBallPhysics:updateBallPhysics,updateBallBattle:updateBallBattle,getBallSprite:getBallSprite};
+window.__arena={state:state,ALGOS:ALGOS,ALGO_ORDER:ALGO_ORDER,computeRoundBulletPlan:computeRoundBulletPlan,autoViewZoom:autoViewZoom,combatViewZoom:combatViewZoom,readRulesFromUI:readRulesFromUI,writeRulesToUI:writeRulesToUI,updateRuleSummary:updateRuleSummary,signedLogRatio:signedLogRatio,crushThresholdLog:crushThresholdLog,isInfiniteRounds:isInfiniteRounds,startBattle:startBattle,beginRound:beginRound,updateBattle:updateBattle,finishRoundResolution:finishRoundResolution,startFinish:startFinish,showResult:showResult,backToSelect:backToSelect,togglePause:togglePause,cycleSpeed:cycleSpeed,restartSame:restartSame,formatHuge:formatHuge,mainText:mainText,drawScene:drawScene,getBalls:function(){return balls;},getBallFx:function(){return ballFx;},spawnBall:spawnBall,updateBallPhysics:updateBallPhysics,updateBallBattle:updateBallBattle,getBallSprite:getBallSprite};
 requestAnimationFrame(loop);
 })();
 </script>
