@@ -1105,13 +1105,25 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
             }
             showSkeleton();
             if (!supabaseClient) {
-                grid.innerHTML = '<p style="color:red; grid-column:1/-1;">Supabase JS 客户端未加载，数据库无法访问。</p>';
+                const all = readOfflineGames();
+                extAllGames = all; seriesList = ['全部']; currentSeries = '全部'; allGamesCache = all;
+                renderCategories();
+                const title = document.getElementById('current-series-title');
+                if (title) title.textContent = '全部游戏（内置列表）';
+                filterGames();
+                showTip('⚠ 未连接到数据库，已使用内置游戏列表');
                 return;
             }
             try {
                 const { data, error } = await supabaseClient.from('games').select('*').eq('category', currentSeries);
                 if (error) throw error;
                 allGamesCache = data || [];
+                try {
+                    const haveIds = allGamesCache.map(function (g) { return String(g.id); });
+                    OFFLINE_FALLBACK_GAMES.forEach(function (g) {
+                        if (g && haveIds.indexOf(String(g.id)) < 0) allGamesCache.push(Object.assign({}, g));
+                    });
+                } catch (e) {}
                 const merged = Array.isArray(extAllGames) ? extAllGames.slice() : [];
                 allGamesCache.forEach(function (g) { const i = merged.findIndex(function (x) { return String(x.id) === String(g.id); }); if (i >= 0) merged[i] = g; else merged.push(g); });
                 saveOfflineGames(merged.length ? merged : allGamesCache);
@@ -2432,7 +2444,17 @@ body.offline-mode #offline-banner{border-top:2px solid #ffbf47;background:rgba(2
             {id:9008,name:'重力翻转',category:'小游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/gravity-flip-mobile.html?v=3',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/gravity-flip-mobile.html?v=3',description:'重力翻转闯关。',tags:'闯关',controls:'左右移动，翻转重力'},
             {id:9009,name:'推箱子传送门',category:'小游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/soku-mobile.html?v=3',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/soku-mobile.html?v=3',description:'带传送门的推箱子。',tags:'解谜',controls:'方向键/触屏按键'},
             {id:9010,name:'深渊守卫者',category:'小游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/abyss-defender-mobile.html?v=3',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/abyss-defender-mobile.html?v=3',description:'深渊守卫者移动版。',tags:'射击',controls:'触屏方向与开火'},
-            {id:9011,name:'2027 跨年烟花',category:'小游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/2027.html',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/2027.html',description:'2027跨年烟花互动页。',tags:'跨年',controls:'点击屏幕放烟花'}
+            {id:9011,name:'2027 跨年烟花',category:'小游戏',lang:'js',status:'正式版',author:'开源',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/2027.html',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/2027.html',description:'2027跨年烟花互动页。',tags:'跨年',controls:'点击屏幕放烟花'},
+            {id:9012,name:'贪吃蛇',category:'小游戏',lang:'js',status:'正式版',author:'原创',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=snake&m=0',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=snake&m=1',description:'经典贪吃蛇：吃果实变长，撞墙或撞自己即结束，记录最高分。',tags:'贪吃蛇,街机',controls:'电脑版：方向键 · 手机版：屏幕方向键 · R 重开'},
+            {id:9013,name:'打砖块',category:'小游戏',lang:'js',status:'正式版',author:'原创',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=brick&m=0',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=brick&m=1',description:'挡板弹球打光所有砖块，清屏后自动换新一波。',tags:'打砖块,弹球',controls:'电脑版：◀▶ + 空格发射 · 手机版：屏幕按钮 · R 重开'},
+            {id:9014,name:'俄罗斯方块',category:'小游戏',lang:'js',status:'正式版',author:'原创',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=tetris&m=0',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=tetris&m=1',description:'经典 7 种方块下落消除，支持旋转与一键落底。',tags:'俄罗斯方块,消除',controls:'电脑版：方向键 + 空格落底 · 手机版：屏幕按钮 · R 重开'},
+            {id:9015,name:'星际防线',category:'小游戏',lang:'js',status:'正式版',author:'原创',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=shooter&m=0',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=shooter&m=1',description:'操控飞船左右移动射击来袭敌机，3 条命。',tags:'射击,街机',controls:'电脑版：◀▶ + 空格开火 · 手机版：屏幕按钮 · R 重开'},
+            {id:9016,name:'陨石乱流',category:'小游戏',lang:'js',status:'正式版',author:'原创',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=dodge&m=0',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=dodge&m=1',description:'在越来越密的陨石雨中生存，活得越久分越高。',tags:'躲避,生存',controls:'电脑版：方向键 · 手机版：屏幕方向键 · R 重开'},
+            {id:9017,name:'接金币',category:'小游戏',lang:'js',status:'正式版',author:'原创',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=catcher&m=0',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=catcher&m=1',description:'接住金币加分，接到炸弹掉血，3 条命。',tags:'接物,反应',controls:'电脑版：◀▶ · 手机版：屏幕按钮 · R 重开'},
+            {id:9018,name:'打地鼠',category:'小游戏',lang:'js',status:'正式版',author:'原创',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=mole&m=0',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=mole&m=1',description:'30 秒内点击冒头的地鼠，记录最高分。',tags:'打地鼠,反应',controls:'鼠标点击 / 手指点击'},
+            {id:9019,name:'记忆翻牌',category:'小游戏',lang:'js',status:'正式版',author:'原创',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=memory&m=0',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=memory&m=1',description:'16 张牌 8 对水果，用最少步数全部配对。',tags:'记忆,翻牌',controls:'鼠标点击 / 手指点击 · R 重开'},
+            {id:9020,name:'扫雷',category:'小游戏',lang:'js',status:'正式版',author:'原创',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=mines&m=0',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=mines&m=1',description:'9×9 棋盘 10 颗雷，用标记插旗，翻开全部安全格即胜利。',tags:'扫雷,推理',controls:'点击翻开 · 🚩 标记 · R 重开'},
+            {id:9021,name:'井字棋',category:'小游戏',lang:'js',status:'正式版',author:'原创',url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=ttt&m=0',mobile_url:'https://eeeeeyhghfghgtjgfhhhnbv.github.io/67nb/games/minigames.html?g=ttt&m=1',description:'和会算尽的电脑下井字棋，看你能不能赢。',tags:'井字棋,棋类',controls:'点击落子 · R 重开'}
         ];
         function readOfflineGames(){
             const out=OFFLINE_FALLBACK_GAMES.map(function(g){return Object.assign({},g);});
