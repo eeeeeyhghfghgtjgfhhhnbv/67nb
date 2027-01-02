@@ -38,6 +38,12 @@ button{font-family:inherit;color:inherit;cursor:pointer;outline:none}
 .vsBadge{width:58px;height:58px;margin:auto;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;letter-spacing:1px;color:#fff;background:linear-gradient(135deg,#ff873d 0%,#ffb94d 42%,#72dfff 58%,#3c8bff 100%);border:3px solid #16142d;box-shadow:0 0 24px rgba(109,196,255,.4),inset 0 0 0 2px rgba(255,255,255,.28);text-shadow:0 2px 0 rgba(0,0,0,.28)}
 .gridHead{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:12px;color:#a9bcdc;margin:10px 2px 7px}
 #activeSideHint{color:#ffe18a;font-weight:800;white-space:nowrap}
+.tierBar{display:flex;gap:6px;flex-wrap:wrap;margin:0 2px 10px}
+.tierBtn{font:inherit;font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid rgba(157,185,235,.22);background:rgba(14,22,48,.7);color:#b8c9e8;cursor:pointer;transition:all .15s}
+.tierBtn b{font-size:10px;opacity:.8;margin-left:2px}
+.tierBtn:hover{border-color:rgba(255,216,110,.55);color:#fff}
+.tierBtn.on{border-color:#ffd86e;color:#1a1320;background:linear-gradient(135deg,#ffd86e,#ffab4a);font-weight:700}
+.acTier{margin-left:auto;font-size:9px;padding:1px 5px;border-radius:999px;background:rgba(255,255,255,.08);color:#ccd9f4;white-space:nowrap}
 .algoGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
 .algoCard{position:relative;text-align:left;padding:10px 10px 9px;border-radius:14px;border:1.5px solid rgba(157,185,235,.17);background:linear-gradient(160deg,rgba(31,39,78,.72),rgba(11,17,39,.72));transition:transform .14s,border-color .14s,background .14s,box-shadow .14s;overflow:hidden}
 .algoCard:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.42);background:linear-gradient(160deg,rgba(48,58,104,.8),rgba(14,21,48,.8))}
@@ -173,9 +179,9 @@ button{font-family:inherit;color:inherit;cursor:pointer;outline:none}
     <div>
      <div class="eyebrow">🎉 新年算法狂欢 · ALGORITHM ARENA</div>
      <div class="gameTitle">算法对战 <em>ARENA</em></div>
-     <div class="subTitle">选择两种增长算法，让它们发射专属弹球：弹球拥有物理碰撞与挤压，正面对撞会相互抵消，数量越多场面越震撼。复刻「阶乘 VS π」经典战场，也能混搭 10 种算法。</div>
+     <div class="subTitle">选择两种增长算法，让它们发射专属弹球：弹球拥有物理碰撞与挤压，正面对撞会相互抵消，数量越多场面越震撼。复刻「阶乘 VS π」经典战场，也能从 60 种算法里按强度梯度自由混搭。</div>
     </div>
-    <div class="brandBadge">⚔ 10 种算法 · 自由选择</div>
+    <div class="brandBadge">⚔ 60 种算法 · 6 档强度筛选</div>
    </div>
    <div class="matchup">
     <div class="pickSlot left active" id="pickLeft">
@@ -191,6 +197,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;outline:none}
     </div>
    </div>
    <div class="gridHead"><span>先从下方选择算法，再点击上方左/右选手可切换编辑对象</span><span id="activeSideHint">正在选择：左方选手</span></div>
+   <div class="tierBar" id="tierBar"></div>
    <div class="algoGrid" id="algoGrid"></div>
    <div class="presetRow">
     <span class="presetLabel">推荐剧本</span>
@@ -302,7 +309,77 @@ const ALGOS={
  primes:{id:'primes',name:'素数筛',icon:'🦔',char:'hedgehog',color:'#63e6d3',color2:'#b8fff3',dark:'#177c75',tag:'O(n log log n)',symbol:'p(n+1)',desc:'筛出下一个素数，介于线性和多项式之间的稳健增长。',palette:['#56e2cf','#9cffef','#30b8aa','#dcfff9','#77efe0'],ball:{style:'spike',r:4.7,speed:0.98,mass:1.12},evaluate:function(n){const k=n+1,v=nthPrime(k);return {label:'p_'+k,value:v,detail:'第 '+k+' 个素数 = '+v,detailHtml:null};}},
  selfpower:{id:'selfpower',name:'自幂递归',icon:'🐉',char:'dragon',color:'#ff6b7a',color2:'#ffb199',dark:'#a81f3c',tag:'nⁿ 爆炸',symbol:'(n+1)^(n+1)',desc:'自己乘自己，后期增长甚至压过阶乘，实验性算法。',palette:['#ff6071','#ff9b8e','#ff3f58','#ffe0d9','#ff7f8a'],ball:{style:'dragon',r:6.0,speed:0.95,mass:1.60},evaluate:function(n){const m=n+1,v=Math.pow(m,m);return {label:m+'^'+m,value:v,detail:m+' 自乘 '+m+' 次',detailHtml:null};}}
 };
-const ALGO_ORDER=['factorial','pi_shift','fibonacci','power2','cubic','square','linear','binary','primes','selfpower'];
+// ===== 额外 50 种算法：从多项式、指数到组合、数论与递归 =====
+const ALGO_TIER_DEFS=[
+ {id:'all',label:'全部',hint:'显示全部算法'},
+ {id:'t0',label:'T0 神话',hint:'第16回合数值 ≥ 10^18'},
+ {id:'t1',label:'T1 极强',hint:'第16回合数值 ≥ 10^14'},
+ {id:'t2',label:'T2 很强',hint:'第16回合数值 ≥ 10^10'},
+ {id:'t3',label:'T3 均衡',hint:'第16回合数值 ≥ 10^6'},
+ {id:'t4',label:'T4 偏弱',hint:'第16回合数值 ≥ 10^3'},
+ {id:'t5',label:'T5 玩具',hint:'第16回合数值 < 10^3'}
+];
+function tierOfValue(v){
+ if(!isFinite(v))return 't0';
+ if(v>=1e18)return 't0'; if(v>=1e14)return 't1'; if(v>=1e10)return 't2'; if(v>=1e6)return 't3'; if(v>=1e3)return 't4'; return 't5';
+}
+const EXTRA_ALGO_IDS=[];
+(function(){
+ const chars=['fox','sheep','rabbit','bolt','crystal','turtle','snail','owl','hedgehog','dragon'];
+ const balls=[
+  {style:'orb',r:4.9,speed:1.00,mass:1.10,home:1.00},{style:'ring',r:4.3,speed:0.97,mass:1.00,home:1.05},
+  {style:'spiral',r:4.6,speed:1.02,mass:1.06,home:1.02},{style:'bolt',r:4.1,speed:1.10,mass:0.92,home:1.10},
+  {style:'cube',r:5.3,speed:0.92,mass:1.32,home:0.94},{style:'square',r:4.8,speed:0.88,mass:1.25,home:0.95},
+  {style:'dot',r:4.0,speed:0.84,mass:1.04,home:0.98},{style:'binary',r:3.9,speed:1.08,mass:0.86,home:1.12},
+  {style:'spike',r:4.7,speed:0.99,mass:1.12,home:1.04},{style:'dragon',r:5.8,speed:0.96,mass:1.55,home:0.96}
+ ];
+ const cols=[
+  ['#ff8a5c','#ffd0a6','#9c3a1c'],['#5ce1ff','#c4f4ff','#1c6a99'],['#ffd166','#fff0b8','#996515'],
+  ['#8dffb0','#d7ffe3','#1c7a4b'],['#c59bff','#eadcff','#5d359c'],['#ff7da8','#ffd0df','#9c2d58'],
+  ['#7ad7ff','#d9f5ff','#225e91'],['#ffb86b','#ffe3bf','#9a551a'],['#74f0d5','#d2fff5','#16796c'],
+  ['#ff9ad5','#ffe0f3','#973068'],['#a8d6ff','#e0f0ff','#385f9f'],['#e7e08a','#fffbd6','#827b23']
+ ];
+ const icons=['🔢','➗','🧮','📈','🌊','🔥','❄️','🌪️','💎','🪐','🌀','⚗️','🧪','📐','📊','🧊','🍃','🐚','🪸','🔮','⭐','🌙','☄️','🦿'];
+ let seq=0;
+ function add(id,name,icon,tag,symbol,calc,label,desc){
+  if(ALGOS[id])return;
+  const c=cols[seq%cols.length],b=balls[seq%balls.length];
+  ALGOS[id]={id:id,name:name,icon:icon||icons[seq%icons.length],char:chars[seq%chars.length],color:c[0],color2:c[1],dark:c[2],tag:tag,symbol:symbol,desc:desc||('增长公式：'+symbol+'。'),palette:[c[0],c[1],c[2],c[1],c[0]],ball:{style:b.style,r:Math.max(3.6,b.r+((seq%3)-1)*0.22),speed:b.speed+((seq%3)-1)*0.025,mass:b.mass+((seq%2)?0.05:-0.04),home:b.home},evaluate:function(n){return {label:label(n),value:calc(n),detail:'按公式 '+symbol+' 计算'};}};
+  EXTRA_ALGO_IDS.push(id);seq++;
+ }
+ const polyNames={4:'四次增长',5:'五次增长',6:'六次增长',7:'七次增长',8:'八次增长',9:'九次增长'};
+ for(let p=4;p<=9;p++) add('poly'+p,polyNames[p],icons[p],'O(n^'+p+')','(n+2)^'+p,function(n){return Math.pow(n+2,p);},function(n){return (n+2)+'^'+p;},'多项式增长：每回合按当前回合数的 '+p+' 次方扩张。');
+ const bases=[1.5,1.8,2.2,2.5,3,3.5,4,5,6,7,8,9,10,12,16,20,30,50,100];
+ bases.forEach(function(b){ add('exp_'+String(b).replace('.','_'),'指数 '+b+'ⁿ',icons[Math.floor(seq)%icons.length],'指数增长',b+'^(n+2)',function(n){return Math.pow(b,n+2);},function(n){return b+'^'+(n+2);},'固定底数 '+b+' 的指数增长：每回合乘以 '+b+'。'); });
+ add('n2logn','线性对数·平方','🧮','O(n² log n)','(n+2)²·log₂(n+2)',function(n){return Math.pow(n+2,2)*Math.log2(n+2);},function(n){return (n+2)+'²·log₂'+(n+2);},'平方级再乘对数因子，前期平稳、后期加速。');
+ add('n3logn','线性对数·立方','📐','O(n³ log n)','(n+2)³·log₂(n+2)',function(n){return Math.pow(n+2,3)*Math.log2(n+2);},function(n){return (n+2)+'³·log₂'+(n+2);},'立方级与对数的混合增长。');
+ add('n2pow','平方乘指数','📈','混合增长','(n+2)²·2^(n+2)',function(n){return Math.pow(n+2,2)*Math.pow(2,n+2);},function(n){return (n+2)+'²·2^'+(n+2);},'指数项主导，同时带平方放大。');
+ add('n3pow','立方乘指数','🚀','混合增长','(n+2)³·2^(n+2)',function(n){return Math.pow(n+2,3)*Math.pow(2,n+2);},function(n){return (n+2)+'³·2^'+(n+2);},'立方与指数的双引擎增长。');
+ add('factpow','阶乘乘指数','🔥','超指数','(n+2)!·2^(n+2)',function(n){return factorial(n+2)*Math.pow(2,n+2);},function(n){return (n+2)+'!·2^'+(n+2);},'阶乘与指数叠加，后期极快。');
+ add('factdiv','阶乘除指数','🌀','次指数','(n+2)! ÷ 2^(n+2)',function(n){return factorial(n+2)/Math.pow(2,n+2);},function(n){return (n+2)+'!÷2^'+(n+2);},'阶乘被指数削弱后依然很强。');
+ add('pow2n2','平方指数','⚡','超指数','2^(n²)',function(n){return Math.pow(2,n*n);},function(n){return '2^('+n+'²)';},'指数本身也在按平方增长。');
+ add('pow5n2half','高次幂塔','🌪️','超指数','5^(n²/2)',function(n){return Math.pow(5,(n*n)/2);},function(n){return '5^('+n+'²/2)';},'以 5 为底、平方指数增长。');
+ add('trib','三阶递推','🐾','递推','Trib(n+2)',function(n){let a=0,b=0,c=1;for(let i=0;i<n+2;i++){const t=a+b+c;a=b;b=c;c=t;}return a;},function(n){return 'Trib('+(n+2)+')';},'每项等于前三项之和，类似三阶斐波那契。');
+ add('lucas','卢卡斯数','🌟','递推','L(n+2)',function(n){let a=2,b=1;for(let i=0;i<n+2;i++){const t=a+b;a=b;b=t;}return a;},function(n){return 'L'+(n+2);},'与斐波那契同源的卢卡斯数列。');
+ add('pell','佩尔数','🐚','递推','Pell(n+2)',function(n){let a=0,b=1;for(let i=0;i<n+2;i++){const t=2*b+a;a=b;b=t;}return a;},function(n){return 'Pell('+(n+2)+')';},'按 2 倍递推的佩尔数列，增长快于黄金比例。');
+ add('jacob','雅各布斯塔尔数','🪸','递推','J(n+2)',function(n){let a=0,b=1;for(let i=0;i<n+2;i++){const t=b+2*a;a=b;b=t;}return a;},function(n){return 'J'+(n+2);},'J(n)=J(n-1)+2J(n-2)，介于斐波那契与佩尔之间。');
+ add('catalan','卡特兰数','🌳','组合数学','Cat(n+2)',function(n){const m=n+2;let r=1;for(let i=1;i<=m;i++)r=r*(m+i)/i;return r/(m+1);},function(n){return 'Cat('+(n+2)+')';},'组合计数中的经典序列：二叉树、括号匹配与路径数量。');
+ add('centralbin','中心二项式','💠','组合数学','C(2(n+2), n+2)',function(n){const m=n+2;let r=1;for(let i=1;i<=m;i++)r=r*(m+i)/i;return r;},function(n){const m=n+2;return 'C('+(2*m)+','+m+')';},'从 2m 个位置中选出 m 个的方案数。');
+ add('motzkin','莫茨金数','🪜','组合数学','Motz(n+2)',function(n){const m=n+2;let a=0,b=1;for(let i=1;i<=m;i++){const c=((2*i+1)*b+(3*i-3)*a)/(i+2);a=b;b=c;}return b;},function(n){return 'Motz('+(n+2)+')';},'只允许水平、上、下三种步长的路径计数。');
+ add('bell','贝尔数','🔔','组合数学','Bell(n+2)',function(n){const m=n+2;let row=[1];for(let i=1;i<=m;i++){const nr=[row[row.length-1]];for(let j=0;j<row.length;j++)nr.push(nr[j]+row[j]);row=nr;}return row[0];},function(n){return 'Bell('+(n+2)+')';},'集合划分方式的数量，增长介于指数与阶乘之间。');
+ add('derange','错排数','🔄','组合数学','!(n+2)',function(n){const m=n+2;let a=1,b=0;for(let i=2;i<=m;i++){const c=(i-1)*(a+b);a=b;b=c;}return b;},function(n){return '!'+(n+2);},'所有元素都不在原位的排列数量。');
+ add('dfodd','奇双阶乘','🗡️','递推','(n+1)!!',function(n){let r=1;for(let i=n+1;i>0;i-=2)r*=i;return r;},function(n){return (n+1)+'!!';},'只乘同奇偶数的双阶乘。');
+ add('dfeven','偶双阶乘','🛡️','递推','(n+2)!!',function(n){let r=1;for(let i=n+2;i>0;i-=2)r*=i;return r;},function(n){return (n+2)+'!!';},'偶数双阶乘，常用于组合与概率。');
+ add('superfact','超阶乘','🧬','超阶乘','SF(n+2)=∏k!',function(n){let r=1;for(let k=1;k<=n+2;k++)r*=factorial(k);return r;},function(n){return 'SF('+(n+2)+')';},'从 1! 一路乘到 (n+2)!，增长极其猛烈。');
+ add('primorial','素数阶乘','🔢','数论','p(n+2)#',function(n){let r=1,c=0,x=1;while(c<n+2){x++;let p=true;for(let d=2;d*d<=x;d++)if(x%d===0){p=false;break;}if(p){r*=x;c++;}}return r;},function(n){return 'p'+(n+2)+'#';},'前 n+2 个素数连乘得到的素数阶乘。');
+ add('primesq','素数平方','🟥','数论','p(n+2)²',function(n){let c=0,x=1;while(c<n+2){x++;let p=true;for(let d=2;d*d<=x;d++)if(x%d===0){p=false;break;}if(p)c++;}return x*x;},function(n){return 'p'+(n+2)+'²';},'第 n+2 个素数的平方。');
+ add('primecount','素数计数','🔍','数论','π(n+2)',function(n){let c=0,x=1;while(c<n+2){x++;let p=true;for(let d=2;d*d<=x;d++)if(x%d===0){p=false;break;}if(p)c++;}return c;},function(n){return 'π('+(n+2)+')';},'不超过 n+2 的素数个数，增长非常缓慢。');
+ add('primesum','素数和','➕','数论','Σp(n+2)',function(n){let c=0,x=1,s=0;while(c<n+2){x++;let p=true;for(let d=2;d*d<=x;d++)if(x%d===0){p=false;break;}if(p){c++;s+=x;}}return s;},function(n){return 'Σp'+(n+2);},'前 n+2 个素数之和。');
+ add('tri','三角数','🔺','多项式','T(n+2)',function(n){return (n+2)*(n+3)/2;},function(n){return 'T'+(n+2);},'1+2+…+(n+2) 的和，最温柔的多项式之一。');
+})();
+
+const ALGO_ORDER=['factorial','pi_shift','fibonacci','power2','cubic','square','linear','binary','primes','selfpower'].concat(EXTRA_ALGO_IDS);
+ALGO_ORDER.forEach(function(id){const a=ALGOS[id];const v=a.evaluate(16).value;a.tier=tierOfValue(v);const td=ALGO_TIER_DEFS.find(function(t){return t.id===a.tier;});a.tierLabel=td?td.label:a.tier;});
 
 // ===== 弹球物理战场 =====
 let balls=[], ballFx=[], ballSeq=1, ballSpawnAcc={left:0,right:0}, ballSpriteCache={}, ballSfxCd=0;
@@ -352,15 +429,23 @@ function sfx(name){
 }
 
 // ===== 选择界面 =====
+let activeTier="all";
+function buildTierFilters(){
+ const counts={all:ALGO_ORDER.length};ALGO_ORDER.forEach(function(id){const t=ALGOS[id].tier;counts[t]=(counts[t]||0)+1;});
+ $('tierBar').innerHTML=ALGO_TIER_DEFS.map(function(t){const n=t.id==="all"?ALGO_ORDER.length:(counts[t.id]||0);return '<button class="tierBtn'+(activeTier===t.id?' on':'')+'" data-tier="'+t.id+'" title="'+esc(t.hint)+'">'+esc(t.label)+' <b>'+n+'</b></button>';}).join('');
+ const bs=document.querySelectorAll('.tierBtn');for(let i=0;i<bs.length;i++){bs[i].addEventListener('click',function(){activeTier=this.getAttribute('data-tier');buildTierFilters();buildAlgoCards();sfx('click');});}
+}
 function buildAlgoCards(){
  let html='';
- ALGO_ORDER.forEach(function(id){
+ const ids=ALGO_ORDER.filter(function(id){return activeTier==="all"||ALGOS[id].tier===activeTier;});
+ ids.forEach(function(id){
   const a=ALGOS[id],p8=a.evaluate(8),p16=a.evaluate(16);
-  html+='<button class="algoCard" data-id="'+a.id+'"><div class="acTop"><span class="acIcon">'+a.icon+'</span><span class="acName">'+esc(a.name)+'</span></div><span class="acTag">'+esc(a.tag)+'</span><div class="acFormula">'+esc(a.symbol)+'</div><div class="acPrev">第8回合 <b>'+esc(formatHuge(p8.value))+'</b><br>第16回合 <b>'+esc(formatHuge(p16.value))+'</b></div></button>';
+  html+='<button class="algoCard" data-id="'+a.id+'" data-tier="'+a.tier+'"><div class="acTop"><span class="acIcon">'+a.icon+'</span><span class="acName">'+esc(a.name)+'</span><span class="acTier">'+esc(a.tierLabel)+'</span></div><span class="acTag">'+esc(a.tag)+'</span><div class="acFormula">'+esc(a.symbol)+'</div><div class="acPrev">第8回合 <b>'+esc(formatHuge(p8.value))+'</b><br>第16回合 <b>'+esc(formatHuge(p16.value))+'</b></div></button>';
  });
- $('algoGrid').innerHTML=html;
+ $('algoGrid').innerHTML=html||'<div style="grid-column:1/-1;text-align:center;color:#8fa3c7;padding:18px">该梯度暂无算法</div>';
  const cards=document.querySelectorAll('.algoCard');
  for(let i=0;i<cards.length;i++){cards[i].addEventListener('click',function(){selectAlgo(this.getAttribute('data-id'));});}
+ updateSelectionUI();
 }
 function updateSelectionUI(){
  const L=ALGOS[state.leftId],R=ALGOS[state.rightId];
@@ -389,7 +474,7 @@ function applyPreset(name){
  else if(name==='exp'){state.leftId='power2';state.rightId='factorial';}
  else if(name==='poly'){state.leftId='square';state.rightId='cubic';}
  else if(name==='random'){let a=ALGO_ORDER[Math.floor(Math.random()*ALGO_ORDER.length)],b=a;while(b===a)b=ALGO_ORDER[Math.floor(Math.random()*ALGO_ORDER.length)];state.leftId=a;state.rightId=b;}
- state.activeSide='left';updateSelectionUI();sfx('click');
+ state.activeSide='left';activeTier='all';buildTierFilters();buildAlgoCards();updateSelectionUI();sfx('click');
 }
 
 // ===== 回合与 HUD =====
@@ -1504,6 +1589,7 @@ function bindEvents(){
   else if(e.key==='Escape'){if(state.screen==='battle'||state.screen==='result')backToSelect();}
  });
 }
+buildTierFilters();
 buildAlgoCards();
 updateSelectionUI();
 resize();
